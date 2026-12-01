@@ -36,6 +36,71 @@ const unsplashHero = (id: string, alt: string, credit: string, creditUrl: string
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'do-you-trust-your-company-check-rate-con-percentage-pay',
+    title: 'Do You Trust Your Company? How to Check the Rate Con Behind Your Percentage Pay',
+    description: 'If you are paid a percentage of the load, your pay is only as honest as the rate con you are shown. Here is how a PDF check finds an edited rate, step by step, and what it cannot tell you.',
+    topic: 'PDF forensics',
+    publishedAt: '2026-11-30',
+    readingMinutes: 6,
+    hero: {
+      src: '/blog/do-you-trust-your-company-rate-con.jpg',
+      alt: 'Haulock PDF check showing a rate con line haul changed from $1,400.00 to $1,100.00',
+      credit: 'Haulock',
+      creditUrl: 'https://haulock.com/verify',
+    },
+    haulockHelps: true,
+    haulockHelpsCopy: 'Upload the rate con PDF to Haulock\'s PDF check. It rebuilds every saved version of the file, shows the exact text that changed (like $1,400.00 to $1,100.00), finds white-out boxes, typed-on-top and hidden text, and marks each spot on a preview of the page. It also tells you what is normal. No AI, and the file is never stored on our servers. The free plan includes 3 PDF checks a month; paid plans are unlimited.',
+    keywords: ['percentage pay trucking', 'edited rate con', 'company driver rate con', 'owner operator percentage pay', 'check rate confirmation PDF', 'PDF forensics', '49 CFR 376.12'],
+    bodyHtml: `
+<p>Most drivers paid by the load never see the broker's rate con. They see the copy their company passes along, or a load sheet with a number on it. If you are paid 25% of the line haul, or 88% as a leased owner-operator, that number is your paycheck.</p>
+<p>Most companies are honest. But a rate con is a PDF, and a PDF takes about thirty seconds to edit in a free online editor. A changed number looks exactly like a real one. You cannot tell by reading it.</p>
+<p>You can tell by looking inside the file.</p>
+
+<h2>What one edited number costs you</h2>
+<p>Say the broker pays $1,400 and the rate con you are shown says $1,100. The company keeps the $300 difference.</p>
+<ul>
+  <li><strong>Company driver at 25%:</strong> $75 less on that load.</li>
+  <li><strong>Company driver at 30%:</strong> $90 less.</li>
+  <li><strong>Leased owner-operator at 88%:</strong> $264 less.</li>
+</ul>
+<p>Once is annoying. One load a week for a year at 25% is $3,900 you never knew you earned.</p>
+
+<h2>Why an edit leaves a trace</h2>
+<p>When most programs save changes to a PDF, they do not rewrite the file. They add the changes to the end and keep the original underneath. That is how PDFs are built: it makes saving fast and keeps digital signatures working. It also means the earlier version of the rate con is often still inside the file you were sent, word for word.</p>
+<p>When a program does rewrite the whole file, other traces usually remain: a white box covering the old number, a text box typed on top, the editor's name written into the file's history.</p>
+
+<h2>How Haulock's PDF check works, step by step</h2>
+<ol>
+  <li><strong>It reads the file, not a picture of it.</strong> You upload the PDF (up to 15 MB). Haulock opens its internal structure: the pages, the text, the drawing instructions and the file's history.</li>
+  <li><strong>It rebuilds every saved version.</strong> Each time the file was saved, a new layer was added. Haulock pulls the versions apart and lines them up, oldest to newest.</li>
+  <li><strong>It compares them line by line.</strong> Editors often reorder the text inside a page when they save, so comparing raw text would flag everything. Haulock compares readable lines by where they sit on the page, so it finds the line that actually changed and shows it as before and after: <em>Line haul: $1,400.00</em> became <em>Line haul: $1,100.00</em>.</li>
+  <li><strong>It looks for cover-ups, even with only one version.</strong> A white rectangle drawn over text with new text on top. A typed text box sitting over the original number. Text made invisible, turned white or moved off to the side. The marker Acrobat leaves when text is retyped with its Edit Text tool. Pages removed in a later save.</li>
+  <li><strong>It reads the file's history.</strong> Which program made the file and which one saved it last (free online editors write their names in), the dates, the document IDs, and whether anything changed after a digital signature was applied.</li>
+  <li><strong>It marks every finding on the page.</strong> You get a preview of your PDF with a box around each spot, so you can see exactly where the change is, not just read that one exists.</li>
+  <li><strong>It tells you what is normal, too.</strong> Filled-in form fields, signatures, scanned pages with a searchable text layer and accessibility tags all change a file without anything shady going on. The check says so, in plain words, so a harmless save does not look like fraud.</li>
+</ol>
+<p>The whole check takes a few seconds. The file is not stored on our servers.</p>
+
+<h2>What a PDF check cannot tell you</h2>
+<p>Be fair to your company and to yourself. A check is evidence, not a verdict.</p>
+<ul>
+  <li><strong>A screenshot or photo has no history.</strong> There is nothing inside a picture to compare. Ask for the PDF.</li>
+  <li><strong>A rate con retyped from scratch is a new file.</strong> There is no earlier version inside it. The file's history often still shows an editing tool and a date after the load was booked, but that is a weaker sign than a changed line.</li>
+  <li><strong>A changed number does not say who changed it, or why.</strong> A broker can send a corrected rate con. A rate can be renegotiated after a delay. Ask before you accuse.</li>
+</ul>
+
+<h2>If you are paid a percentage</h2>
+<ol>
+  <li><strong>Ask for the rate con as a PDF</strong>, the way the broker sent it. Not a screenshot, not a load sheet.</li>
+  <li><strong>Leased owner-operators: read your lease.</strong> Federal leasing rules (49 CFR 376.12(g)) say that when your pay is a percentage of the load, the carrier must give you a copy of the rated freight bill, or a document with the same information, before or at settlement. Your lease must also let you see the documents your pay is computed from.</li>
+  <li><strong>Check the file.</strong> If it comes back clean, good. That is worth knowing too.</li>
+  <li><strong>If it shows an edit, keep both versions.</strong> The earlier version inside the PDF is evidence. Then talk to your company. If the answer does not add up, talk to someone who handles driver pay disputes before you do anything else.</li>
+</ol>
+<p>Trust your company. Just check the rate con.</p>
+`,
+  },
+
+  {
     slug: 'empty-miles-deadhead-real-rate-per-mile',
     title: 'Empty Miles: How to Calculate Deadhead and Your Real Rate per Mile',
     description: 'A load that pays $2.59 a mile can really pay $2.47 once you count the drive to the pickup. Here is how to work out deadhead, fuel and break-even before you book.',

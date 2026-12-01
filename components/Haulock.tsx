@@ -5544,7 +5544,7 @@ function BlogPostView({ post, navigate }: { post: BlogPost; navigate: any }) {
             <img src={post.hero.src} alt={post.hero.alt} className="w-full h-full object-cover" loading="eager" />
           </div>
           <div className="text-[11px] mono text-[#0B1E3F]/45 mb-10">
-            Photo: <a href={post.hero.creditUrl} target="_blank" rel="noopener" className="hover:text-[#0B1E3F]/70 underline">{post.hero.credit}</a> on Unsplash
+            Photo: <a href={post.hero.creditUrl} target="_blank" rel="noopener" className="hover:text-[#0B1E3F]/70 underline">{post.hero.credit}</a>{/unsplash\.com/.test(post.hero.creditUrl) ? ' on Unsplash' : /pexels\.com/.test(post.hero.creditUrl) && post.hero.credit !== 'Pexels' ? ' on Pexels' : ''}
           </div>
 
           <div className="prose-haulock" dangerouslySetInnerHTML={{ __html: post.bodyHtml }} />
@@ -5695,7 +5695,8 @@ function BlogNewsletterCTA() {
 
 function formatBlogDate(iso: string): string {
   try {
-    return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    // A date-only ISO string is midnight UTC; formatting it in US time showed the day before.
+    return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
   } catch {
     return iso;
   }
