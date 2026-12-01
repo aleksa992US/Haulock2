@@ -101,6 +101,178 @@ export const BLOG_POSTS: BlogPost[] = [
   },
 
   {
+    slug: 'check-certificate-of-insurance-coi-fmcsa-filings',
+    title: 'Is That COI Still Good? How to Check a Certificate of Insurance Against FMCSA Filings',
+    description: 'A certificate of insurance is a snapshot. The policy behind it can be cancelled, expired or belong to someone else. Here is what to compare before you accept one, and how Haulock checks it for you.',
+    topic: 'Insurance',
+    publishedAt: '2026-11-30',
+    readingMinutes: 6,
+    hero: {
+      src: '/blog/check-certificate-of-insurance-coi.jpg',
+      alt: 'Haulock COI check showing a pending insurance cancellation on FMCSA next to matching insured name and policy',
+      credit: 'Haulock',
+      creditUrl: 'https://haulock.com/verify',
+    },
+    haulockHelps: true,
+    haulockHelpsCopy: 'Upload the certificate to Haulock\'s COI check. It reads the ACORD form, finds the carrier on FMCSA and compares the insured name, MC number, auto liability policy, insurer, limits and dates with FMCSA\'s insurance filings. It flags pending cancellations, expired or soon-to-expire coverage, limits below the FMCSA minimum and signs the PDF was edited, then gives you one answer: match, verify or mismatch. COI checks are included on paid plans.',
+    keywords: ['certificate of insurance trucking', 'verify COI', 'check carrier insurance', 'fake COI', 'FMCSA insurance filing', 'ACORD 25 verification'],
+    bodyHtml: `
+<p>A certificate of insurance, the one-page ACORD form a carrier's agent sends over, is the document most brokers and shippers rely on before a load moves. It is also one of the easiest documents to get wrong.</p>
+<p>A COI is a snapshot. It shows what the agent believed was in force on the day it was printed. It does not update when the carrier stops paying, when the insurer files a cancellation, or when someone edits the PDF before forwarding it.</p>
+
+<h2>How a COI goes wrong</h2>
+<ul>
+  <li><strong>The policy was cancelled after the certificate was issued.</strong> The paper still says active. The insurer has already told FMCSA otherwise.</li>
+  <li><strong>The certificate is old.</strong> A COI from last year can show a policy that has since expired or been replaced.</li>
+  <li><strong>It belongs to a different company.</strong> Identity thieves send the certificate of a real carrier with a similar name, or a real certificate with the MC number changed.</li>
+  <li><strong>The PDF was edited.</strong> Dates, limits and names are easy to change in a free PDF editor.</li>
+  <li><strong>The limit is too low.</strong> Most carriers of general freight must carry at least $750,000 of auto liability. Hazmat and some other cargo require more.</li>
+</ul>
+
+<h2>What to compare, line by line</h2>
+<p>Most of what matters on a COI can be checked against public FMCSA data. Insurers file auto liability coverage for interstate carriers with FMCSA, and FMCSA publishes those filings.</p>
+<ol>
+  <li><strong>The insured company.</strong> Does the name in the INSURED box match the carrier's FMCSA record?</li>
+  <li><strong>The MC number.</strong> If the certificate shows one, is it the same carrier?</li>
+  <li><strong>The auto liability policy.</strong> Is the policy number on the certificate the one the insurer filed with FMCSA, from the same insurer?</li>
+  <li><strong>The dates.</strong> Has the policy expired? Does it expire in the next two weeks, or start in the future?</li>
+  <li><strong>Pending cancellation.</strong> Has the insurer filed a cancellation with FMCSA? Coverage holds until the cancellation date, then it is gone.</li>
+  <li><strong>The limit.</strong> Is the auto liability limit at or above the FMCSA minimum for that carrier?</li>
+  <li><strong>The carrier's status.</strong> Is the authority active? Is the carrier out of service?</li>
+  <li><strong>The document itself.</strong> Was the PDF modified after it was created? Is the agent's email a free webmail address instead of the agency's domain?</li>
+</ol>
+
+<h2>How Haulock's COI check does it</h2>
+<p>You upload the certificate. Haulock reads the ACORD form, identifies the carrier, and runs every comparison above against FMCSA's carrier record and insurance filings, plus the PDF's own metadata. Each result says what was compared and where the data came from, so you can see the reasoning, not just a verdict.</p>
+<p>You get one of three answers:</p>
+<ul>
+  <li><strong>Match:</strong> the certificate is consistent with FMCSA's filings. Still confirm with the insurer before you accept.</li>
+  <li><strong>Verify:</strong> something needs a second look, like coverage that expires within two weeks or a policy number that differs from the filing.</li>
+  <li><strong>Mismatch:</strong> something on the certificate does not match FMCSA, like a pending cancellation, an expired policy or a different insured company. Do not accept it until the insurer confirms.</li>
+</ul>
+
+<h2>What FMCSA data cannot tell you</h2>
+<p>FMCSA filings mainly cover auto liability. Cargo insurance and general liability are usually not filed, so they cannot be checked this way. Filings can also lag a few business days behind the insurer. A match is strong evidence, not a guarantee, and a check is not a finding that anyone acted improperly.</p>
+
+<h2>Always make the last call yourself</h2>
+<p>Before you accept a certificate, call the insurer. Use the phone number on the insurer's own website, not the number printed on the certificate, and confirm the policy number, the dates and that the policy is paid and in force for the whole load. It takes five minutes, and it is the one check nobody can fake.</p>
+`,
+  },
+
+  {
+    slug: 'pending-insurance-cancellation-fmcsa-warning',
+    title: 'Pending Insurance Cancellation: The Warning That Shows Up Before a Carrier Loses Coverage',
+    description: 'When an insurer cancels a carrier\'s policy, it tells FMCSA weeks before the coverage ends. Here is how to read that warning, what it means for your load, and how to get an email the day it appears.',
+    topic: 'Insurance',
+    publishedAt: '2026-11-30',
+    readingMinutes: 5,
+    hero: {
+      src: '/blog/pending-insurance-cancellation.jpg',
+      alt: 'Haulock finding: cancellation pending on FMCSA for an auto liability policy',
+      credit: 'Haulock',
+      creditUrl: 'https://haulock.com/watchlist',
+    },
+    haulockHelps: true,
+    haulockHelpsCopy: 'Every Haulock lookup reads FMCSA\'s insurance filings and flags a pending cancellation with its date and how many days are left. Add the carriers and brokers you work with to your Haulock watchlist and we check them every day, then email you when a cancellation is filed, and again if it is withdrawn. The free plan includes 1 watchlist entry; paid plans watch 25 or more.',
+    keywords: ['insurance cancellation FMCSA', 'carrier insurance cancelled', 'pending cancellation trucking', 'broker bond cancellation', 'monitor carrier insurance', 'FMCSA insurance filings'],
+    bodyHtml: `
+<p>Insurance rarely disappears overnight. When an insurer cancels a trucking policy, usually because the premium was not paid, it has to tell FMCSA first, typically 30 days before the cancellation takes effect. For those weeks the carrier is still insured, and the cancellation is sitting in public data for anyone who looks.</p>
+<p>Most people do not look. They check insurance once, when they set up the carrier, and then trust it for months.</p>
+
+<h2>What happens on the cancellation date</h2>
+<p>Until that date, coverage holds. After it, unless a new policy has been filed, FMCSA suspends the carrier's authority. A load that is still on the road that day may be on an uninsured truck.</p>
+<p>For brokers, the same thing happens with the $75,000 surety bond or trust fund. When a bond cancels, the broker's authority is suspended, and carriers lose the bond they would claim against if that broker does not pay.</p>
+
+<h2>Not every cancellation is bad news</h2>
+<p>Carriers switch insurers and renew policies all the time. When the old insurer files a cancellation and a new policy of the same kind is already on file, coverage simply continues under the new one. That is normal. What matters is a cancellation with <strong>nothing else on file</strong>.</p>
+
+<h2>How Haulock shows it</h2>
+<p>Every Haulock lookup reads FMCSA's insurance filings for liability insurance, cargo insurance where it is required, and broker bonds. When a cancellation is pending, you see the insurer, the policy, the date and how many days are left. It also counts toward the risk score:</p>
+<ul>
+  <li><strong>Ends within 30 days, nothing else on file:</strong> marked critical and adds 40 points. On its own, that is enough for Proceed with caution.</li>
+  <li><strong>Ends in 31 to 120 days, nothing else on file:</strong> a warning that adds 15 points.</li>
+  <li><strong>Another policy of the same kind is on file:</strong> shown as information only, with no points. It is most likely a renewal or a switch.</li>
+</ul>
+
+<h2>Get told the day it appears</h2>
+<p>A lookup shows you the filings on the day you check. A watchlist keeps checking. Add the carriers you dispatch and the brokers you haul for to your Haulock watchlist, and we compare their FMCSA record every day: authority, insurance, bond, out-of-service status, safety rating, address, phone and name. When an insurer files a cancellation, you get an email that says exactly what changed. If the cancellation is withdrawn before its date, you get an email for that too.</p>
+<p>On a paid plan you can also watch your own company, so you hear about a filing on your own record before a broker does.</p>
+
+<h2>What to do when you see one</h2>
+<ol>
+  <li><strong>Check the date against the load.</strong> If the load delivers before the cancellation date, coverage should hold. If it delivers after, stop and confirm.</li>
+  <li><strong>Ask for a current certificate</strong> and confirm with the insurer, using the phone number on the insurer's website, that the policy is paid and in force for the whole load.</li>
+  <li><strong>For a broker bond,</strong> ask for proof of a new bond before agreeing to payment terms that run past the cancellation date.</li>
+</ol>
+`,
+  },
+
+  {
+    slug: 'how-the-haulock-risk-score-works',
+    title: 'How the Haulock Risk Score Works: What Safe to Book Really Means',
+    description: 'A Haulock score is not a guess or a black box. It is a sum of points for findings you can see, each from a named public source. Here is every part of it, and what it cannot tell you.',
+    topic: 'How it works',
+    publishedAt: '2026-11-30',
+    readingMinutes: 7,
+    hero: {
+      src: '/blog/how-the-haulock-risk-score-works.jpg',
+      alt: 'Haulock risk score gauge at 35 out of 100, risk level Caution',
+      credit: 'Haulock',
+      creditUrl: 'https://haulock.com/verify',
+    },
+    haulockHelps: true,
+    haulockHelpsCopy: 'Look up any broker or carrier by MC number, DOT number or name. Haulock pulls FMCSA\'s registry, insurance filings, authority history and safety data, checks the address, website and phone, and shows every finding with its points, its source and what to do about it. The free plan includes 3 lookups a month; paid plans are unlimited.',
+    keywords: ['broker risk score', 'carrier risk score', 'is this broker safe', 'freight fraud check', 'FMCSA carrier check', 'how to vet a broker'],
+    bodyHtml: `
+<p>When Haulock says a broker is Safe to book, or that you should Proceed with caution, that is not a feeling or a model's guess. Every lookup produces a list of findings. Each finding has a number of points, a plain explanation and the public source it came from. The score is the sum of those points, from 0 to 100. Lower is better.</p>
+
+<h2>The three levels</h2>
+<ul>
+  <li><strong>Low, 0 to 30:</strong> Safe to book for a broker, Looks safe to tender for a carrier. No major red flags.</li>
+  <li><strong>Caution, 31 to 60:</strong> Proceed with caution. Read the findings and confirm the details they point at before the load moves.</li>
+  <li><strong>High, 61 to 100:</strong> Do not book, or do not tender yet. Something serious is wrong.</li>
+</ul>
+
+<h2>Deal breakers: any one of these is High on its own</h2>
+<p>Some findings mean the company cannot legally do the job right now. Each is worth 61 points, so a single one puts the score in High:</p>
+<ul>
+  <li>No active operating authority.</li>
+  <li>The carrier is out of service.</li>
+  <li>No liability insurance on file with FMCSA.</li>
+  <li>For a broker, no surety bond or trust fund on file.</li>
+</ul>
+
+<h2>Strong warning signs</h2>
+<ul>
+  <li><strong>Insurance or bond cancellation that takes effect within 30 days,</strong> with nothing else on file: 40 points.</li>
+  <li><strong>Authority recently reactivated</strong> after a long gap: 30 points. Buying or reviving a dormant MC number to borrow its clean history is a common fraud pattern.</li>
+  <li><strong>A website domain registered days ago,</strong> an address that is a mail-forwarding service, or an address where a different business operates: 25 points each.</li>
+  <li><strong>Liability insurance below the required amount,</strong> no cargo insurance on file, or a business at the listed address that has closed: 20 points each.</li>
+</ul>
+
+<h2>Things worth knowing</h2>
+<ul>
+  <li><strong>Authority younger than 12 months:</strong> 15 points. New companies are not bad companies, but they have no track record yet.</li>
+  <li><strong>A Conditional or Unsatisfactory safety rating,</strong> a broker bond under the $75,000 minimum, a cancellation 31 to 120 days out, or a suspension FMCSA has already scheduled: 15 points each.</li>
+  <li><strong>Authority suspended repeatedly</strong> in the last 24 months: 10 to 15 points.</li>
+  <li><strong>Out-of-service rates</strong> well above the national average, with enough inspections to mean something: 5 to 10 points.</li>
+  <li><strong>Fatal crashes</strong> in the last 24 months, weighed against the size of the fleet: 5 to 15 points.</li>
+  <li><strong>Small signals:</strong> an overdue MCS-150 update, no website, a website domain with no email server, an address that could not be verified: 5 points each.</li>
+</ul>
+
+<h2>Findings that show up but add nothing</h2>
+<p>Some facts are useful to see but are not a reason to worry, so they are listed with zero points: a single suspension in the last 24 months, authority that has been applied for but not granted yet, an older policy being cancelled while a new one is already on file, or a missing phone number. You see them; they do not move the score.</p>
+
+<h2>How it adds up</h2>
+<p>Take a carrier whose authority is eight months old (15 points) with no cargo insurance on file (20 points). That is 35: Caution. Nothing on that list says fraud. It says new and missing a policy, so the advice is to confirm cargo coverage with the insurer before you tender.</p>
+
+<h2>What the score cannot tell you</h2>
+<p>The score describes the company on file with FMCSA. It cannot tell you whether the person emailing you really works for that company. Identity thieves pick real companies with clean records on purpose. So whatever the score says, confirm who you are dealing with: call the phone number FMCSA has on file, not the one in the email or on the rate con, and make sure the email domain belongs to the company.</p>
+<p>A low score means no red flags were found in public records. It is the start of trust, not the end of checking.</p>
+`,
+  },
+
+  {
     slug: 'empty-miles-deadhead-real-rate-per-mile',
     title: 'Empty Miles: How to Calculate Deadhead and Your Real Rate per Mile',
     description: 'A load that pays $2.59 a mile can really pay $2.47 once you count the drive to the pickup. Here is how to work out deadhead, fuel and break-even before you book.',
