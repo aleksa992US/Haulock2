@@ -185,7 +185,7 @@ export default async function CompanyPage({ params }: { params: Params }) {
                 <SafetyCheckButton company={action} className={btnOrange} />
                 <a href="/pricing" className="px-5 py-2.5 border border-white/25 rounded-full text-sm font-medium text-white hover:bg-white/10 transition">See plans</a>
               </div>
-              <p className="mt-4 text-xs text-white/50">Try 1 check free, then it comes with every $2.99 edit check. Unlimited on paid plans.</p>
+              <p className="mt-4 text-xs text-white/50">Try 1 check free, then it comes with every $2.99 PDF forensics check. Unlimited on paid plans.</p>
             </section>
 
             <section className="rounded-2xl border border-[#0B1E3F]/10 bg-white/60 p-6">

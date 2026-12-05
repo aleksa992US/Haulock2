@@ -370,7 +370,7 @@ export default function Haulock() {
     if (to === 'report' && data) persistReport(data);
     if (to === 'settings' && data?.tab) setSettingsTab(data.tab);
     // VerifyTool reads this from sessionStorage on mount so deep-linking to
-    // a specific tab (e.g. footer "Full check") works without
+    // a specific tab (e.g. footer "Full rate con check") works without
     // plumbing yet another state through the tree.
     if (to === 'verify' && data?.tab && typeof window !== 'undefined') {
       try { sessionStorage.setItem('haulock:verifyTab', data.tab); } catch {}
@@ -647,7 +647,7 @@ function Landing({ navigate, user }: any) {
               points={[
                 'Drop the rate con PDF. We open the file, rebuild every saved version, and show the exact text that changed, before and after.',
                 'Flags white-out boxes, text typed on top, hidden text, and online editors like iLovePDF. Filled-in form fields and signatures aren’t flagged.',
-                'Try it free: 1 broker lookup, 1 edit check and 1 load plan. No credit card, no subscription.',
+                'Try it free: 1 broker lookup, 1 PDF forensics check and 1 load plan. No credit card, no subscription.',
               ]}
               cta="Check a rate con free"
               onClick={() => navigate('signup')}
@@ -707,8 +707,8 @@ function Landing({ navigate, user }: any) {
             <FeatureCard icon={MapPin} iconBg="#FF6B35" title="Google Business address" desc="Cross-checks the FMCSA-registered address against Google Places. Flags UPS Store mailboxes, residential homes, and addresses shared by unrelated businesses." stat="Places" statLabel="real-world match" />
             <FeatureCard icon={Users} iconBg="#16A34A" title="Social media footprint" desc="Scans Facebook, LinkedIn, Twitter/X, Instagram, YouTube, and TikTok for the company's presence. Real companies leave a trail. Ghost identities don't." stat="6" statLabel="platforms matched" />
             <FeatureCard icon={Eye} iconBg="#0B1E3F" title="Web reputation scan" desc="Searches FreightWaves, Land Line, TruckersReport, BBB, Reddit, and government enforcement sites for fraud, scam, or lawsuit mentions tied to the carrier or broker." stat="50+" statLabel="trusted sources" />
-            <FeatureCard icon={FileText} iconBg="#FF6B35" title="Full check" desc="Drop a PDF. We extract the broker, verify the email domain against the registered MC, and flag spoofed letterheads and impersonated identities automatically." stat="AI" statLabel="broker & email extraction" />
-            <FeatureCard icon={ScanLine} iconBg="#16A34A" title="Edit check" desc="Drop any PDF. We rebuild every saved version inside the file and show the exact text that changed, plus white-out boxes, typed-on-top text, hidden text, and edits after signing. Filled-in forms and signatures aren't flagged." stat="No AI" statLabel="file checked, not stored" />
+            <FeatureCard icon={FileText} iconBg="#FF6B35" title="Full rate con check" desc="Drop a PDF. We extract the broker, verify the email domain against the registered MC, and flag spoofed letterheads and impersonated identities automatically." stat="AI" statLabel="broker & email extraction" />
+            <FeatureCard icon={ScanLine} iconBg="#16A34A" title="PDF forensics" desc="Drop any PDF. We rebuild every saved version inside the file and show the exact text that changed, plus white-out boxes, typed-on-top text, hidden text, and edits after signing. Filled-in forms and signatures aren't flagged." stat="No AI" statLabel="file checked, not stored" />
           </div>
         </div>
       </section>
@@ -750,7 +750,7 @@ function Landing({ navigate, user }: any) {
           <div className="grid lg:grid-cols-2 gap-16 items-start">
             <div className="lg:sticky lg:top-24">
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#16A34A]/10 text-[#16A34A] text-xs mono uppercase tracking-[0.2em] rounded-full mb-5">
-                For drivers · try 1 edit check free
+                For drivers · try 1 PDF forensics check free
               </div>
               <h2 className="text-4xl md:text-5xl leading-[1.05] mb-6 text-[#0B1E3F]">
                 For drivers: <span className="serif italic">check the rate con</span> before you sign for it.
@@ -774,7 +774,7 @@ function Landing({ navigate, user }: any) {
                 <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">
                   Sign up free & check a PDF <ArrowRight className="w-4 h-4" />
                 </button>
-                <div className="text-xs text-[#0B1E3F]/55 self-center">Try 1 edit check free · then $2.99 each · unlimited on any paid plan</div>
+                <div className="text-xs text-[#0B1E3F]/55 self-center">Try 1 PDF forensics check free · then $2.99 each · unlimited on any paid plan</div>
               </div>
             </div>
 
@@ -1146,7 +1146,7 @@ function Landing({ navigate, user }: any) {
             {[
               { q: 'Where does Haulock get its data?', a: 'Live from the official FMCSA SAFER, L&I, and SMS systems for authority, insurance, surety bond, safety rating, BASIC scores, 24-month inspections, and crash history. FMCSA’s new Motus system, where changes to authority, insurance, contact details, process agents and suspension notices show up first. FMCSA’s insurance filings for every policy’s start date and any pending cancellation. FMCSA’s public Company Census for the officer names, phone, and email on the company’s MCS-150 filing, and the date of the last FMCSA audit. Plus WHOIS and DNS for domain age, MX provider, and DMARC. Google Places for physical address verification. Google Safe Browsing for known threat domains. Brave Search for web reputation across 50+ trusted news outlets. And our own historical snapshot archive going back five years.' },
               { q: 'How is this different from Carrier411 or DAT CarrierWatch?', a: 'Most tools vet in one direction: brokers checking carriers. Haulock works both ways. Carriers verify brokers, brokers verify carriers, and either side can verify shippers. We also catch things those tools do not, like lookalike domains, chameleon-network shared phone numbers, AI-driven rate confirmation analysis, and identity-history snapshots that show when a carrier quietly changed their address or phone.' },
-              { q: 'Can I drop a rate confirmation PDF and have it analyzed?', a: 'Yes. Upload any rate con PDF and Haulock runs it through OCR, then through Claude AI to extract the broker, carrier, load, and rate. The same scan checks the broker email domain against their FMCSA-registered website, looks for spoofed lookalike domains, scores the document for fraud language patterns, pulls a full broker risk report, and checks the PDF itself for edits (a changed rate, white-out boxes, text typed on top). Full checks are included on paid plans. Most rate cons are scanned in under a minute.' },
+              { q: 'Can I drop a rate confirmation PDF and have it analyzed?', a: 'Yes. Upload any rate con PDF and Haulock runs it through OCR, then through Claude AI to extract the broker, carrier, load, and rate. The same scan checks the broker email domain against their FMCSA-registered website, looks for spoofed lookalike domains, scores the document for fraud language patterns, pulls a full broker risk report, and checks the PDF itself for edits (a changed rate, white-out boxes, text typed on top). Full rate con checks are included on paid plans. Most rate cons are scanned in under a minute.' },
               { q: 'Do you have driver-side checks for inspections and crashes?', a: 'Yes. Every report pulls 24 months of FMCSA SMS inspection data: total inspections, vehicle and driver out-of-service rates, BASIC score percentiles across all seven safety BASICs, plus the crash count broken down by fatal, injury, and tow-away. So whether you are vetting a broker before booking or a carrier before dispatching, you see the actual safety history, not just the marketing.' },
               { q: 'Can I see when a carrier’s insurance expires?', a: 'FMCSA doesn’t keep an expiration date: an insurance filing stays in force until the insurer cancels it, and the insurer has to give FMCSA at least 30 days’ notice. Haulock shows every liability, cargo and bond filing with the insurer and the date it took effect, and the moment a cancellation is filed you see the date it takes effect and how many days are left. Put the company on your watchlist and we email you the day a cancellation is filed. The policy’s own renewal date is printed on the certificate of insurance, which the COI check reads.' },
               { q: 'What is Motus, and do you check it?', a: 'Motus is FMCSA’s new registration and licensing system, in use since May 2026. Changes a company makes, like a new phone or address, a new or cancelled insurance policy, a new process agent (BOC-3), or a suspension notice, show up in Motus first and reach FMCSA’s older systems later. Haulock reads Motus on every lookup. When it’s newer than FMCSA’s other records, the report shows both side by side with their dates, and the score goes by the newer one.' },
@@ -1155,8 +1155,8 @@ function Landing({ navigate, user }: any) {
               { q: 'Can I see a carrier’s roadside inspections and crashes?', a: 'Yes. Every carrier report lists the roadside inspections and crashes from the last 24 months, from FMCSA’s public inspection and crash files, which are refreshed daily: the date, where it happened, the inspection level, each violation, and whether a driver or truck was put out of service. A month-by-month chart shows whether things are getting better or worse. Inspections reach FMCSA a few days after they happen, and crash records don’t say who was at fault. On paid plans, we also email you each new inspection and crash filed on your own DOT.' },
               { q: 'Can Haulock work out empty miles, fuel and profit on a load?', a: 'Yes. The Load planner takes the pickup, delivery and rate (type them, or upload the rate con and they fill in while the broker is checked) plus where the truck is now. It shows a truck route on the map, empty and loaded miles, drive time with the required 10-hour breaks, fuel at this week’s EIA diesel average for the region (or your own price), and what’s left after fuel, driver pay and other costs, with your break-even rate per mile. It handles company drivers and owner-operators: pay as a flat amount, per mile or a percentage, and who buys the fuel. US loads only. Try 1 load plan free in your first 30 days; paid plans are unlimited.' },
               { q: 'Does it work for freight brokers?', a: `Yes. Haulock is bidirectional. Brokers use it to verify carriers before dispatching a load, to vet other brokers before co-brokering, and to spot identity-theft patterns where someone is impersonating a real motor carrier. Every check runs in both directions.${COI_CHECK_ON ? ' On paid plans, brokers can also check a carrier’s certificate of insurance against its FMCSA filings.' : ''}` },
-              { q: 'Does it work for drivers and owner-operators?', a: 'Yes. Drivers and owner-operators get the most use out of two features. First, the broker verification: paste an MC or DOT before you accept the load and see authority, insurance, surety bond, FMCSA enforcement history, the officer names on the FMCSA filing, and any web-reputation hits from trusted sources. Second, the edit check: drop the rate confirmation and we open the file, rebuild every saved version, and show exactly what text changed after it was made. That second one catches dispatchers who quietly shaved the rate before forwarding the rate con. Try 1 broker lookup, 1 edit check and 1 load plan free in your first 30 days, with no credit card. After that, edit checks are $2.99 each (less when you buy 5 or more) and every one includes a broker lookup, or a paid plan is unlimited.' },
-              { q: 'How does the edit check work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Try 1 edit check free, then $2.99 each with a broker lookup included. Paid plans: unlimited.' },
+              { q: 'Does it work for drivers and owner-operators?', a: 'Yes. Drivers and owner-operators get the most use out of two features. First, the broker verification: paste an MC or DOT before you accept the load and see authority, insurance, surety bond, FMCSA enforcement history, the officer names on the FMCSA filing, and any web-reputation hits from trusted sources. Second, PDF forensics: drop the rate confirmation and we open the file, rebuild every saved version, and show exactly what text changed after it was made. That second one catches dispatchers who quietly shaved the rate before forwarding the rate con. Try 1 broker lookup, 1 PDF forensics check and 1 load plan free in your first 30 days, with no credit card. After that, PDF forensics checks are $2.99 each (less when you buy 5 or more) and every one includes a broker lookup, or a paid plan is unlimited.' },
+              { q: 'How does PDF forensics work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Try 1 PDF forensics check free, then $2.99 each with a broker lookup included. Paid plans: unlimited.' },
               { q: 'What about my existing TMS?', a: 'Haulock plugs into your workflow without replacing anything. On the Fleet plan, use our API to bring verification directly into your TMS, your dispatch software, your onboarding, or your factor approval flow.' },
               { q: 'How fresh is the FMCSA data?', a: 'For lookups you trigger, we pull live FMCSA in real time, and FMCSA’s Motus records and insurance filings as of FMCSA’s latest daily update (the report shows that date). Repeat lookups within 24 hours are served from cache so we do not burn FMCSA quota or slow you down. We also keep an append-only snapshot history of every carrier we have ever scanned, so when an upstream system is down we can still show you the most recent record we have on file.' },
               { q: 'Can I see who is checking my company?', a: 'On paid plans you can see how often your company is checked on Haulock: checks per week, and how many different accounts looked you up. We never show who searched, and nobody can see lookups made on FMCSA\u2019s own site, because FMCSA doesn\u2019t publish them. You also get a notice in the app when your company is checked. To protect other users, these counts unlock only after you verify the company is yours: either your login email is on the same company domain as the email on your FMCSA filing, or you enter a code we email to that address. Paid plans also monitor your own FMCSA record every day and email you if anything changes, including each new roadside inspection or crash filed on your DOT.' },
@@ -1186,7 +1186,7 @@ function Landing({ navigate, user }: any) {
           <button onClick={() => navigate('signup')} className="group px-10 py-5 bg-[#0B1E3F] text-white text-lg font-medium rounded-full hover:bg-[#0B1E3F]/90 transition inline-flex items-center gap-2 card-shadow-lg">
             Check any broker or carrier free <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition" />
           </button>
-          <div className="mt-6 text-sm text-[#0B1E3F]/50">No credit card required. Try 1 lookup, 1 edit check and 1 load plan free.</div>
+          <div className="mt-6 text-sm text-[#0B1E3F]/50">No credit card required. Try 1 lookup, 1 PDF forensics check and 1 load plan free.</div>
         </div>
       </section>
 
@@ -3123,7 +3123,7 @@ function Footer({ navigate }: any) {
   const cols: Col[] = [
     { t: 'Product', items: [
       { label: 'Verify broker / carrier', route: 'verify', data: { tab: 'quick' } },
-      { label: 'Full check',  route: 'verify',  data: { tab: 'ratecon' } },
+      { label: 'Full rate con check',  route: 'verify',  data: { tab: 'ratecon' } },
       ...(REPORTS_ON ? [{ label: 'Broker & carrier directory', href: '/directory' }] : []),
       { label: 'API',                href: '/docs/api' },
     ] },
@@ -3418,7 +3418,7 @@ function Signup({ navigate, loginAs }: any) {
   };
 
   return (
-    <AuthShell title="Start free" subtitle="Try 1 broker lookup, 1 edit check and 1 load plan free. No credit card required." navigate={navigate}>
+    <AuthShell title="Start free" subtitle="Try 1 broker lookup, 1 PDF forensics check and 1 load plan free. No credit card required." navigate={navigate}>
       <form onSubmit={onSubmit} className="space-y-4">
         <Field label="Full name" name="name" placeholder="Your name" autoComplete="name" />
         <Field label="Company name" name="company" placeholder="Your trucking company" autoComplete="organization" />
@@ -3867,7 +3867,7 @@ function TermsContent() {
         <strong>Canceling.</strong> You can cancel at any time from Plan &amp; billing in your account. Canceling stops future renewals; you keep your paid plan until the end of the billing period you already paid for, and then your account moves to Pay as you go.
       </LegalP>
       <LegalP>
-        <strong>Pay as you go.</strong> Without a paid plan, a new account can try 1 broker / carrier lookup, 1 edit check and 1 load plan free in its first 30 days. After that, edit checks are bought in advance, priced per check by how many you buy at once, and every edit check bought includes 1 broker / carrier lookup. Each scan or lookup uses one credit. The load planner, watchlist, full checks and COI checks require a paid plan. If a check can&rsquo;t run because the file can&rsquo;t be read, the credit is returned. Credits don&rsquo;t expire and can&rsquo;t be transferred or exchanged for cash. They are payments under the no-refunds rule below.
+        <strong>Pay as you go.</strong> Without a paid plan, a new account can try 1 broker / carrier lookup, 1 PDF forensics check and 1 load plan free in its first 30 days. After that, PDF forensics checks are bought in advance, priced per check by how many you buy at once, and every PDF forensics check bought includes 1 broker / carrier lookup. Each scan or lookup uses one credit. The load planner, watchlist, full rate con checks and COI checks require a paid plan. If a check can&rsquo;t run because the file can&rsquo;t be read, the credit is returned. Credits don&rsquo;t expire and can&rsquo;t be transferred or exchanged for cash. They are payments under the no-refunds rule below.
       </LegalP>
       <LegalP>
         <strong>No refunds.</strong> Payments are non-refundable. We do not refund past billing periods, or the unused part of the current one when you cancel, except where the law requires it. Any exception is at our sole discretion.
@@ -3919,10 +3919,10 @@ function PrivacyContent() {
       </LegalP>
       <LegalH3>Files you upload</LegalH3>
       <LegalP>
-        <strong>Edit checks:</strong> the file is read in memory on our server and is not saved. We keep the result (the findings and the file name) in your history. Your own browser keeps a copy of the file so you can reopen the highlighted preview later; clearing your browser data removes it.
+        <strong>PDF forensics checks:</strong> the file is read in memory on our server and is not saved. We keep the result (the findings and the file name) in your history. Your own browser keeps a copy of the file so you can reopen the highlighted preview later; clearing your browser data removes it.
       </LegalP>
       <LegalP>
-        <strong>Full checks and COI checks:</strong> the file is sent to Anthropic&rsquo;s Claude API so it can read the broker, carrier, load and insurance details, and it is not saved by Haulock. We keep the details it read and the result in your history.
+        <strong>Full rate con checks and COI checks:</strong> the file is sent to Anthropic&rsquo;s Claude API so it can read the broker, carrier, load and insurance details, and it is not saved by Haulock. We keep the details it read and the result in your history.
       </LegalP>
       <LegalH3>Communications</LegalH3>
       <LegalP>
@@ -4068,7 +4068,7 @@ function AboutPage({ navigate, user }: { navigate: any; user?: any }) {
             We also analyze rate confirmation PDFs with Claude AI to extract the broker, the carrier, and the load, then cross-check the broker email domain against their FMCSA-registered website to catch lookalike domains. The whole scan usually takes under a minute.
           </LegalP>
           <LegalP>
-            Reports also show the company officers on the FMCSA filing, with the phone and email FMCSA has, so you can call the number on record and ask for the owner by name. And the edit check opens any rate con or document, rebuilds every saved version inside the file, and shows exactly what text changed. That check uses no AI, and the file isn&apos;t stored.
+            Reports also show the company officers on the FMCSA filing, with the phone and email FMCSA has, so you can call the number on record and ask for the owner by name. And PDF forensics opens any rate con or document, rebuilds every saved version inside the file, and shows exactly what text changed. That check uses no AI, and the file isn&apos;t stored.
           </LegalP>
 
           <LegalH2>What we believe</LegalH2>
@@ -5729,13 +5729,13 @@ function PaygCreditsCard() {
         <div>
           <div className="text-xs mono uppercase tracking-wider text-[#FF6B35] mb-1">Pay as you go</div>
           <h2 className="text-2xl serif italic">Your credits</h2>
-          <p className="text-sm text-[#0B1E3F]/60 mt-1">Every edit check you buy includes 1 broker / carrier lookup. Credits never expire.</p>
+          <p className="text-sm text-[#0B1E3F]/60 mt-1">Every PDF forensics check you buy includes 1 broker / carrier lookup. Credits never expire.</p>
         </div>
-        <button onClick={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'pdf' } }))} className="px-5 py-2.5 bg-[#FF6B35] text-white rounded-full text-sm font-semibold hover:bg-[#FF6B35]/90 transition self-start whitespace-nowrap">Buy edit checks</button>
+        <button onClick={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'pdf' } }))} className="px-5 py-2.5 bg-[#FF6B35] text-white rounded-full text-sm font-semibold hover:bg-[#FF6B35]/90 transition self-start whitespace-nowrap">Buy PDF forensics</button>
       </div>
       <div className="grid grid-cols-2 gap-3 mb-6">
         <div className="p-4 rounded-xl bg-[#0B1E3F]/[0.04]">
-          <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">Edit checks left</div>
+          <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">PDF forensics checks left</div>
           <div className="text-3xl font-semibold mt-1">{info.credits}</div>
           {info.trial.available && <div className="text-[11px] text-[#16A34A] mt-1">+ 1 free to try</div>}
         </div>
@@ -5747,7 +5747,7 @@ function PaygCreditsCard() {
       </div>
       {trialOpen && (
         <div className="mb-6 px-4 py-3 rounded-xl bg-[#16A34A]/10 text-sm">
-          Your free trial runs until <strong>{fmt(info.trial.endsAt)}</strong>: 1 lookup, 1 edit check and 1 load plan.
+          Your free trial runs until <strong>{fmt(info.trial.endsAt)}</strong>: 1 lookup, 1 PDF forensics check and 1 load plan.
         </div>
       )}
       <div className="grid md:grid-cols-2 gap-6">
@@ -5760,7 +5760,7 @@ function PaygCreditsCard() {
               {purchases.map((p, i) => (
                 <div key={i} className="flex items-center justify-between py-2">
                   <div>
-                    <div className="font-medium">{p.quantity} edit check{p.quantity === 1 ? '' : 's'} + {p.quantity} lookup{p.quantity === 1 ? '' : 's'}</div>
+                    <div className="font-medium">{p.quantity} PDF forensics check{p.quantity === 1 ? '' : 's'} + {p.quantity} lookup{p.quantity === 1 ? '' : 's'}</div>
                     <div className="text-xs text-[#0B1E3F]/50">{fmt(p.at)}</div>
                   </div>
                   <div className="font-semibold tabular-nums">{p.amountCents != null ? `$${(p.amountCents / 100).toFixed(2)}` : ''}</div>
@@ -5780,7 +5780,7 @@ function PaygCreditsCard() {
                 <div key={i} className="flex items-center justify-between py-2">
                   <div className="inline-flex items-center gap-2">
                     {u.kind === 'pdf' ? <ScanLine className="w-4 h-4 text-[#0B1E3F]/50" /> : <Search className="w-4 h-4 text-[#0B1E3F]/50" />}
-                    {u.kind === 'pdf' ? 'Edit check' : 'Broker / carrier lookup'}
+                    {u.kind === 'pdf' ? 'PDF forensics' : 'Broker / carrier lookup'}
                   </div>
                   <div className="text-xs text-[#0B1E3F]/50">{fmt(u.at)}</div>
                 </div>
@@ -5841,7 +5841,7 @@ function Plan({ user, setPlan }: any) {
       <div>
         <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/60 mb-2">Plan & billing</div>
         <h1 className="text-4xl serif italic text-[#0B1E3F]">{current && current !== 'free' ? 'Manage your plan' : 'Choose your plan'}</h1>
-        <p className="text-[#0B1E3F]/60 mt-2 max-w-xl">{current && current !== 'free' ? `You're currently on the ${current.charAt(0).toUpperCase() + current.slice(1)} plan. Upgrade or downgrade any time.` : 'You’re on Pay as you go: buy edit checks when you need them, or pick a plan for unlimited checks.'}</p>
+        <p className="text-[#0B1E3F]/60 mt-2 max-w-xl">{current && current !== 'free' ? `You're currently on the ${current.charAt(0).toUpperCase() + current.slice(1)} plan. Upgrade or downgrade any time.` : 'You’re on Pay as you go: buy PDF forensics checks when you need them, or pick a plan for unlimited checks.'}</p>
       </div>
       <PaygCreditsCard />
       <div className="flex items-center gap-2">
@@ -5963,7 +5963,7 @@ function LeaveAccountSection({ user, current, onSwitchToFree }: any) {
             <CheckCircle2 className="w-5 h-5 text-[#16A34A] mt-0.5 flex-shrink-0" />
             <div>
               <div className="text-lg font-semibold text-[#0B1E3F] mb-1">Switch to Pay as you go instead of leaving.</div>
-              <div className="text-sm text-[#0B1E3F]/70">No subscription and no monthly charge. Buy edit checks only when you need them ($2.99 each, every one with a broker / carrier lookup). Your lookup history stays. The watchlist and load planner need a paid plan. Come back to a paid plan anytime.</div>
+              <div className="text-sm text-[#0B1E3F]/70">No subscription and no monthly charge. Buy PDF forensics checks only when you need them ($2.99 each, every one with a broker / carrier lookup). Your lookup history stays. The watchlist and load planner need a paid plan. Come back to a paid plan anytime.</div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -7152,7 +7152,7 @@ const EMAIL_KIND_LABELS: Record<string, string> = {
   watchlist_update: 'Watchlist: carrier changed', safety_alert: 'Watchlist: new inspection/crash',
   weekly_digest: 'Weekly digest', fraud_trends: 'Fraud trends (weekly briefing)', team_invite: 'Team invite',
   support_received: 'Support: received', support_reply: 'Support: reply', support_working: 'Support: working', support_solved: 'Support: solved',
-  abandoned_1h: 'Cart reminder (1h)', abandoned_7d: 'Cart reminder (7d)', nurture: 'Free-user nudge', inbound_scan: 'Emailed full check',
+  abandoned_1h: 'Cart reminder (1h)', abandoned_7d: 'Cart reminder (7d)', nurture: 'Free-user nudge', inbound_scan: 'Emailed full rate con check',
   sale_early: 'Sale: both deals (early)', sale_bf: 'Sale: Black Friday', sale_cm: 'Sale: Cyber Monday', sale_cm_last: 'Sale: last hours',
   other: 'Other / tests',
 };
@@ -7927,10 +7927,10 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
   },
   limit: {
     label: 'Trial over', tone: 'bg-[#FF6B35]/15 text-[#C2410C]',
-    action: 'Used Haulock and their free trial is over. Pitch the Carrier plan (or edit checks for occasional use).',
+    action: 'Used Haulock and their free trial is over. Pitch the Carrier plan (or PDF forensics checks for occasional use).',
     template: {
       subject: '{{first_name}}, keep checking every load',
-      body: `Hi {{first_name}},\n\nYou've used Haulock to check your loads, and your free trial is over.\n\n{{lookups}}\n\nThe **Carrier plan** gives you unlimited lookups and edit checks, 15 full checks a month, the load planner and alerts when a broker you watch changes. If you only check now and then, edit checks are $2.99 each and every one includes a broker lookup.\n\n${SALES_SIGNOFF}`,
+      body: `Hi {{first_name}},\n\nYou've used Haulock to check your loads, and your free trial is over.\n\n{{lookups}}\n\nThe **Carrier plan** gives you unlimited lookups and PDF forensics, 15 full rate con checks a month, the load planner and alerts when a broker you watch changes. If you only check now and then, PDF forensics checks are $2.99 each and every one includes a broker lookup.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'See plans →', ctaUrl: 'https://haulock.com/pricing', showLookups: true,
     },
   },
@@ -7948,7 +7948,7 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
     action: 'Signed up this week but hasn’t run a lookup. Show them how to check their first broker.',
     template: {
       subject: '{{first_name}}, check your first broker in 10 seconds',
-      body: `Hi {{first_name}},\n\nWelcome to Haulock! The quickest way to see what it does: pick MC or DOT, type the number from your next rate con, and you'll get a risk score and any red flags in seconds.\n\n{{lookups}}\n\nIn your first 30 days you can try 1 broker lookup, 1 edit check and 1 load plan free. Any questions, just reply.\n\n${SALES_SIGNOFF}`,
+      body: `Hi {{first_name}},\n\nWelcome to Haulock! The quickest way to see what it does: pick MC or DOT, type the number from your next rate con, and you'll get a risk score and any red flags in seconds.\n\n{{lookups}}\n\nIn your first 30 days you can try 1 broker lookup, 1 PDF forensics check and 1 load plan free. Any questions, just reply.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'Run my first check →', ctaUrl: 'https://haulock.com/verify', showLookups: true,
     },
   },
@@ -7957,7 +7957,7 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
     action: 'Using it but still free. Check in, ask what they haul, and mention what paid plans add.',
     template: {
       subject: '{{first_name}}, how’s Haulock working for you?',
-      body: `Hi {{first_name}},\n\nThanks for using Haulock.\n\n{{lookups}}\n\nWhat kind of loads are you booking, and is there anything you wish Haulock did? On a paid plan you also get unlimited lookups, full checks and a watchlist that emails you when a broker changes.\n\n${SALES_SIGNOFF}`,
+      body: `Hi {{first_name}},\n\nThanks for using Haulock.\n\n{{lookups}}\n\nWhat kind of loads are you booking, and is there anything you wish Haulock did? On a paid plan you also get unlimited lookups, full rate con checks and a watchlist that emails you when a broker changes.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'Compare plans →', ctaUrl: 'https://haulock.com/pricing', showLookups: true,
     },
   },
@@ -7966,7 +7966,7 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
     action: 'Signed up a while ago and never ran a lookup. Re-introduce what it does with one example.',
     template: {
       subject: 'Still booking loads without checking the broker?',
-      body: `Hi {{first_name}},\n\nYou signed up for Haulock a while back but haven't run a lookup yet. Double-brokering and fake MCs are still everywhere.\n\n{{lookups}}\n\nType any MC number and you'll see in seconds if something's off. Edit checks are $2.99 each and every one includes a broker lookup, or the Carrier plan is unlimited.\n\n${SALES_SIGNOFF}`,
+      body: `Hi {{first_name}},\n\nYou signed up for Haulock a while back but haven't run a lookup yet. Double-brokering and fake MCs are still everywhere.\n\n{{lookups}}\n\nType any MC number and you'll see in seconds if something's off. PDF forensics checks are $2.99 each and every one includes a broker lookup, or the Carrier plan is unlimited.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'Check a broker now →', ctaUrl: 'https://haulock.com/verify', showLookups: true,
     },
   },
@@ -7975,7 +7975,7 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
     action: 'Used it before, nothing in 30+ days. Win-back: ask why, share something new.',
     template: {
       subject: '{{first_name}}, a lot has changed since your last check',
-      body: `Hi {{first_name}},\n\nIt's been a while since you used Haulock.\n\n{{lookups}}\n\nSince then we've added full checks and the edit check, which catch edited or fake rate cons. Was there a reason you stopped? Your honest answer helps a lot.\n\n${SALES_SIGNOFF}`,
+      body: `Hi {{first_name}},\n\nIt's been a while since you used Haulock.\n\n{{lookups}}\n\nSince then we've added full rate con checks and PDF forensics, which catch edited or fake rate cons. Was there a reason you stopped? Your honest answer helps a lot.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'Check a broker →', ctaUrl: 'https://haulock.com/verify', showLookups: true,
     },
   },
@@ -10494,20 +10494,20 @@ function AppShell({ user, route, navigate, logout, children }: any) {
             </div>
             <div className="text-[11px] text-[#0B1E3F]/60 leading-snug">
               {isAdmin ? (
-                'Unlimited lookups · unlimited full checks'
+                'Unlimited lookups · unlimited full rate con checks'
               ) : usageRes.data?.payg?.active ? (
                 (() => {
                   // Pay as you go: trial uses or credits left.
                   const pg = usageRes.data.payg;
                   const t = pg.trial || {};
-                  const free = [t.lookup && '1 lookup', t.pdf && '1 edit check', t.loadPlan && '1 load plan'].filter(Boolean);
-                  return free.length ? `Free to try: ${free.join(' · ')}` : `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} · ${pg.pdfCredits} edit check${pg.pdfCredits === 1 ? '' : 's'} left`;
+                  const free = [t.lookup && '1 lookup', t.pdf && '1 PDF forensics check', t.loadPlan && '1 load plan'].filter(Boolean);
+                  return free.length ? `Free to try: ${free.join(' · ')}` : `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} · ${pg.pdfCredits} PDF forensics check${pg.pdfCredits === 1 ? '' : 's'} left`;
                 })()
               ) : (
                 <>
                   {lookupsLeft == null ? 'Unlimited lookups' : `${lookupsLeft} / ${usagePlan.limits.fmcsaLookups} lookups left`}
                   {' · '}
-                  {scansLeft == null ? 'unlimited full checks' : `${scansLeft} / ${usagePlan.limits.rateConScans} full checks left`}
+                  {scansLeft == null ? 'unlimited full rate con checks' : `${scansLeft} / ${usagePlan.limits.rateConScans} full rate con checks left`}
                 </>
               )}
             </div>
@@ -10844,8 +10844,8 @@ function LoadPlanner({ navigate }: { navigate: any }) {
     if (!origin) setTimeout(() => originRef.current?.focus(), 80);
   };
 
-  // Same scan as Verify → Full check: reads the PDF, checks the
-  // broker, saves to History, counts toward the plan's full checks.
+  // Same scan as Verify → Full rate con check: reads the PDF, checks the
+  // broker, saves to History, counts toward the plan's full rate con checks.
   const uploadRateCon = async (f: File) => {
     setRc({ status: 'reading', name: f.name, started: Date.now() });
     setError(null);
@@ -10856,7 +10856,7 @@ function LoadPlanner({ navigate }: { navigate: any }) {
       const r = await fetch('/api/rate-con/scan', { method: 'POST', body: fd });
       const j = await uploadJson(r);
       if (!r.ok) {
-        if (r.status === 402) throw new Error(`${j?.error || 'You’ve used this month’s full checks.'} You can still type the load in.`);
+        if (r.status === 402) throw new Error(`${j?.error || 'You’ve used this month’s full rate con checks.'} You can still type the load in.`);
         // Missing server keys only happens on a local copy (production has them).
         if (/not configured|is not set/i.test(String(j?.error || ''))) throw new Error('Reading rate cons isn’t set up on this copy of Haulock (local test). It works on haulock.com. Type the load in to test the planner here.');
         throw new Error(j?.error || `Couldn’t read the rate con (${r.status})`);
@@ -11046,7 +11046,7 @@ function LoadPlanner({ navigate }: { navigate: any }) {
             {rateConLocked ? (
               <button type="button" onClick={() => navigate('plan')} className="w-full text-left p-3.5 rounded-xl border border-dashed border-[#0B1E3F]/20 bg-[#0B1E3F]/[0.02] flex items-center gap-3">
                 <Lock className="w-4 h-4 text-[#0B1E3F]/45 flex-shrink-0" />
-                <span className="text-xs text-[#0B1E3F]/65">Filling from a rate con uses a full check, included on paid plans. <span className="underline font-medium">See plans</span></span>
+                <span className="text-xs text-[#0B1E3F]/65">Filling from a rate con uses a full rate con check, included on paid plans. <span className="underline font-medium">See plans</span></span>
               </button>
             ) : rc.status === 'reading' ? (
               <div className="p-4 rounded-xl bg-[#0B1E3F]/[0.04] flex items-center gap-3">
@@ -11063,7 +11063,7 @@ function LoadPlanner({ navigate }: { navigate: any }) {
                   <div className="w-9 h-9 rounded-xl bg-[#0B1E3F] flex items-center justify-center flex-shrink-0"><Upload className="w-4 h-4 text-white" /></div>
                   <div className="min-w-0">
                     <div className="text-sm font-semibold">{rc.status === 'done' ? 'Upload another rate con' : 'Upload a rate con'}</div>
-                    <div className="text-[11px] text-[#0B1E3F]/55">PDF or photo · fills pickup, delivery and rate · uses 1 full check</div>
+                    <div className="text-[11px] text-[#0B1E3F]/55">PDF or photo · fills pickup, delivery and rate · uses 1 full rate con check</div>
                   </div>
                 </div>
               </label>
@@ -11529,7 +11529,7 @@ const LOOKUP_KIND: Record<string, { label: string; icon: any }> = {
   quick: { label: 'Lookup', icon: Search },
   ratecon: { label: 'Rate con', icon: FileText },
   coi: { label: 'COI', icon: ShieldCheck },
-  forensics: { label: 'Edit check', icon: Shield },
+  forensics: { label: 'PDF forensics', icon: Shield },
 };
 
 function verdictPill(row: any): { label: string; cls: string } {
@@ -11615,11 +11615,11 @@ function Dashboard({ navigate, user }: any) {
   };
   const tools = [
     { tab: 'quick', title: 'Verify a company', desc: 'Broker or carrier, by MC, DOT or name.', icon: Search, q: pg
-        ? { text: pg.trial?.lookup ? '1 free lookup' : pg.lookupCredits > 0 ? `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} left` : 'Comes with edit checks', pct: null, locked: false }
+        ? { text: pg.trial?.lookup ? '1 free lookup' : pg.lookupCredits > 0 ? `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} left` : 'Comes with PDF forensics checks', pct: null, locked: false }
         : quota(u.fmcsaLookups, plan.limits.fmcsaLookups) },
-    { tab: 'ratecon', title: 'Full check', desc: 'Drop the rate con: we read it, check the broker and check it for edits.', icon: FileText, q: quota(u.rateConScans, plan.limits.rateConScans) },
-    { tab: 'forensics', title: 'Edit check', desc: 'See what changed and where, on the page.', icon: ScanLine, q: pg
-        ? { text: pg.trial?.pdf ? '1 free edit check' : pg.pdfCredits > 0 ? `${pg.pdfCredits} edit check${pg.pdfCredits === 1 ? '' : 's'} left` : '$2.99 per check', pct: null, locked: false }
+    { tab: 'ratecon', title: 'Full rate con check', desc: 'Drop the rate con: we read it, check the broker and check it for edits.', icon: FileText, q: quota(u.rateConScans, plan.limits.rateConScans) },
+    { tab: 'forensics', title: 'PDF forensics', desc: 'See what changed and where, on the page.', icon: ScanLine, q: pg
+        ? { text: pg.trial?.pdf ? '1 free PDF forensics check' : pg.pdfCredits > 0 ? `${pg.pdfCredits} PDF forensics check${pg.pdfCredits === 1 ? '' : 's'} left` : '$2.99 per check', pct: null, locked: false }
         : quota(u.pdfForensics ?? 0, plan.limits.pdfForensics) },
     ...(showCoi ? [{ tab: 'coi', title: 'Check a COI', desc: 'Certificate vs the carrier’s FMCSA filings.', icon: ShieldCheck, q: quota(u.coiChecks ?? 0, plan.limits.coiChecks) }] : []),
     { tab: 'planner', title: 'Plan a load', desc: 'Empty miles, fuel and what’s left of the rate.', icon: RouteIcon, q: pg?.trial?.loadPlan
@@ -11669,7 +11669,7 @@ function Dashboard({ navigate, user }: any) {
       {plan.id === 'free' && !isAdmin && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl">
           <div className="text-sm">
-            You&rsquo;re on <strong>Pay as you go</strong>: {pg?.trial?.lookup || pg?.trial?.pdf || pg?.trial?.loadPlan ? 'try 1 lookup, 1 edit check and 1 load plan free in your first 30 days, then ' : ''}edit checks at $2.99 each, every one with a broker / carrier lookup. Carrier gets unlimited lookups and edit checks, the load planner, a watchlist and {PLANS.carrier.limits.rateConScans} full checks a month.
+            You&rsquo;re on <strong>Pay as you go</strong>: {pg?.trial?.lookup || pg?.trial?.pdf || pg?.trial?.loadPlan ? 'try 1 lookup, 1 PDF forensics check and 1 load plan free in your first 30 days, then ' : ''}PDF forensics checks at $2.99 each, every one with a broker / carrier lookup. Carrier gets unlimited lookups and PDF forensics, the load planner, a watchlist and {PLANS.carrier.limits.rateConScans} full rate con checks a month.
           </div>
           <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
         </div>
@@ -11764,7 +11764,7 @@ function Dashboard({ navigate, user }: any) {
                   const kind = LOOKUP_KIND[l.source] || LOOKUP_KIND.quick;
                   const pill = verdictPill(l);
                   const name = l.source === 'forensics' ? (l.query || 'PDF document') : l.name;
-                  const sub = l.source === 'forensics' ? 'Edit check' : [l.mc && `MC-${l.mc}`, l.dot && `DOT-${l.dot}`].filter(Boolean).join(' · ') || 'No ID';
+                  const sub = l.source === 'forensics' ? 'PDF forensics' : [l.mc && `MC-${l.mc}`, l.dot && `DOT-${l.dot}`].filter(Boolean).join(' · ') || 'No ID';
                   return (
                     <button key={l.id} onClick={() => navigate('report', lookupReportData(l))} className="w-full flex items-center gap-3 px-2 py-3 rounded-lg hover:bg-[#0B1E3F]/[0.04] transition text-left">
                       <div className="w-9 h-9 rounded-xl bg-[#0B1E3F]/5 flex items-center justify-center flex-shrink-0" title={kind.label}><kind.icon className="w-4 h-4 text-[#0B1E3F]/70" /></div>
@@ -11812,7 +11812,7 @@ function Dashboard({ navigate, user }: any) {
                           <div className="font-medium text-sm truncate">{a.source === 'forensics' ? (a.query || 'PDF document') : a.name}</div>
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold flex-shrink-0 ${a.verdict === 'high' ? 'bg-[#DC2626]/25 text-[#FCA5A5]' : 'bg-[#F59E0B]/25 text-[#FCD34D]'}`}>{pill.label}</span>
                         </div>
-                        <div className="text-xs text-white/55 mt-1 truncate">{(a.data?.flags || [])[0]?.title || (a.source === 'forensics' ? 'Edit check' : [a.mc && `MC-${a.mc}`, a.dot && `DOT-${a.dot}`].filter(Boolean).join(' · '))} · {timeAgo(a.created_at)}</div>
+                        <div className="text-xs text-white/55 mt-1 truncate">{(a.data?.flags || [])[0]?.title || (a.source === 'forensics' ? 'PDF forensics' : [a.mc && `MC-${a.mc}`, a.dot && `DOT-${a.dot}`].filter(Boolean).join(' · '))} · {timeAgo(a.created_at)}</div>
                       </button>
                     );
                   })}
@@ -11953,7 +11953,7 @@ function VerifyTool({ navigate }: any) {
   // it once here on mount.
   const [tab, setTab] = useState<string>(() => {
     if (typeof window === 'undefined') return 'quick';
-    // Back from buying edit checks (Stripe Checkout).
+    // Back from buying PDF forensics checks (Stripe Checkout).
     if (/[?&]pdf_credits=/.test(window.location.search)) return 'forensics';
     try {
       const t = sessionStorage.getItem('haulock:verifyTab');
@@ -12048,7 +12048,7 @@ function VerifyTool({ navigate }: any) {
       const res = await fetch('/api/rate-con/scan', { method: 'POST', body: fd });
       const data = await uploadJson(res);
       if (!res.ok) {
-        if (res.status === 402) throw new Error(data?.error || 'Monthly full check limit reached. Upgrade your plan.');
+        if (res.status === 402) throw new Error(data?.error || 'Monthly full rate con check limit reached. Upgrade your plan.');
         throw new Error(data?.error || `Scan failed (${res.status})`);
       }
       invalidateCache('lookups:200', 'usage', 'alerts');
@@ -12184,11 +12184,11 @@ function VerifyTool({ navigate }: any) {
       <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${launch.coi ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {([
           { id: 'quick', label: 'Look up a company', desc: 'Broker or carrier — search by MC, DOT, or company name.', icon: Search },
-          { id: 'ratecon', label: 'Full check', desc: 'Drop the rate con: we read it, check the broker and check it for edits.', icon: FileText },
-          // Edit check is the primary feature for drivers — we tag it
+          { id: 'ratecon', label: 'Full rate con check', desc: 'Drop the rate con: we read it, check the broker and check it for edits.', icon: FileText },
+          // PDF forensics is the primary feature for drivers — we tag it
           // so a driver visiting the verify page knows immediately which
           // card applies to their workflow.
-          { id: 'forensics', label: 'Edit check', desc: 'See if a rate con PDF was edited before it reached you.', icon: Shield, tag: 'For drivers' },
+          { id: 'forensics', label: 'PDF forensics', desc: 'See if a rate con PDF was edited before it reached you.', icon: Shield, tag: 'For drivers' },
           { id: 'coi', label: 'COI check', desc: 'Compare a carrier’s insurance certificate with FMCSA filings.', icon: ShieldCheck, tag: 'For brokers' },
           // Bulk verify is shipped but hidden from the picker until we
           // actually need it. Keep the route alive so existing deep-links
@@ -12239,7 +12239,7 @@ function VerifyTool({ navigate }: any) {
                 ? <><strong>Try 1 lookup free</strong><span className="text-[#0B1E3F]/60"> until {new Date(payg.lookupTrial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.</span></>
                 : payg.lookupCredits > 0
                   ? <><strong>{payg.lookupCredits} lookup{payg.lookupCredits === 1 ? '' : 's'} left.</strong><span className="text-[#0B1E3F]/60"> Each lookup uses one.</span></>
-                  : <><strong>Lookups come with edit checks.</strong><span className="text-[#0B1E3F]/60"> Every edit check you buy ($2.99) includes 1 lookup. Unlimited on Carrier.</span></>}
+                  : <><strong>Lookups come with PDF forensics checks.</strong><span className="text-[#0B1E3F]/60"> Every PDF forensics check you buy ($2.99) includes 1 lookup. Unlimited on Carrier.</span></>}
               onBuy={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'lookup' } }))}
             />
           )}
@@ -12376,8 +12376,8 @@ function VerifyTool({ navigate }: any) {
       {payg?.payPerUse && (tab === 'ratecon' || tab === 'coi') && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl text-sm text-[#0B1E3F]">
           <div>
-            <strong>{tab === 'ratecon' ? 'Full checks' : 'COI checks'} are included on paid plans.</strong>{' '}
-            Carrier includes {tab === 'ratecon' ? '15 full checks' : '25 COI checks'} a month, plus unlimited lookups and edit checks. On Pay as you go you can still <button onClick={() => setTab('forensics')} className="underline font-medium">check the PDF for edits</button> and <button onClick={() => setTab('quick')} className="underline font-medium">look up the broker</button>.
+            <strong>{tab === 'ratecon' ? 'Full rate con checks' : 'COI checks'} are included on paid plans.</strong>{' '}
+            Carrier includes {tab === 'ratecon' ? '15 full rate con checks' : '25 COI checks'} a month, plus unlimited lookups and PDF forensics. On Pay as you go you can still <button onClick={() => setTab('forensics')} className="underline font-medium">check the PDF for edits</button> and <button onClick={() => setTab('quick')} className="underline font-medium">look up the broker</button>.
           </div>
           <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
         </div>
@@ -12574,7 +12574,7 @@ function CoiCheckPanel({ navigate }: { navigate: any }) {
             <div className="text-lg font-medium text-[#0B1E3F] mb-2">
               {loading ? 'Reading the certificate and checking FMCSA filings…' : file ? file.name : 'Drop the carrier’s certificate of insurance here'}
             </div>
-            <div className="text-sm text-[#0B1E3F]/60 mb-6">{loading ? 'Usually 10–20 seconds.' : 'ACORD 25 PDF works best — PDFs also get the edit check.'}</div>
+            <div className="text-sm text-[#0B1E3F]/60 mb-6">{loading ? 'Usually 10–20 seconds.' : 'ACORD 25 PDF works best — PDFs also get PDF forensics.'}</div>
             {!loading && <span className="inline-block px-6 py-2.5 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 transition">Choose file</span>}
             <div className="mt-4 text-xs mono text-[#0B1E3F]/40">PDF · PNG · JPG · max 4 MB</div>
           </label>
@@ -12739,14 +12739,14 @@ function CoiResultBody({ report }: { report: any }) {
 }
 
 // ---------- Pay as you go (lib/pdf-credits.ts) ----------
-// edit checks bought in any quantity, priced per scan by how many; every PDF
+// PDF forensics checks bought in any quantity, priced per scan by how many; every PDF
 // scan comes with 1 broker / carrier lookup. Shared by the PDF panel and
 // the lookup form.
 type PaygInfo = {
   payPerUse: boolean;
-  credits: number;            // edit checks left
+  credits: number;            // PDF forensics checks left
   lookupCredits: number;      // lookups left
-  trial: { available: boolean; endsAt: string };        // free edit check
+  trial: { available: boolean; endsAt: string };        // free PDF forensics check
   lookupTrial: { available: boolean; endsAt: string };  // free lookup
   tiers: { min: number; cents: number }[];
   maxQuantity: number;
@@ -12784,7 +12784,7 @@ function PaygBar({ info, text, onBuy }: { info: PaygInfo; text: React.ReactNode;
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 px-4 py-3 rounded-xl border border-[#0B1E3F]/10 bg-[#0B1E3F]/[0.03] text-sm text-[#0B1E3F]">
       <div className="flex-1">{text}</div>
-      <button onClick={onBuy} className="px-4 py-2 rounded-full bg-[#0B1E3F] text-white text-xs font-semibold hover:bg-[#0B1E3F]/90 transition self-start sm:self-auto">Buy edit checks</button>
+      <button onClick={onBuy} className="px-4 py-2 rounded-full bg-[#0B1E3F] text-white text-xs font-semibold hover:bg-[#0B1E3F]/90 transition self-start sm:self-auto">Buy PDF forensics</button>
     </div>
   );
 }
@@ -12816,15 +12816,15 @@ function BuyScansModal({ info, reason, onClose }: { info: PaygInfo; reason: 'pdf
   };
   const outOf = reason === 'lookup' ? info.lookupCredits <= 0 : info.credits <= 0;
   return (
-    <div className="fixed inset-0 z-[70] bg-[#0B1E3F]/50 flex items-center justify-center p-4" onClick={() => !buying && onClose()} role="dialog" aria-modal="true" aria-label="Buy edit checks">
+    <div className="fixed inset-0 z-[70] bg-[#0B1E3F]/50 flex items-center justify-center p-4" onClick={() => !buying && onClose()} role="dialog" aria-modal="true" aria-label="Buy PDF forensics">
       <div className="relative w-full max-w-lg bg-white rounded-2xl p-6 md:p-7 card-shadow-lg text-[#0B1E3F]" onClick={(e) => e.stopPropagation()}>
         <button onClick={onClose} disabled={buying} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-[#0B1E3F]/5 flex items-center justify-center" aria-label="Close"><X className="w-4 h-4" /></button>
         <div className="text-xs mono uppercase tracking-wider text-[#FF6B35] mb-2">Pay as you go</div>
         <h3 className="text-2xl serif italic mb-1">
-          {reason === 'lookup' ? (outOf ? 'You\u2019re out of lookups' : 'Get more lookups') : (outOf ? 'You\u2019re out of edit checks' : 'Get more edit checks')}
+          {reason === 'lookup' ? (outOf ? 'You\u2019re out of lookups' : 'Get more lookups') : (outOf ? 'You\u2019re out of PDF forensics checks' : 'Get more PDF forensics checks')}
         </h3>
         <p className="text-sm text-[#0B1E3F]/65 mb-5">
-          Every <strong className="text-[#0B1E3F]">edit check includes 1 broker / carrier lookup</strong>. Choose how many; the more you buy, the less each costs. Credits never expire.
+          Every <strong className="text-[#0B1E3F]">PDF forensics check includes 1 broker / carrier lookup</strong>. Choose how many; the more you buy, the less each costs. Credits never expire.
         </p>
         <div className="flex items-center gap-3">
           <button onClick={() => setQty(Math.max(1, n - 1))} disabled={n <= 1 || buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="Fewer scans">&minus;</button>
@@ -12832,7 +12832,7 @@ function BuyScansModal({ info, reason, onClose }: { info: PaygInfo; reason: 'pdf
             type="number" min={1} max={max} value={n} disabled={buying}
             onChange={(e) => { const v = Math.floor(Number(e.target.value)); if (Number.isFinite(v)) setQty(Math.min(max, Math.max(1, v))); }}
             className="w-20 text-center text-3xl font-semibold bg-transparent border-b-2 border-[#0B1E3F]/15 focus:border-[#FF6B35] focus:outline-none [appearance:textfield]"
-            aria-label="Number of edit checks"
+            aria-label="Number of PDF forensics checks"
           />
           <button onClick={() => setQty(Math.min(max, n + 1))} disabled={n >= max || buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="More scans">+</button>
           <div className="ml-auto text-right">
@@ -12840,7 +12840,7 @@ function BuyScansModal({ info, reason, onClose }: { info: PaygInfo; reason: 'pdf
             <div className="text-[11px] mono text-[#0B1E3F]/55">${(unit / 100).toFixed(2)} per check</div>
           </div>
         </div>
-        <div className="mt-2 text-xs text-[#0B1E3F]/60">You get <strong className="text-[#0B1E3F]">{n} edit check{n === 1 ? '' : 's'} + {n} lookup{n === 1 ? '' : 's'}</strong>.</div>
+        <div className="mt-2 text-xs text-[#0B1E3F]/60">You get <strong className="text-[#0B1E3F]">{n} PDF forensics check{n === 1 ? '' : 's'} + {n} lookup{n === 1 ? '' : 's'}</strong>.</div>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {info.tiers.map((t, i) => {
             const next = info.tiers[i + 1];
@@ -12862,7 +12862,7 @@ function BuyScansModal({ info, reason, onClose }: { info: PaygInfo; reason: 'pdf
         {error && <div className="mt-3 text-sm text-[#DC2626]">{error}</div>}
         <button onClick={buy} disabled={buying} className="mt-5 w-full py-3 rounded-full bg-[#FF6B35] text-white font-semibold hover:bg-[#FF6B35]/90 transition disabled:opacity-60 inline-flex items-center justify-center gap-2">
           {buying ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : null}
-          Pay ${total.toFixed(2)} for {n} edit check{n === 1 ? '' : 's'} + {n} lookup{n === 1 ? '' : 's'}
+          Pay ${total.toFixed(2)} for {n} PDF forensics check{n === 1 ? '' : 's'} + {n} lookup{n === 1 ? '' : 's'}
         </button>
         <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 flex items-center justify-between gap-3 flex-wrap text-xs">
           <span className="text-[#0B1E3F]/55">Secure payment by Stripe. Your PDFs are never stored on our servers.</span>
@@ -12893,8 +12893,8 @@ function PdfForensicsPanel() {
       fetch('/api/pdf-credits/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) })
         .then((r) => r.json())
         .then((j) => {
-          if (j?.ok) setNotice(`${j.added} edit check${j.added === 1 ? '' : 's'} and ${j.added} lookup${j.added === 1 ? '' : 's'} added. You have ${j.credits} edit check${j.credits === 1 ? '' : 's'} and ${j.lookupCredits} lookup${j.lookupCredits === 1 ? '' : 's'}.`);
-          else if (j?.pending) setNotice('Your payment is processing. Your edit checks will appear in a minute.');
+          if (j?.ok) setNotice(`${j.added} PDF forensics check${j.added === 1 ? '' : 's'} and ${j.added} lookup${j.added === 1 ? '' : 's'} added. You have ${j.credits} PDF forensics check${j.credits === 1 ? '' : 's'} and ${j.lookupCredits} lookup${j.lookupCredits === 1 ? '' : 's'}.`);
+          else if (j?.pending) setNotice('Your payment is processing. Your PDF forensics checks will appear in a minute.');
           else if (j?.error) setError(j.error);
         })
         .catch(() => null)
@@ -12934,7 +12934,7 @@ function PdfForensicsPanel() {
       <div className="flex items-start gap-4 p-4 bg-[#16A34A]/10 border border-[#16A34A]/25 rounded-xl mb-6">
         <CheckCircle2 className="w-5 h-5 text-[#16A34A] flex-shrink-0 mt-0.5" />
         <div className="text-sm text-[#0B1E3F]">
-          <div className="font-medium mb-0.5">Edit check{pdf && !pdf.payPerUse ? ' · unlimited on your plan' : ''}</div>
+          <div className="font-medium mb-0.5">PDF forensics{pdf && !pdf.payPerUse ? ' · unlimited on your plan' : ''}</div>
           <div className="text-[#0B1E3F]/70">Opens up the file itself: every saved version inside it, what text or drawing changed between them, white-out boxes, typed-on-top text, hidden text, signatures, fonts, and the hidden metadata. We tell you what&apos;s suspicious and what&apos;s normal. No AI, no broker lookup.</div>
         </div>
       </div>
@@ -12950,10 +12950,10 @@ function PdfForensicsPanel() {
         <PaygBar
           info={pdf}
           text={pdf.trial.available
-            ? <><strong>Try 1 edit check free</strong><span className="text-[#0B1E3F]/60"> until {new Date(pdf.trial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. After that, $2.99 per check.</span></>
+            ? <><strong>Try 1 PDF forensics check free</strong><span className="text-[#0B1E3F]/60"> until {new Date(pdf.trial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. After that, $2.99 per check.</span></>
             : pdf.credits > 0
-              ? <><strong>{pdf.credits} edit check{pdf.credits === 1 ? '' : 's'} left</strong><span className="text-[#0B1E3F]/60"> · {pdf.lookupCredits} lookup{pdf.lookupCredits === 1 ? '' : 's'} left. Each check uses one.</span></>
-              : <><strong>Edit checks are $2.99 each</strong><span className="text-[#0B1E3F]/60"> and every one includes a broker / carrier lookup. Unlimited on Carrier.</span></>}
+              ? <><strong>{pdf.credits} PDF forensics check{pdf.credits === 1 ? '' : 's'} left</strong><span className="text-[#0B1E3F]/60"> · {pdf.lookupCredits} lookup{pdf.lookupCredits === 1 ? '' : 's'} left. Each check uses one.</span></>
+              : <><strong>PDF forensics checks are $2.99 each</strong><span className="text-[#0B1E3F]/60"> and every one includes a broker / carrier lookup. Unlimited on Carrier.</span></>}
           onBuy={() => setBuyOpen(true)}
         />
       )}
@@ -12983,7 +12983,7 @@ function PdfForensicsPanel() {
         <div className="mt-8">
           <ForensicsResultBody result={result} file={file} />
           <div className="mt-6 pt-4 border-t border-[#0B1E3F]/10 text-xs text-[#0B1E3F]/60">
-            Tip: this checks the PDF file itself. To verify the BROKER on the rate con, switch to the <strong>Full check</strong> tab.
+            Tip: this checks the PDF file itself. To verify the BROKER on the rate con, switch to the <strong>Full rate con check</strong> tab.
           </div>
         </div>
       )}
@@ -13002,7 +13002,7 @@ function ForensicsReportView({ report, navigate }: any) {
     <div className="space-y-6 text-[#0B1E3F]">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="min-w-0">
-          <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/60 mb-2">Edit check</div>
+          <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/60 mb-2">PDF forensics</div>
           <h1 className="text-3xl md:text-4xl serif italic break-words">{report.filename || 'PDF document'}</h1>
         </div>
         <div className="flex gap-2">
@@ -13035,7 +13035,7 @@ const FORENSIC_TONE = {
   neutral: { dot: '#0B1E3F', chip: 'bg-[#0B1E3F]/8 text-[#0B1E3F]/70' },
 };
 
-// The browser that ran an edit check keeps its own copy (IndexedDB) so History
+// The browser that ran a PDF forensics check keeps its own copy (IndexedDB) so History
 // and Alerts can show the highlights again. Files never go to our servers.
 const LOCAL_PDF_DB = 'haulock-pdf-checks';
 const LOCAL_PDF_MAX = 30;
@@ -13571,8 +13571,8 @@ function NoReport({ navigate }: any) {
   );
 }
 
-// Full checks also run the edit check on the same file (no extra
-// credit). Shows the verdict and the main findings; the full check opens below.
+// Full rate con checks also run PDF forensics on the same file (no extra
+// credit). Shows the verdict and the main findings; the full PDF forensics report opens below.
 function RateConEditCheck({ result }: { result: any }) {
   const [open, setOpen] = useState(false);
   const v = result?.verdict;
@@ -13602,7 +13602,7 @@ function RateConEditCheck({ result }: { result: any }) {
           ))}
         </div>
       )}
-      <button onClick={() => setOpen((x) => !x)} className="text-sm font-semibold underline">{open ? 'Hide the full edit check' : 'See the full edit check'}</button>
+      <button onClick={() => setOpen((x) => !x)} className="text-sm font-semibold underline">{open ? 'Hide the full PDF forensics report' : 'See the full PDF forensics report'}</button>
       {open && <div className="mt-6"><ForensicsResultBody result={result} /></div>}
     </div>
   );
@@ -14536,7 +14536,7 @@ function CarrierReport({ report, navigate }: any) {
                           <>
                             We&rsquo;ll run a fresh FMCSA lookup and replace the current report on your screen with the new one. The current report stays in your <strong>History</strong> so you can come back to it any time.
                             <br /><br />
-                            <strong>Uses 1 lookup</strong> on Pay as you go (your free one, or one that came with an edit check). Carrier / Team / Fleet plans are unlimited.
+                            <strong>Uses 1 lookup</strong> on Pay as you go (your free one, or one that came with a PDF forensics check). Carrier / Team / Fleet plans are unlimited.
                           </>
                         ),
                         confirmLabel: 'Run scan',
@@ -17155,7 +17155,7 @@ function HistoryGroup({ group, navigate, onRescan, rescanId, onDelete, onDeleteG
             <div className="font-semibold text-[#0B1E3F] truncate">{isForensics ? (l.query || l.data?.filename || 'PDF document') : l.name}</div>
             {isForensics && (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#0B1E3F]/8 text-[#0B1E3F] text-[10px] mono uppercase tracking-wider font-bold flex-shrink-0" title="PDF checked for signs of editing.">
-                <Shield className="w-3 h-3" /> Edit check
+                <Shield className="w-3 h-3" /> PDF forensics
               </span>
             )}
             {hasRateCon && (
@@ -17228,7 +17228,7 @@ function HistoryGroup({ group, navigate, onRescan, rescanId, onDelete, onDeleteG
                       {timeAgo(row.created_at)}
                       {row.source === 'ratecon' && ' · rate con'}
                       {row.source === 'coi' && ' · COI check'}
-                      {row.source === 'forensics' && ' · Edit check'}
+                      {row.source === 'forensics' && ' · PDF forensics'}
                       {row.email_query && ` · ${row.email_query}`}
                     </div>
                   </div>
@@ -17405,7 +17405,7 @@ function Alerts({ navigate }: any) {
                     )}
                   </div>
                   <div className="font-semibold text-[#0B1E3F] truncate">{a.source === 'forensics' ? (a.query || 'PDF document') : a.name}</div>
-                  <div className="text-sm mono text-[#0B1E3F]/50 mb-2">{a.source === 'forensics' ? 'Edit check' : [a.mc && `MC-${a.mc}`, a.dot && `DOT-${a.dot}`].filter(Boolean).join(' · ') || 'No ID'}</div>
+                  <div className="text-sm mono text-[#0B1E3F]/50 mb-2">{a.source === 'forensics' ? 'PDF forensics' : [a.mc && `MC-${a.mc}`, a.dot && `DOT-${a.dot}`].filter(Boolean).join(' · ') || 'No ID'}</div>
                   {topFlag && <div className="text-sm text-[#0B1E3F]/75">{topFlag.title} — {topFlag.desc}</div>}
                   {d.scanCount > 1 && (
                     <div className="mt-2 flex items-center gap-1.5 text-[11px] mono text-[#0B1E3F]/50">
@@ -17913,7 +17913,7 @@ function BillingTab({ user, navigate, planId: metaPlanId, plan: metaPlan, upgrad
           <Lock className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <div className="text-sm">
             <div className="font-medium mb-0.5">You&apos;re on Pay as you go.</div>
-            <div className="text-[#0B1E3F]/70">Buy edit checks when you need them (each includes a lookup), or upgrade for unlimited lookups and edit checks, the load planner, a watchlist, full checks and team members. Your invoices and payment method will appear here automatically.</div>
+            <div className="text-[#0B1E3F]/70">Buy PDF forensics when you need them (each includes a lookup), or upgrade for unlimited lookups and PDF forensics, the load planner, a watchlist, full rate con checks and team members. Your invoices and payment method will appear here automatically.</div>
           </div>
         </div>
       )}
@@ -17927,7 +17927,7 @@ function BillingTab({ user, navigate, planId: metaPlanId, plan: metaPlan, upgrad
                 <div className="text-3xl serif italic text-[#0B1E3F]">{plan.label}</div>
                 <div className="text-[#0B1E3F]/60">· {plan.price}</div>
               </div>
-              <div className="text-sm text-[#0B1E3F]/60">{planId === 'free' ? '$2.99 per edit check, each with a lookup · no subscription' : 'Billed through Stripe'}</div>
+              <div className="text-sm text-[#0B1E3F]/60">{planId === 'free' ? '$2.99 per PDF forensics check, each with a lookup · no subscription' : 'Billed through Stripe'}</div>
             </>
           ) : (
             <>

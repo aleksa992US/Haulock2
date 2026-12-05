@@ -976,7 +976,7 @@ export function ReportsPage({ navigate, plan }: { navigate: any; plan?: string }
                 <p className="text-xs text-[#0B1E3F]/55 mt-2.5">{LOOK.find((l) => l.id === kind)!.help} Results show as you type.</p>
                 {kind !== 'shipper' && (
                   <p className="text-xs text-[#0B1E3F]/55 mt-1.5">
-                    This search shows reports only. The safety check on a {kind} (risk score, insurance, inspections, audits) is the full check: {paid ? 'unlimited on your plan.' : 'try 1 free, then it comes with every $2.99 edit check; unlimited on paid plans.'}
+                    This search shows reports only. The safety check on a {kind} (risk score, insurance, inspections, audits) is the full check: {paid ? 'unlimited on your plan.' : 'try 1 free, then it comes with every $2.99 PDF forensics check; unlimited on paid plans.'}
                   </p>
                 )}
               </>
@@ -1010,7 +1010,7 @@ export function ReportsPage({ navigate, plan }: { navigate: any; plan?: string }
                     <div className="font-semibold">Reports are one part. The safety check is the rest.</div>
                     <p className="text-sm text-white/70 mt-0.5">
                       Risk score, operating authority, insurance on file and cancellations, inspections and crashes, FMCSA audits and Motus records for {company.hit.name}.
-                      {' '}{paid ? 'Unlimited on your plan.' : 'Try 1 full check free; after that each comes with a $2.99 edit check. Paid plans are unlimited.'}
+                      {' '}{paid ? 'Unlimited on your plan.' : 'Try 1 full check free; after that each comes with a $2.99 PDF forensics check. Paid plans are unlimited.'}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">

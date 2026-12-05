@@ -35,8 +35,8 @@ export async function POST(req: Request) {
     if ((count ?? 0) >= cap) {
       return NextResponse.json({
         error: cap === 0
-          ? 'Full checks are included on paid plans. The Carrier plan includes 15 a month.'
-          : `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} full checks on the ${plan.label} plan this month.`,
+          ? 'Full rate con checks are included on paid plans. The Carrier plan includes 15 a month.'
+          : `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} full rate con checks on the ${plan.label} plan this month.`,
         code: 'limit_reached', plan: plan.id, limit: cap, used: count ?? 0,
       }, { status: 402 });
     }
@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   const arrayBuffer = await file.arrayBuffer();
   const bytes = Buffer.from(arrayBuffer);
 
-  // The edit check runs alongside, on the same file: every full check
+  // PDF forensics runs alongside, on the same file: every full rate con check
   // also says whether the PDF was changed (no extra credit, no AI).
   const editCheck = mime === 'application/pdf' ? analyzePdfForensics(bytes).catch(() => null) : Promise.resolve(null);
 

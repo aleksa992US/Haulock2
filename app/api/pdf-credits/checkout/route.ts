@@ -8,7 +8,7 @@ import { PDF_MAX_QUANTITY, pdfQuantity, unitCentsFor } from '@/lib/pdf-credits';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Starts a Stripe Checkout payment for N edit checks, priced per check by
+// Starts a Stripe Checkout payment for N PDF forensics checks, priced per check by
 // quantity (lib/pdf-credits.ts PDF_PRICE_TIERS). The price is set here (no Stripe price objects to keep in sync); the credits are added
 // by /api/pdf-credits/confirm when the buyer comes back, and by the
 // webhook (checkout.session.completed) as a backup.
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null) as { quantity?: number } | null;
   const qty = pdfQuantity(body?.quantity);
-  if (!qty) return NextResponse.json({ error: `Choose between 1 and ${PDF_MAX_QUANTITY} edit checks.` }, { status: 400 });
+  if (!qty) return NextResponse.json({ error: `Choose between 1 and ${PDF_MAX_QUANTITY} PDF forensics checks.` }, { status: 400 });
   const unit = unitCentsFor(qty);
 
   try {
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
         price_data: {
           currency: 'usd',
           unit_amount: unit,
-          product_data: { name: 'Haulock edit check + broker/carrier lookup', description: 'Each includes 1 edit check and 1 broker/carrier lookup. Credits never expire.' },
+          product_data: { name: 'Haulock PDF forensics check + broker/carrier lookup', description: 'Each includes 1 PDF forensics check and 1 broker/carrier lookup. Credits never expire.' },
         },
       }],
       metadata: meta,

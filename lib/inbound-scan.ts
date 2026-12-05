@@ -268,7 +268,7 @@ export async function processInboundEmail(emailId: string): Promise<InboundOutco
         docTypes.push('ratecon');
         if (await overCap('ratecon', plan?.limits.rateConScans)) {
           limited += 1;
-          results.push({ kind: 'ratecon', filename, headline: 'Monthly full check limit reached', tone: 'warn', verdictLabel: 'Not checked', findings: [{ tone: 'info', title: 'Upgrade for more full checks', desc: `Your plan includes ${plan?.limits.rateConScans} full checks a month.` }], disclaimer: RATECON_DISCLAIMER });
+          results.push({ kind: 'ratecon', filename, headline: 'Monthly full rate con check limit reached', tone: 'warn', verdictLabel: 'Not checked', findings: [{ tone: 'info', title: 'Upgrade for more full rate con checks', desc: `Your plan includes ${plan?.limits.rateConScans} full rate con checks a month.` }], disclaimer: RATECON_DISCLAIMER });
           continue;
         }
         const [scan, forensics] = await Promise.all([
@@ -308,7 +308,7 @@ export async function processInboundEmail(emailId: string): Promise<InboundOutco
     }
     docTypes.push('mc');
     if (await overCap('quick', plan?.limits.fmcsaLookups)) {
-      await reply([], { mode: 'limit', reason: plan?.limits.fmcsaLookups === 0 ? 'Lookups need a paid plan or an edit check bought in the app.' : `Your plan includes ${plan?.limits.fmcsaLookups} lookups a month.`, upgrade: true });
+      await reply([], { mode: 'limit', reason: plan?.limits.fmcsaLookups === 0 ? 'Lookups need a paid plan or a PDF forensics check bought in the app.' : `Your plan includes ${plan?.limits.fmcsaLookups} lookups a month.`, upgrade: true });
       return { status: 'replied', tier: 'limit', userId: user?.id ?? null };
     }
     try {
