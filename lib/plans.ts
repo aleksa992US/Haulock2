@@ -39,13 +39,13 @@ export const PLANS: Record<PlanId, Plan> = {
     priceNum: 0,
     priceAnnual: '$0',
     priceAnnualNum: 0,
-    desc: 'Try it. 3 lookups/month.',
+    desc: 'Try it. 3 lookups a month + 1 free PDF scan.',
     // pdfForensics 0: pay per use (lib/pdf-credits.ts): 1 free check in the
     // first month, then prepaid checks: $2.99 each, $2.60 from 5, $2.30 from 10.
     limits: { fmcsaLookups: 3, rateConScans: 0, coiChecks: 0, pdfForensics: 0, loadPlans: 10, watchlist: 1, users: 1 },
     features: [
       '3 broker / carrier lookups / month',
-      'PDF tamper checks: first one free, then $2.99 each',
+      'Try 1 PDF scan free, then $2.99 a scan',
       '10 load plans / month (empty miles, fuel, profit)',
       '1 watchlist entry',
       ...(REPORTS_ON ? ['File and read verified reports on brokers, carriers and shippers'] : []),

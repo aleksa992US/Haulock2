@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null) as { quantity?: number } | null;
   const qty = pdfQuantity(body?.quantity);
-  if (!qty) return NextResponse.json({ error: `Choose between 1 and ${PDF_MAX_QUANTITY} PDF checks.` }, { status: 400 });
+  if (!qty) return NextResponse.json({ error: `Choose between 1 and ${PDF_MAX_QUANTITY} PDF scans.` }, { status: 400 });
   const unit = unitCentsFor(qty);
 
   try {
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
         price_data: {
           currency: 'usd',
           unit_amount: unit,
-          product_data: { name: 'Haulock PDF check', description: 'Prepaid PDF tamper check. Credits never expire.' },
+          product_data: { name: 'Haulock PDF scan', description: 'Prepaid PDF tamper scan. Credits never expire.' },
         },
       }],
       metadata: meta,

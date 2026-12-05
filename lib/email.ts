@@ -1188,26 +1188,26 @@ export function pricingUpdateEmailTemplate(args: { firstName?: string; recipient
 </tr>`;
   const body = `
 <div style="display:inline-block;padding:4px 10px;background:rgba(11,30,63,0.06);color:#0B1E3F;border-radius:999px;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;margin-bottom:16px;">Free plan update</div>
-${h1(`${hi}PDF checks are now ${italicAccent('pay as you go')}.`)}
-${p('Starting today, PDF tamper checks on the Free plan are pay as you go instead of 3 free a month. Everything else on your Free plan stays the same: 3 broker and carrier lookups a month, 10 load plans and your watchlist.')}
+${h1(`${hi}PDF scans are now ${italicAccent('pay as you go')}.`)}
+${p('Starting today, PDF tamper scans on the Free plan are pay as you go instead of 3 free a month. Everything else on your Free plan stays the same: 3 broker and carrier lookups a month, 10 load plans and your watchlist.')}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 24px 0;background:#0B1E3F;border-radius:14px;border-collapse:separate;">
   <tr><td style="padding:22px 24px 10px;">
-    <div style="font-size:11px;${mono}letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px;">PDF checks</div>
+    <div style="font-size:11px;${mono}letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px;">PDF scans</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-      ${row('1 to 4 checks', '$2.99', 'each')}
-      ${row('5 to 9 checks', '$2.60', 'each')}
+      ${row('1 to 4 scans', '$2.99', 'each')}
+      ${row('5 to 9 scans', '$2.60', 'each')}
       ${row('10 or more', '$2.30', 'each')}
     </table>
     <div style="font-size:13px;color:rgba(255,255,255,0.7);padding:12px 0 8px;">Buy as many as you need, and use them whenever you like. Credits never expire.</div>
   </td></tr>
 </table>
-${p('If you check rate cons often, <strong>Carrier is $49 a month</strong> and includes unlimited PDF checks, unlimited broker and carrier lookups, and 15 rate con scans a month.')}
-${button(`${site}/verify`, 'Check a PDF &rarr;')}
+${p('If you check rate cons often, <strong>Carrier is $49 a month</strong> and includes unlimited PDF scans, unlimited broker and carrier lookups, and 15 rate con scans a month.')}
+${button(`${site}/verify`, 'Scan a PDF &rarr;')}
 ${divider()}
 <div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Questions about this change? Write to <a href="mailto:contact@haulock.com" style="color:#0B1E3F;text-decoration:underline;">contact@haulock.com</a>.</div>`;
   return {
-    subject: 'A change to PDF checks on your Haulock Free plan',
-    html: baseLayout({ preview: 'Lookups stay free. PDF checks are now $2.99 each, down to $2.30 when you buy 10 or more.', body, unsubEmail: args.recipientEmail }),
+    subject: 'A change to PDF scans on your Haulock Free plan',
+    html: baseLayout({ preview: 'Lookups stay free. PDF scans are now $2.99 each, down to $2.30 when you buy 10 or more.', body, unsubEmail: args.recipientEmail }),
   };
 }
 
@@ -1340,7 +1340,7 @@ export function whatsNewTemplate(args: {
     {
       img: 'pdf-edits',
       alt: 'Haulock PDF check: the line haul changed from $1,400.00 to $1,100.00',
-      tag: tag('First check free'),
+      tag: tag('Try 1 scan free'),
       title: 'See exactly what changed on a rate con',
       text: 'Upload the PDF. Haulock looks at every saved version of the file and shows each changed value before and after, plus white-out, hidden or moved text, removed pages and edits made after signing, boxed on the page.',
       link: link('/verify', 'Check a PDF'),
@@ -1407,7 +1407,7 @@ ${featuredHtml}
 </table>
 ${button(`${site}/dashboard`, 'Open Haulock →')}
 ${divider()}
-<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Free plan: 3 lookups and 10 load plans a month, and your first PDF check, no credit card. Paid plans start at $49/month.</div>`;
+<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Free plan: 3 lookups and 10 load plans a month, and 1 free PDF scan, no credit card. Paid plans start at $49/month.</div>`;
 
   return {
     subject: 'New on Haulock: see exactly what changed on a rate con, and 7 more',

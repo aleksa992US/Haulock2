@@ -69,7 +69,7 @@ export async function POST(req: Request) {
           if (!taken.ok) {
             return NextResponse.json(
               {
-                error: `PDF checks are ${PDF_CHECK_PRICE} each on the ${plan.label} plan. Buy checks to continue, or upgrade for unlimited PDF checks.`,
+                error: `PDF scans are ${PDF_CHECK_PRICE} each on the ${plan.label} plan. Buy scans to continue, or upgrade for unlimited PDF scans.`,
                 code: 'pdf_credits_needed', plan: plan.id, credits: 0,
               },
               { status: 402 },

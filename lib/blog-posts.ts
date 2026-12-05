@@ -49,7 +49,7 @@ export const BLOG_POSTS: BlogPost[] = [
       creditUrl: 'https://haulock.com/verify',
     },
     haulockHelps: true,
-    haulockHelpsCopy: 'Upload the rate con PDF to Haulock\'s PDF check. It rebuilds every saved version of the file, shows the exact text that changed (like $1,400.00 to $1,100.00), finds white-out boxes, typed-on-top and hidden text, and marks each spot on a preview of the page. It also tells you what is normal. No AI, and the file is never stored on our servers. Your first PDF check is free; after that it is $2.99 a check, or unlimited on paid plans.',
+    haulockHelpsCopy: 'Upload the rate con PDF to Haulock\'s PDF check. It rebuilds every saved version of the file, shows the exact text that changed (like $1,400.00 to $1,100.00), finds white-out boxes, typed-on-top and hidden text, and marks each spot on a preview of the page. It also tells you what is normal. No AI, and the file is never stored on our servers. Try 1 PDF scan free; after that it is $2.99 a scan (less when you buy 5 or more), or unlimited on paid plans.',
     keywords: ['percentage pay trucking', 'edited rate con', 'company driver rate con', 'owner operator percentage pay', 'check rate confirmation PDF', 'PDF forensics', '49 CFR 376.12'],
     bodyHtml: `
 <p>Most drivers paid by the load never see the broker's rate con. They see the copy their company passes along, or a load sheet with a number on it. If you are paid 25% of the line haul, or 88% as a leased owner-operator, that number is your paycheck.</p>

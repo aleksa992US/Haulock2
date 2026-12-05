@@ -159,7 +159,7 @@ const jsonLd = {
         '@type': 'Offer',
         price: '0',
         priceCurrency: 'USD',
-        description: '3 free broker/carrier lookups a month and your first PDF tamper check free. No credit card required.',
+        description: '3 free broker/carrier lookups a month and 1 free PDF tamper scan. No credit card required.',
       },
       audience: [
         { '@type': 'Audience', audienceType: 'Freight Carriers' },
