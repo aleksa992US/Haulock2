@@ -99,7 +99,7 @@ export type SendArgs = {
 
 // weekly_digest / fraud_trends let those jobs skip people who already got
 // this week's issue (a re-run or retry used to send it again).
-export type EmailKind = 'welcome' | 'high_risk_alert' | 'report_share' | 'newsletter' | 'weekly_digest' | 'fraud_trends' | 'team_invite' | 'support_received' | 'support_reply' | 'support_working' | 'support_solved' | 'abandoned_1h' | 'abandoned_7d' | 'nurture' | 'inbound_scan' | 'sale_bf' | 'sale_cm' | 'sale_cm_last' | 'sale_early' | 'watchlist_update' | 'safety_alert' | 'pricing_update' | 'other';
+export type EmailKind = 'welcome' | 'high_risk_alert' | 'report_share' | 'newsletter' | 'weekly_digest' | 'fraud_trends' | 'team_invite' | 'support_received' | 'support_reply' | 'support_working' | 'support_solved' | 'abandoned_1h' | 'abandoned_7d' | 'nurture' | 'inbound_scan' | 'sale_bf' | 'sale_cm' | 'sale_cm_last' | 'sale_early' | 'watchlist_update' | 'safety_alert' | 'pricing_update' | 'payg_purchase' | 'other';
 
 export type BatchEmail = { to: string; subject: string; html: string; kind?: EmailKind };
 
@@ -968,7 +968,7 @@ ${p(`The ride from "I&rsquo;ll deal with it later" to "I just got burned on a lo
   <div style="font-size:11px;font-family:'SF Mono',Menlo,Consolas,monospace;letter-spacing:0.12em;text-transform:uppercase;color:rgba(11,30,63,0.55);margin-bottom:8px;">What you get</div>
   <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7;color:rgba(11,30,63,0.85);">
     <li>Live FMCSA broker verification with risk scoring</li>
-    <li>Rate-con PDF scan — flags fraud before you book</li>
+    <li>Rate-con edit check — flags fraud before you book</li>
     <li>Watchlist alerts when a broker&rsquo;s status changes</li>
     <li>Cancel anytime from Settings</li>
   </ul>
@@ -1066,13 +1066,13 @@ export function nurtureFreeUserTemplate(args: {
   const angles = [
     {
       subject: `${args.firstName ? `${args.firstName}, ` : ''}check every load, not just some. ${args.promoCode} unlocks unlimited.`,
-      preview: `Carrier plan + your unlimited lookups for 20% off the first month.`,
+      preview: `Carrier plan + your unlimited company checks for 20% off the first month.`,
       pill: 'You\'re on Pay as you go',
       pillBg: 'rgba(11,30,63,0.08)', pillColor: '#0B1E3F',
       headline: `${greeting}paying per check adds up when ${italicAccent('one bad load')} costs $4,200.`,
       body: [
-        'We built Haulock for the moment you&rsquo;re staring at a rate con and your gut says <em style="color:#0B1E3F;">something\'s off</em>. On Pay as you go, a PDF scan is $2.99 and comes with a broker lookup — fine now and then, not for the operator who books five loads a day.',
-        'Carrier plan unlocks <strong>unlimited lookups and PDF scans, the load planner, and 25 watchlist slots</strong> for $49/month. With <strong>'+ args.promoCode +'</strong> it&rsquo;s $39.20 the first month.',
+        'We built Haulock for the moment you&rsquo;re staring at a rate con and your gut says <em style="color:#0B1E3F;">something\'s off</em>. On Pay as you go, an edit check is $2.99 and comes with a company check — fine now and then, not for the operator who books five loads a day.',
+        'Carrier plan unlocks <strong>unlimited company checks and edit checks, the load planner, and 25 watchlist slots</strong> for $49/month. With <strong>'+ args.promoCode +'</strong> it&rsquo;s $39.20 the first month.',
       ],
     },
     {
@@ -1147,7 +1147,7 @@ export function saleEmailTemplate(args: {
       body: `${pill('Black Friday')}
 ${h1(`${hi}peak season is ${italicAccent('peak fraud')}.`)}
 ${p('Double-brokers and fake carriers work hardest in the busiest freight weeks of the year. One bad load costs more than a year of Haulock.')}
-${p('This weekend only: <strong>40% off your first 3 months</strong> of any paid plan. Unlimited broker and carrier checks, PDF tamper checks and rate con scans.')}
+${p('This weekend only: <strong>40% off your first 3 months</strong> of any paid plan. Unlimited broker and carrier checks, edit checks and full checks.')}
 ${offer('$29.40/mo <span style="font-size:16px;font-weight:400;color:rgba(255,255,255,0.55);text-decoration:line-through;">$49</span>', 'for your first 3 months &middot; no code needed &middot; ends Sunday at midnight ET')}
 ${button(`${site}/checkout/carrier`, 'Claim 40% off →')}`,
     },
@@ -1174,6 +1174,47 @@ ${button(`${site}/checkout/carrier?billing=annual`, 'Get the year for $245 →')
   return { subject: s.subject, html: baseLayout({ preview: s.preview, body: s.body, unsubEmail: args.recipientEmail }) };
 }
 
+// Pay as you go purchase confirmation (lib/pdf-credits.ts grantPurchase).
+// Sent once per Stripe Checkout Session, when its credits are added.
+export function paygPurchaseEmailTemplate(args: {
+  firstName?: string; recipientEmail: string; siteUrl: string;
+  quantity: number; amountCents: number | null; editChecks: number; companyChecks: number;
+}): { subject: string; html: string } {
+  const site = args.siteUrl.replace(/\/$/, '');
+  const mono = "font-family:'SF Mono',Menlo,Consolas,monospace;";
+  const hi = args.firstName ? `${escapeHtml(args.firstName)}, ` : '';
+  const n = args.quantity;
+  const s = (k: number) => (k === 1 ? '' : 's');
+  const paid = args.amountCents != null ? `$${(args.amountCents / 100).toFixed(2)}` : '';
+  const line = (label: string, value: string) => `
+<tr>
+  <td style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.12);font-size:15px;color:rgba(255,255,255,0.75);">${label}</td>
+  <td style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.12);font-size:15px;color:#ffffff;font-weight:700;text-align:right;">${value}</td>
+</tr>`;
+  const body = `
+<div style="display:inline-block;padding:4px 10px;background:rgba(22,163,74,0.1);color:#16A34A;border-radius:999px;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;margin-bottom:16px;">Payment received</div>
+${h1(`${hi}your ${italicAccent(`${n} edit check${s(n)}`)} ${n === 1 ? 'is' : 'are'} ready.`)}
+${p(`Thanks for your purchase. We added ${n} edit check${s(n)} and ${n} company check${s(n)} to your account.`)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 24px 0;background:#0B1E3F;border-radius:14px;border-collapse:separate;">
+  <tr><td style="padding:20px 24px 12px;">
+    <div style="font-size:11px;${mono}letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px;">Your purchase</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      ${line('Added', `${n} edit check${s(n)} + ${n} company check${s(n)}`)}
+      ${paid ? line('Paid', paid) : ''}
+      ${line('You now have', `${args.editChecks} edit check${s(args.editChecks)} · ${args.companyChecks} company check${s(args.companyChecks)}`)}
+    </table>
+    <div style="font-size:13px;color:rgba(255,255,255,0.7);padding:10px 0 4px;">Credits never expire.</div>
+  </td></tr>
+</table>
+${button(`${site}/verify`, 'Check a rate con &rarr;')}
+${divider()}
+<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">You can see your purchases and credits any time in <a href="${site}/plan" style="color:#0B1E3F;text-decoration:underline;">Plan &amp; billing</a>. Questions about this payment? Write to <a href="mailto:contact@haulock.com" style="color:#0B1E3F;text-decoration:underline;">contact@haulock.com</a>.</div>`;
+  return {
+    subject: `Your ${n} Haulock edit check${s(n)} ${n === 1 ? 'is' : 'are'} ready`,
+    html: baseLayout({ preview: `${n} edit check${s(n)} and ${n} company check${s(n)} added${paid ? ` · ${paid} paid` : ''}. Credits never expire.`, body, unsubEmail: args.recipientEmail }),
+  };
+}
+
 // Notice to existing Free accounts: the plan is now Pay as you go
 // (lib/pdf-credits.ts). Sent once, by hand, by /api/cron/pricing-email.
 export function pricingUpdateEmailTemplate(args: { firstName?: string; recipientEmail: string; siteUrl: string }): { subject: string; html: string } {
@@ -1189,34 +1230,34 @@ export function pricingUpdateEmailTemplate(args: { firstName?: string; recipient
   const body = `
 <div style="display:inline-block;padding:4px 10px;background:rgba(11,30,63,0.06);color:#0B1E3F;border-radius:999px;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;margin-bottom:16px;">Plan update</div>
 ${h1(`${hi}your Free plan is now ${italicAccent('Pay as you go')}.`)}
-${p('Starting today, the Free plan no longer includes monthly lookups or PDF scans. There is still no subscription and no monthly charge: you pay only for the checks you run.')}
+${p('Starting today, the Free plan no longer includes monthly lookups or edit checks. There is still no subscription and no monthly charge: you pay only for the checks you run.')}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 24px 0;background:#0B1E3F;border-radius:14px;border-collapse:separate;">
   <tr><td style="padding:22px 24px 10px;">
-    <div style="font-size:11px;${mono}letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px;">PDF scans</div>
+    <div style="font-size:11px;${mono}letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px;">Edit checks</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-      ${row('1 to 4 scans', '$2.99')}
-      ${row('5 to 9 scans', '$2.60')}
+      ${row('1 to 4 checks', '$2.99')}
+      ${row('5 to 9 checks', '$2.60')}
       ${row('10 or more', '$2.30')}
     </table>
-    <div style="font-size:14px;color:#ffffff;padding:12px 0 4px;"><strong>Every PDF scan includes 1 broker / carrier lookup.</strong></div>
+    <div style="font-size:14px;color:#ffffff;padding:12px 0 4px;"><strong>Every edit check includes 1 company check.</strong></div>
     <div style="font-size:13px;color:rgba(255,255,255,0.7);padding:0 0 10px;">Buy as many as you need. Credits never expire.</div>
   </td></tr>
 </table>
 <div style="margin:0 0 8px 0;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;color:rgba(11,30,63,0.55);">What changes for you</div>
 <ul style="margin:0 0 22px 0;padding-left:20px;font-size:15px;line-height:1.6;color:rgba(11,30,63,0.8);">
-  ${li('<strong style="color:#0B1E3F;">Broker / carrier lookups:</strong> no longer 3 free a month. You get 1 with every PDF scan you buy.')}
+  ${li('<strong style="color:#0B1E3F;">Company checks:</strong> no longer 3 free a month. You get 1 with every edit check you buy.')}
   ${li('<strong style="color:#0B1E3F;">Load planner:</strong> now on paid plans.')}
   ${li('<strong style="color:#DC2626;">Watchlist:</strong> now on paid plans. Companies on your watchlist are <strong style="color:#0B1E3F;">no longer checked</strong>, and you won&rsquo;t get an email if their authority or insurance changes. If you rely on those alerts, upgrade or check those companies yourself before you book.')}
   ${li('<strong style="color:#0B1E3F;">Your lookup history</strong> stays in your account.')}
 </ul>
-${p('If you check loads every week, <strong>Carrier is $49 a month</strong>: unlimited lookups and PDF scans, the load planner, a 25-company watchlist and 15 rate con scans a month.')}
-${button(`${site}/verify`, 'Buy PDF scans &rarr;')}
+${p('If you check loads every week, <strong>Carrier is $49 a month</strong>: unlimited company checks and edit checks, the load planner, a 25-company watchlist and 15 full checks a month.')}
+${button(`${site}/verify`, 'Buy edit checks &rarr;')}
 <div style="margin:-8px 0 8px 0;font-size:14px;"><a href="${site}/pricing" style="color:#0B1E3F;text-decoration:underline;">Compare plans</a></div>
 ${divider()}
 <div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Questions about this change? Write to <a href="mailto:contact@haulock.com" style="color:#0B1E3F;text-decoration:underline;">contact@haulock.com</a>.</div>`;
   return {
     subject: 'Your Haulock Free plan is now Pay as you go',
-    html: baseLayout({ preview: 'No more monthly free checks. PDF scans are $2.99 and each includes a broker lookup. Your watchlist is now on paid plans.', body, unsubEmail: args.recipientEmail }),
+    html: baseLayout({ preview: 'No more monthly free checks. Edit checks are $2.99 and each includes a company check. Your watchlist is now on paid plans.', body, unsubEmail: args.recipientEmail }),
   };
 }
 
@@ -1284,8 +1325,8 @@ ${offer({ label: 'Annual plans', big: '50% off', deal: 'a full year for the pric
 ${feature({
   n: '01',
   img: 'pdf-edits',
-  alt: 'Haulock PDF check: the line haul changed from $1,400.00 to $1,100.00',
-  kicker: 'PDF forensics',
+  alt: 'Haulock edit check: the line haul changed from $1,400.00 to $1,100.00',
+  kicker: 'Edit check',
   title: 'See exactly what was changed on your rate con',
   text: 'Upload the rate con. Haulock reads every saved version of the PDF and shows you what changed, right on the page.',
   checks: [
@@ -1348,7 +1389,7 @@ export function whatsNewTemplate(args: {
   const featured = [
     {
       img: 'pdf-edits',
-      alt: 'Haulock PDF check: the line haul changed from $1,400.00 to $1,100.00',
+      alt: 'Haulock edit check: the line haul changed from $1,400.00 to $1,100.00',
       tag: tag('Try 1 free · then $2.99'),
       title: 'See exactly what changed on a rate con',
       text: 'Upload the PDF. Haulock looks at every saved version of the file and shows each changed value before and after, plus white-out, hidden or moved text, removed pages and edits made after signing, boxed on the page.',
@@ -1416,12 +1457,12 @@ ${featuredHtml}
 </table>
 ${button(`${site}/dashboard`, 'Open Haulock →')}
 ${divider()}
-<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Try 1 lookup, 1 PDF scan and 1 load plan free, no credit card. Then $2.99 a PDF scan with a lookup included, or paid plans from $49/month.</div>`;
+<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Try 1 company check, 1 edit check and 1 load plan free, no credit card. Then $2.99 an edit check with a company check included, or paid plans from $49/month.</div>`;
 
   return {
     subject: 'New on Haulock: see exactly what changed on a rate con, and 7 more',
     html: baseLayout({
-      preview: 'PDF edit check, inspection alerts, COI check, a load planner and more. You can try most of it free.',
+      preview: 'Edit check, inspection alerts, COI check, a load planner and more. You can try most of it free.',
       body,
       unsubEmail: args.recipientEmail,
     }),
@@ -1712,7 +1753,7 @@ export function inboundScanReplyTemplate(args: {
     if (reply.mode === 'full') {
       body += button(`${siteUrl}/history`, 'Open in your Haulock history →');
     } else {
-      body += p(`This is a preview. Full email reports, with every finding and the complete FMCSA record, are included on paid plans.${hasAccount ? '' : ' A free account lets you run broker lookups and PDF edit checks in the app.'}${reply.remaining > 0 ? ` You have ${reply.remaining} free email check${reply.remaining === 1 ? '' : 's'} left this month.` : ''}`);
+      body += p(`This is a preview. Full email reports, with every finding and the complete FMCSA record, are included on paid plans.${hasAccount ? '' : ' A free account lets you run company checks and edit checks in the app.'}${reply.remaining > 0 ? ` You have ${reply.remaining} free email check${reply.remaining === 1 ? '' : 's'} left this month.` : ''}`);
       body += button(hasAccount ? `${siteUrl}/plan` : signup, hasAccount ? 'See plans →' : 'Create a free account →');
     }
     body += divider();

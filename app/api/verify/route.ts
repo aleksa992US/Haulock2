@@ -146,7 +146,7 @@ export async function GET(req: Request) {
 
   // Enforce plan limit on FMCSA calls (admins bypass all limits).
   // Pay as you go (limit 0): the account's one free lookup in its first 30
-  // days, then a lookup credit (one comes with every PDF scan bought,
+  // days, then a lookup credit (one comes with every edit check bought,
   // lib/pdf-credits.ts). The credit is taken only once the lookup is saved,
   // so a lookup that finds nothing costs nothing.
   let chargeLookupCredit = false;
@@ -166,7 +166,7 @@ export async function GET(req: Request) {
           if (credits <= 0) {
             return NextResponse.json({
               error: cap === 0
-                ? `Lookups on ${plan.label} come with PDF scans: every PDF scan you buy includes 1 broker / carrier lookup. Or upgrade for unlimited lookups.`
+                ? `Company checks on ${plan.label} come with edit checks: every edit check you buy includes 1 company check. Or upgrade for unlimited company checks.`
                 : `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} lookups on the ${plan.label} plan this month.`,
               code: cap === 0 ? 'lookup_credits_needed' : 'limit_reached', plan: plan.id, limit: cap, used: count ?? 0,
             }, { status: 402 });
@@ -1049,7 +1049,7 @@ export async function GET(req: Request) {
 
   // Usage is recorded here, not by the browser: the monthly limit and the
   // per-minute rate limit count these rows, and a caller that skipped the
-  // browser's follow-up save used to get unlimited lookups. The browser
+  // browser's follow-up save used to get unlimited company checks. The browser
   // only attaches its extras (the sender-email domain check) to this row
   // via /api/lookups. Admin tools can pass record=0 (Sales re-scans run on
   // other people's companies and shouldn't fill the admin's history).
