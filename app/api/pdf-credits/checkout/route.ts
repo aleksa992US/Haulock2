@@ -3,13 +3,13 @@ import { getServerSupabase } from '@/lib/supabase/server';
 import { getServiceSupabase } from '@/lib/supabase/service';
 import { getStripe, HAULOCK_TAG } from '@/lib/stripe';
 import { ownedCustomerId } from '@/lib/billing';
-import { packById } from '@/lib/pdf-credits';
+import { PDF_MAX_QUANTITY, pdfQuantity, unitCentsFor } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Starts a Stripe Checkout payment for a pack of PDF checks. The price is
-// set here (no Stripe price objects to keep in sync); the credits are added
+// Starts a Stripe Checkout payment for N PDF checks, priced per check by
+// quantity (lib/pdf-credits.ts PDF_PRICE_TIERS). The price is set here (no Stripe price objects to keep in sync); the credits are added
 // by /api/pdf-credits/confirm when the buyer comes back, and by the
 // webhook (checkout.session.completed) as a backup.
 export async function POST(req: Request) {
@@ -21,9 +21,10 @@ export async function POST(req: Request) {
   const me = userData?.user;
   if (!me?.email) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
-  const body = await req.json().catch(() => null) as { pack?: string } | null;
-  const pack = packById(body?.pack);
-  if (!pack) return NextResponse.json({ error: 'Choose a pack of PDF checks.' }, { status: 400 });
+  const body = await req.json().catch(() => null) as { quantity?: number } | null;
+  const qty = pdfQuantity(body?.quantity);
+  if (!qty) return NextResponse.json({ error: `Choose between 1 and ${PDF_MAX_QUANTITY} PDF checks.` }, { status: 400 });
+  const unit = unitCentsFor(qty);
 
   try {
     let customerId = await ownedCustomerId(stripe, me);
@@ -38,17 +39,17 @@ export async function POST(req: Request) {
       if (svc) await svc.auth.admin.updateUserById(me.id, { user_metadata: { ...(me.user_metadata || {}), stripe_customer_id: customerId } });
     }
     const origin = new URL(req.url).origin;
-    const meta = { ...HAULOCK_TAG, kind: 'pdf_credits', user_id: me.id, credits: String(pack.credits), pack: pack.id };
+    const meta = { ...HAULOCK_TAG, kind: 'pdf_credits', user_id: me.id, credits: String(qty), unit_cents: String(unit) };
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       customer: customerId,
       client_reference_id: me.id,
       line_items: [{
-        quantity: 1,
+        quantity: qty,
         price_data: {
           currency: 'usd',
-          unit_amount: pack.cents,
-          product_data: { name: `Haulock PDF checks: ${pack.label}`, description: 'Prepaid PDF tamper checks. Credits never expire.' },
+          unit_amount: unit,
+          product_data: { name: 'Haulock PDF check', description: 'Prepaid PDF tamper check. Credits never expire.' },
         },
       }],
       metadata: meta,

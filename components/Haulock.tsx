@@ -3867,7 +3867,7 @@ function TermsContent() {
         <strong>Canceling.</strong> You can cancel at any time from Plan &amp; billing in your account. Canceling stops future renewals; you keep your paid plan until the end of the billing period you already paid for, and then your account moves to the Free plan.
       </LegalP>
       <LegalP>
-        <strong>Prepaid PDF checks.</strong> On the Free plan, your first PDF check in your first 30 days is free; after that, PDF checks are bought in advance in packs. Each check uses one credit. If a check can&rsquo;t run because the file can&rsquo;t be read, the credit is returned. Credits don&rsquo;t expire and can&rsquo;t be transferred or exchanged for cash. They are payments under the no-refunds rule below.
+        <strong>Prepaid PDF checks.</strong> On the Free plan, your first PDF check in your first 30 days is free; after that, PDF checks are bought in advance, priced per check by how many you buy at once. Each check uses one credit. If a check can&rsquo;t run because the file can&rsquo;t be read, the credit is returned. Credits don&rsquo;t expire and can&rsquo;t be transferred or exchanged for cash. They are payments under the no-refunds rule below.
       </LegalP>
       <LegalP>
         <strong>No refunds.</strong> Payments are non-refundable. We do not refund past billing periods, or the unused part of the current one when you cancel, except where the law requires it. Any exception is at our sole discretion.
@@ -12601,7 +12601,8 @@ function PdfForensicsPanel() {
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   // Pay-per-use PDF checks on the Free plan (lib/pdf-credits.ts).
-  const [pdf, setPdf] = useState<{ payPerUse: boolean; credits: number; trial: { available: boolean; endsAt: string }; packs: { id: string; credits: number; cents: number; label: string }[] } | null>(null);
+  const [pdf, setPdf] = useState<{ payPerUse: boolean; credits: number; trial: { available: boolean; endsAt: string }; tiers: { min: number; cents: number }[]; maxQuantity: number } | null>(null);
+  const [qty, setQty] = useState(5);
   const [buyOpen, setBuyOpen] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -12629,14 +12630,15 @@ function PdfForensicsPanel() {
       loadPdf();
     }
   }, []);
-  const buy = async (packId: string) => {
-    setBuying(packId); setError(null);
+  const unitCents = (n: number) => (pdf?.tiers || []).reduce((c, t) => (n >= t.min ? t.cents : c), pdf?.tiers?.[0]?.cents ?? 299);
+  const buy = async (quantity: number) => {
+    setBuying(String(quantity)); setError(null);
     try {
-      const r = await fetch('/api/pdf-credits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pack: packId }) });
+      const r = await fetch('/api/pdf-credits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quantity }) });
       const j = await r.json().catch(() => ({} as any));
       if (r.status === 401) { window.location.href = '/login'; return; }
       if (!r.ok || !j?.url) throw new Error(j?.error || 'Checkout could not start');
-      track('pdf_credits_checkout', { pack: packId });
+      track('pdf_credits_checkout', { quantity });
       window.location.href = j.url;
     } catch (err: any) {
       setError(err?.message || 'Checkout could not start');
@@ -12703,23 +12705,58 @@ function PdfForensicsPanel() {
             <button onClick={() => setBuyOpen(false)} disabled={!!buying} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-[#0B1E3F]/5 flex items-center justify-center" aria-label="Close"><X className="w-4 h-4" /></button>
             <div className="text-xs mono uppercase tracking-wider text-[#FF6B35] mb-2">PDF checks</div>
             <h3 className="text-2xl serif italic mb-1">{pdf.credits > 0 ? 'Get more PDF checks' : 'You\u2019re out of PDF checks'}</h3>
-            <p className="text-sm text-[#0B1E3F]/65 mb-5">Pay once, use them whenever you need. Credits never expire.</p>
-            <div className="grid grid-cols-3 gap-2.5">
-              {pdf.packs.map((pk) => {
-                const each = (pk.cents / pk.credits / 100).toFixed(2);
-                const best = pk.id === '10';
-                return (
-                  <button key={pk.id} onClick={() => buy(pk.id)} disabled={!!buying} className={`relative rounded-xl border p-3.5 text-left transition disabled:opacity-60 ${best ? 'border-[#FF6B35] bg-[#FF6B35]/5' : 'border-[#0B1E3F]/15 hover:border-[#0B1E3F]/40'}`}>
-                    {best && <div className="absolute -top-2.5 left-3 px-2 py-0.5 rounded-full bg-[#FF6B35] text-white text-[9px] mono uppercase tracking-wider">Best value</div>}
-                    <div className="text-2xl font-semibold">{pk.credits}</div>
-                    <div className="text-[11px] text-[#0B1E3F]/55 mb-2">check{pk.credits === 1 ? '' : 's'}</div>
-                    <div className="font-semibold">${(pk.cents / 100).toFixed(2)}</div>
-                    <div className="text-[10px] mono text-[#0B1E3F]/50">${each} each</div>
-                    {buying === pk.id && <div className="absolute inset-0 rounded-xl bg-white/70 flex items-center justify-center"><div className="w-4 h-4 border-2 border-[#0B1E3F]/20 border-t-[#FF6B35] rounded-full animate-spin" /></div>}
+            <p className="text-sm text-[#0B1E3F]/65 mb-5">Choose how many. The more you buy, the less each check costs. Credits never expire.</p>
+            {(() => {
+              const max = pdf.maxQuantity || 50;
+              const n = Math.min(max, Math.max(1, qty));
+              const unit = unitCents(n);
+              const total = (n * unit) / 100;
+              return (
+                <>
+                  <div className="flex items-center gap-3">
+                    <button onClick={() => setQty(Math.max(1, n - 1))} disabled={n <= 1 || !!buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="Fewer checks">&minus;</button>
+                    <input
+                      type="number" min={1} max={max} value={n} disabled={!!buying}
+                      onChange={(e) => { const v = Math.floor(Number(e.target.value)); if (Number.isFinite(v)) setQty(Math.min(max, Math.max(1, v))); }}
+                      className="w-20 text-center text-3xl font-semibold bg-transparent border-b-2 border-[#0B1E3F]/15 focus:border-[#FF6B35] focus:outline-none [appearance:textfield]"
+                      aria-label="Number of PDF checks"
+                    />
+                    <button onClick={() => setQty(Math.min(max, n + 1))} disabled={n >= max || !!buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="More checks">+</button>
+                    <div className="ml-auto text-right">
+                      <div className="text-2xl font-semibold">${total.toFixed(2)}</div>
+                      <div className="text-[11px] mono text-[#0B1E3F]/55">${(unit / 100).toFixed(2)} per check</div>
+                    </div>
+                  </div>
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    {pdf.tiers.map((t, i) => {
+                      const next = pdf.tiers[i + 1];
+                      const range = next ? `${t.min}\u2013${next.min - 1}` : `${t.min}+`;
+                      const on = n >= t.min && (!next || n < next.min);
+                      return (
+                        <button key={t.min} onClick={() => setQty(Math.max(t.min, on ? n : t.min))} disabled={!!buying} className={`rounded-xl border px-3 py-2 text-left transition ${on ? 'border-[#FF6B35] bg-[#FF6B35]/5' : 'border-[#0B1E3F]/10 hover:border-[#0B1E3F]/30'}`}>
+                          <div className="text-[11px] mono uppercase tracking-wider text-[#0B1E3F]/55">{range} checks</div>
+                          <div className="font-semibold">${(t.cents / 100).toFixed(2)} each</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(() => {
+                    // e.g. 9 checks cost more than 10: offer the cheaper, bigger amount.
+                    const up = pdf.tiers.find((t) => t.min > n);
+                    if (!up || up.min * up.cents > n * unit) return null;
+                    return (
+                      <button onClick={() => setQty(up.min)} disabled={!!buying} className="mt-3 w-full text-left px-3 py-2 rounded-xl bg-[#16A34A]/10 text-sm text-[#0B1E3F] hover:bg-[#16A34A]/15">
+                        {up.min} checks cost ${((up.min * up.cents) / 100).toFixed(2)}, less than {n}. <span className="font-semibold underline">Switch to {up.min}</span>
+                      </button>
+                    );
+                  })()}
+                  <button onClick={() => buy(n)} disabled={!!buying} className="mt-5 w-full py-3 rounded-full bg-[#FF6B35] text-white font-semibold hover:bg-[#FF6B35]/90 transition disabled:opacity-60 inline-flex items-center justify-center gap-2">
+                    {buying ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : null}
+                    Pay ${total.toFixed(2)} for {n} check{n === 1 ? '' : 's'}
                   </button>
-                );
-              })}
-            </div>
+                </>
+              );
+            })()}
             <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 flex items-center justify-between gap-3 flex-wrap text-xs">
               <span className="text-[#0B1E3F]/55">Secure payment by Stripe.</span>
               <a href="/pricing" className="font-semibold text-[#0B1E3F] underline">Or get unlimited PDF checks with Carrier &rarr;</a>

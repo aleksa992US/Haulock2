@@ -41,7 +41,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceAnnualNum: 0,
     desc: 'Try it. 3 lookups/month.',
     // pdfForensics 0: pay per use (lib/pdf-credits.ts): 1 free check in the
-    // first month, then $2.99 a check in prepaid packs.
+    // first month, then prepaid checks: $2.99 each, $2.60 from 5, $2.30 from 10.
     limits: { fmcsaLookups: 3, rateConScans: 0, coiChecks: 0, pdfForensics: 0, loadPlans: 10, watchlist: 1, users: 1 },
     features: [
       '3 broker / carrier lookups / month',

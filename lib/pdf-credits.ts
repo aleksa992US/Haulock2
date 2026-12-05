@@ -1,6 +1,7 @@
 // Pay-per-use PDF checks for plans without them (the Free plan,
 // limits.pdfForensics === 0): one free check in the account's first month,
-// then prepaid credits bought in packs through Stripe Checkout. Paid plans
+// then prepaid credits bought through Stripe Checkout, priced per check by
+// how many are bought at once (PDF_PRICE_TIERS). Paid plans
 // stay unlimited and never touch this.
 //
 // Credits live in public.pdf_credits (supabase/migrations/20261205_pdf_credits.sql),
@@ -10,16 +11,27 @@
 import type Stripe from 'stripe';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type PdfCreditPack = { id: '1' | '5' | '10'; credits: number; cents: number; label: string };
-export const PDF_CREDIT_PACKS: PdfCreditPack[] = [
-  { id: '1', credits: 1, cents: 299, label: '1 PDF check' },
-  { id: '5', credits: 5, cents: 1299, label: '5 PDF checks' },
-  { id: '10', credits: 10, cents: 2299, label: '10 PDF checks' },
+// Price per check by quantity: 1-4 at $2.99, 5-9 at $2.60, 10+ at $2.30.
+export type PdfPriceTier = { min: number; cents: number };
+export const PDF_PRICE_TIERS: PdfPriceTier[] = [
+  { min: 1, cents: 299 },
+  { min: 5, cents: 260 },
+  { min: 10, cents: 230 },
 ];
+export const PDF_MAX_QUANTITY = 50;
 export const PDF_TRIAL_DAYS = 30;
 export const PDF_CHECK_PRICE = '$2.99';
 
-export const packById = (id: unknown) => PDF_CREDIT_PACKS.find((p) => p.id === String(id)) || null;
+// The quantity as a whole number 1..PDF_MAX_QUANTITY, or null.
+export function pdfQuantity(q: unknown): number | null {
+  const n = Number(q);
+  return Number.isInteger(n) && n >= 1 && n <= PDF_MAX_QUANTITY ? n : null;
+}
+export function unitCentsFor(qty: number): number {
+  let cents = PDF_PRICE_TIERS[0].cents;
+  for (const t of PDF_PRICE_TIERS) if (qty >= t.min) cents = t.cents;
+  return cents;
+}
 
 export async function creditBalance(svc: SupabaseClient, userId: string): Promise<number> {
   let total = 0;

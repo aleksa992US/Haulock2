@@ -1194,11 +1194,11 @@ ${p('Starting today, PDF tamper checks on the Free plan are pay as you go instea
   <tr><td style="padding:22px 24px 10px;">
     <div style="font-size:11px;${mono}letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px;">PDF checks</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-      ${row('1 check', '$2.99', '')}
-      ${row('5 checks', '$12.99', '$2.60 each')}
-      ${row('10 checks', '$22.99', '$2.30 each')}
+      ${row('1 to 4 checks', '$2.99', 'each')}
+      ${row('5 to 9 checks', '$2.60', 'each')}
+      ${row('10 or more', '$2.30', 'each')}
     </table>
-    <div style="font-size:13px;color:rgba(255,255,255,0.7);padding:12px 0 8px;">Pay once, use them whenever you need. Credits never expire.</div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.7);padding:12px 0 8px;">Buy as many as you need, and use them whenever you like. Credits never expire.</div>
   </td></tr>
 </table>
 ${p('If you check rate cons often, <strong>Carrier is $49 a month</strong> and includes unlimited PDF checks, unlimited broker and carrier lookups, and 15 rate con scans a month.')}
@@ -1207,7 +1207,7 @@ ${divider()}
 <div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Questions about this change? Write to <a href="mailto:contact@haulock.com" style="color:#0B1E3F;text-decoration:underline;">contact@haulock.com</a>.</div>`;
   return {
     subject: 'A change to PDF checks on your Haulock Free plan',
-    html: baseLayout({ preview: 'Lookups stay free. PDF checks are now $2.99 each, or less in a pack.', body, unsubEmail: args.recipientEmail }),
+    html: baseLayout({ preview: 'Lookups stay free. PDF checks are now $2.99 each, down to $2.30 when you buy 10 or more.', body, unsubEmail: args.recipientEmail }),
   };
 }
 

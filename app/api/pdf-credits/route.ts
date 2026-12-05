@@ -4,13 +4,13 @@ import { getServiceSupabase } from '@/lib/supabase/service';
 import { enforcedPlanId } from '@/lib/plans';
 import { resolveTeamContext } from '@/lib/teams';
 import { isAdmin } from '@/lib/admin';
-import { PDF_CREDIT_PACKS, creditBalance, pdfTrialStatus } from '@/lib/pdf-credits';
+import { PDF_MAX_QUANTITY, PDF_PRICE_TIERS, creditBalance, pdfTrialStatus } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // The caller's pay-per-use PDF state: whether their plan charges per check,
-// the free first-month check, credits left and the packs on sale.
+// the free first-month check, credits left and the price per check by quantity.
 export async function GET() {
   const supabase = getServerSupabase();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 500 });
@@ -23,5 +23,5 @@ export async function GET() {
   const ctx = await resolveTeamContext(user.id, enforcedPlanId(user));
   const payPerUse = ctx.effectivePlan.limits.pdfForensics === 0 && !(await isAdmin(user.email));
   const [credits, trial] = await Promise.all([creditBalance(svc, user.id), pdfTrialStatus(svc, user)]);
-  return NextResponse.json({ payPerUse, credits, trial, packs: PDF_CREDIT_PACKS });
+  return NextResponse.json({ payPerUse, credits, trial, tiers: PDF_PRICE_TIERS, maxQuantity: PDF_MAX_QUANTITY });
 }
