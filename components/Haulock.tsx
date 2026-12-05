@@ -10428,12 +10428,14 @@ function AppShell({ user, route, navigate, logout, children }: any) {
   const lookupsLeft = isAdmin || usagePlan.limits.fmcsaLookups == null ? null : Math.max(0, usagePlan.limits.fmcsaLookups - usageNums.fmcsaLookups);
   const scansLeft = isAdmin || usagePlan.limits.rateConScans == null ? null : Math.max(0, usagePlan.limits.rateConScans - usageNums.rateConScans);
   const isAffiliate = user?.role === 'affiliate';
+  // Pay as you go: paid-only pages get a small "Paid" mark in the sidebar.
+  const paygLocked = Boolean(usageRes.data?.payg?.active) && !isAdmin;
   const navItems: any[] = [
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
     { id: 'verify', label: 'Verify broker / carrier', icon: Search },
-    { id: 'planner', label: 'Load planner', icon: RouteIcon },
+    { id: 'planner', label: 'Load planner', icon: RouteIcon, paid: paygLocked && !usageRes.data?.payg?.trial?.loadPlan },
     { id: 'history', label: 'History', icon: Clock },
-    { id: 'watchlist', label: 'Watchlist', icon: Eye },
+    { id: 'watchlist', label: 'Watchlist', icon: Eye, paid: paygLocked },
     ...(REPORTS_ON ? [{ id: 'reports', label: 'Reports', icon: Flag, tag: 'New' }] : []),
     { id: 'alerts', label: 'Alerts', icon: Bell, badge: alertCount > 0 ? alertCount : null },
     { id: 'plan', label: 'Plan & billing', icon: Zap },
@@ -10464,6 +10466,7 @@ function AppShell({ user, route, navigate, logout, children }: any) {
                 <item.icon className="w-4 h-4" />
                 <span className="flex-1 text-left">{item.label}</span>
                 {(item as any).tag && <span className="px-1.5 py-0.5 rounded-full bg-[#FF6B35] text-white text-[9px] mono uppercase tracking-wider font-bold">{(item as any).tag}</span>}
+                {(item as any).paid && <span title="Included on paid plans" className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] mono uppercase tracking-wider ${active ? 'bg-white/15 text-white/80' : 'bg-[#0B1E3F]/[0.06] text-[#0B1E3F]/55'}`}><Lock className="w-2.5 h-2.5" />Paid</span>}
                 {item.badge && <span className="px-1.5 py-0.5 bg-[#FF6B35] text-white text-xs rounded-full min-w-[20px] text-center">{item.badge}</span>}
               </button>
             );
@@ -11008,8 +11011,16 @@ function LoadPlanner({ navigate }: { navigate: any }) {
     { k: 'Left', v: Math.max(0, net), color: '#16A34A' },
   ].filter((x) => x.v > 0) : [];
 
+  // Pay as you go after the free load plan: say so before they fill the form.
+  const plannerLocked = Boolean(usage?.payg?.active) && !usage?.payg?.trial?.loadPlan && !usage?.isAdmin;
   return (
     <div className="space-y-6 text-[#0B1E3F]">
+      {plannerLocked && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl text-sm text-[#0B1E3F]">
+          <div><strong>The load planner is included on paid plans.</strong> Carrier gives you unlimited load plans: truck routes, empty miles, drive time, fuel and what&rsquo;s left of the rate.</div>
+          <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
+        </div>
+      )}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
         <div>
           <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/60 mb-2">Load planner</div>
