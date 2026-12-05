@@ -4,6 +4,7 @@ import { getServiceSupabase } from '@/lib/supabase/service';
 import { monthStart, enforcedPlanId } from '@/lib/plans';
 import { isAdmin } from '@/lib/admin';
 import { resolveTeamContext } from '@/lib/teams';
+import { creditBalance, pdfTrialStatus } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,9 +42,21 @@ export async function GET() {
     db.from('watchlist').select('id, own:data->own').in('user_id', countableUserIds),
   ]);
 
+  // Pay-per-use PDF checks (Free plan): free first-month check and credits.
+  const admin = await isAdmin(user.email);
+  let pdf: { payPerUse: boolean; credits: number; trialAvailable: boolean; trialEndsAt: string | null } = { payPerUse: false, credits: 0, trialAvailable: false, trialEndsAt: null };
+  const svcForPdf = getServiceSupabase();
+  if (plan.limits.pdfForensics === 0 && !admin && svcForPdf) {
+    try {
+      const [credits, trial] = await Promise.all([creditBalance(svcForPdf, user.id), pdfTrialStatus(svcForPdf, user)]);
+      pdf = { payPerUse: true, credits, trialAvailable: trial.available, trialEndsAt: trial.endsAt };
+    } catch { pdf = { payPerUse: true, credits: 0, trialAvailable: false, trialEndsAt: null }; }
+  }
+
   return NextResponse.json({
     plan,
-    isAdmin: await isAdmin(user.email),
+    pdf,
+    isAdmin: admin,
     team: ctx.team ? { id: ctx.team.id, name: ctx.team.name, plan: ctx.team.plan, role: ctx.role, memberCount: countableUserIds.length } : null,
     usage: {
       fmcsaLookups: quick.count ?? 0,

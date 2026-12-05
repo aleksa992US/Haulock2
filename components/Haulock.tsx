@@ -647,7 +647,7 @@ function Landing({ navigate, user }: any) {
               points={[
                 'Drop the rate con PDF. We open the file, rebuild every saved version, and show the exact text that changed, before and after.',
                 'Flags white-out boxes, text typed on top, hidden text, and online editors like iLovePDF. Filled-in form fields and signatures aren’t flagged.',
-                'Free to check. No credit card. 3 PDF scans and 3 broker lookups every month, on us.',
+                'Free to check. No credit card. 3 broker lookups every month and your first PDF scan, on us.',
               ]}
               cta="Check a rate con free"
               onClick={() => navigate('signup')}
@@ -774,7 +774,7 @@ function Landing({ navigate, user }: any) {
                 <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">
                   Sign up free & check a PDF <ArrowRight className="w-4 h-4" />
                 </button>
-                <div className="text-xs text-[#0B1E3F]/55 self-center">3 scans/month on Free · unlimited on any paid plan</div>
+                <div className="text-xs text-[#0B1E3F]/55 self-center">First scan free · $2.99 a scan after · unlimited on any paid plan</div>
               </div>
             </div>
 
@@ -1155,8 +1155,8 @@ function Landing({ navigate, user }: any) {
               { q: 'Can I see a carrier’s roadside inspections and crashes?', a: 'Yes. Every carrier report lists the roadside inspections and crashes from the last 24 months, from FMCSA’s public inspection and crash files, which are refreshed daily: the date, where it happened, the inspection level, each violation, and whether a driver or truck was put out of service. A month-by-month chart shows whether things are getting better or worse. Inspections reach FMCSA a few days after they happen, and crash records don’t say who was at fault. On paid plans, we also email you each new inspection and crash filed on your own DOT.' },
               { q: 'Can Haulock work out empty miles, fuel and profit on a load?', a: 'Yes. The Load planner takes the pickup, delivery and rate (type them, or upload the rate con and they fill in while the broker is checked) plus where the truck is now. It shows a truck route on the map, empty and loaded miles, drive time with the required 10-hour breaks, fuel at this week’s EIA diesel average for the region (or your own price), and what’s left after fuel, driver pay and other costs, with your break-even rate per mile. It handles company drivers and owner-operators: pay as a flat amount, per mile or a percentage, and who buys the fuel. US loads only. Free plans include 10 load plans a month; paid plans are unlimited.' },
               { q: 'Does it work for freight brokers?', a: `Yes. Haulock is bidirectional. Brokers use it to verify carriers before dispatching a load, to vet other brokers before co-brokering, and to spot identity-theft patterns where someone is impersonating a real motor carrier. Every check runs in both directions.${COI_CHECK_ON ? ' On paid plans, brokers can also check a carrier’s certificate of insurance against its FMCSA filings.' : ''}` },
-              { q: 'Does it work for drivers and owner-operators?', a: 'Yes. Drivers and owner-operators get the most use out of two features. First, the broker verification: paste an MC or DOT before you accept the load and see authority, insurance, surety bond, FMCSA enforcement history, the officer names on the FMCSA filing, and any web-reputation hits from trusted sources. Second, the PDF tamper check: drop the rate confirmation and we open the file, rebuild every saved version, and show exactly what text changed after it was made. That second one catches dispatchers who quietly shaved the rate before forwarding the rate con. Free plan covers 3 broker lookups and 3 PDF scans every month with no credit card.' },
-              { q: 'How does the PDF tamper check work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Free plan: 3 scans a month. Paid plans: unlimited.' },
+              { q: 'Does it work for drivers and owner-operators?', a: 'Yes. Drivers and owner-operators get the most use out of two features. First, the broker verification: paste an MC or DOT before you accept the load and see authority, insurance, surety bond, FMCSA enforcement history, the officer names on the FMCSA filing, and any web-reputation hits from trusted sources. Second, the PDF tamper check: drop the rate confirmation and we open the file, rebuild every saved version, and show exactly what text changed after it was made. That second one catches dispatchers who quietly shaved the rate before forwarding the rate con. The Free plan covers 3 broker lookups a month and your first PDF scan, with no credit card. After that, PDF scans are $2.99 each, or unlimited on any paid plan.' },
+              { q: 'How does the PDF tamper check work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Free plan: your first scan is free, then $2.99 a scan. Paid plans: unlimited.' },
               { q: 'What about my existing TMS?', a: 'Haulock plugs into your workflow without replacing anything. On the Fleet plan, use our API to bring verification directly into your TMS, your dispatch software, your onboarding, or your factor approval flow.' },
               { q: 'How fresh is the FMCSA data?', a: 'For lookups you trigger, we pull live FMCSA in real time, and FMCSA’s Motus records and insurance filings as of FMCSA’s latest daily update (the report shows that date). Repeat lookups within 24 hours are served from cache so we do not burn FMCSA quota or slow you down. We also keep an append-only snapshot history of every carrier we have ever scanned, so when an upstream system is down we can still show you the most recent record we have on file.' },
               { q: 'Can I see who is checking my company?', a: 'On paid plans you can see how often your company is checked on Haulock: checks per week, and how many different accounts looked you up. We never show who searched, and nobody can see lookups made on FMCSA\u2019s own site, because FMCSA doesn\u2019t publish them. You also get a notice in the app when your company is checked. To protect other users, these counts unlock only after you verify the company is yours: either your login email is on the same company domain as the email on your FMCSA filing, or you enter a code we email to that address. Paid plans also monitor your own FMCSA record every day and email you if anything changes, including each new roadside inspection or crash filed on your DOT.' },
@@ -3722,7 +3722,7 @@ function Pricing({ navigate, user }: any) {
 
 function LegalPage({ page, navigate, user }: { page: 'terms' | 'privacy'; navigate: any; user?: any }) {
   const isTerms = page === 'terms';
-  const lastUpdated = 'November 21, 2026';
+  const lastUpdated = 'December 5, 2026';
   return (
     <div className="min-h-screen bg-[#F5F3EE] text-[#0B1E3F]">
       <Nav navigate={navigate} user={user} />
@@ -3865,6 +3865,9 @@ function TermsContent() {
       </LegalP>
       <LegalP>
         <strong>Canceling.</strong> You can cancel at any time from Plan &amp; billing in your account. Canceling stops future renewals; you keep your paid plan until the end of the billing period you already paid for, and then your account moves to the Free plan.
+      </LegalP>
+      <LegalP>
+        <strong>Prepaid PDF checks.</strong> On the Free plan, your first PDF check in your first 30 days is free; after that, PDF checks are bought in advance in packs. Each check uses one credit. If a check can&rsquo;t run because the file can&rsquo;t be read, the credit is returned. Credits don&rsquo;t expire and can&rsquo;t be transferred or exchanged for cash. They are payments under the no-refunds rule below.
       </LegalP>
       <LegalP>
         <strong>No refunds.</strong> Payments are non-refundable. We do not refund past billing periods, or the unused part of the current one when you cancel, except where the law requires it. Any exception is at our sole discretion.
@@ -7055,6 +7058,7 @@ function SupabaseStorageCard() {
 // ---------- Admin: Email stats (/api/admin/email-stats) ----------
 const EMAIL_KIND_LABELS: Record<string, string> = {
   welcome: 'Welcome', high_risk_alert: 'High-risk alert', report_share: 'Shared report', newsletter: 'Briefing welcome + older watchlist alerts',
+  pricing_update: 'Free plan: PDF pricing notice',
   watchlist_update: 'Watchlist: carrier changed', safety_alert: 'Watchlist: new inspection/crash',
   weekly_digest: 'Weekly digest', fraud_trends: 'Fraud trends (weekly briefing)', team_invite: 'Team invite',
   support_received: 'Support: received', support_reply: 'Support: reply', support_working: 'Support: working', support_solved: 'Support: solved',
@@ -11497,7 +11501,9 @@ function Dashboard({ navigate, user }: any) {
   const tools = [
     { tab: 'quick', title: 'Verify a company', desc: 'Broker or carrier, by MC, DOT or name.', icon: Search, q: quota(u.fmcsaLookups, plan.limits.fmcsaLookups) },
     { tab: 'ratecon', title: 'Scan a rate con', desc: 'We find the broker on it and check them.', icon: FileText, q: quota(u.rateConScans, plan.limits.rateConScans) },
-    { tab: 'forensics', title: 'Check a PDF for edits', desc: 'See what changed and where, on the page.', icon: ScanLine, q: quota(u.pdfForensics ?? 0, plan.limits.pdfForensics) },
+    { tab: 'forensics', title: 'Check a PDF for edits', desc: 'See what changed and where, on the page.', icon: ScanLine, q: usage?.pdf?.payPerUse
+        ? { text: usage.pdf.trialAvailable ? '1 free check' : usage.pdf.credits > 0 ? `${usage.pdf.credits} check${usage.pdf.credits === 1 ? '' : 's'} left` : '$2.99 per check', pct: null, locked: false }
+        : quota(u.pdfForensics ?? 0, plan.limits.pdfForensics) },
     ...(showCoi ? [{ tab: 'coi', title: 'Check a COI', desc: 'Certificate vs the carrier’s FMCSA filings.', icon: ShieldCheck, q: quota(u.coiChecks ?? 0, plan.limits.coiChecks) }] : []),
     { tab: 'planner', title: 'Plan a load', desc: 'Empty miles, fuel and what’s left of the rate.', icon: RouteIcon, q: quota(u.loadPlans ?? 0, plan.limits.loadPlans) },
   ];
@@ -11544,7 +11550,7 @@ function Dashboard({ navigate, user }: any) {
       {plan.id === 'free' && !isAdmin && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl">
           <div className="text-sm">
-            You&rsquo;re on the <strong>Free</strong> plan: {plan.limits.fmcsaLookups} lookups and {plan.limits.pdfForensics} PDF checks a month. Carrier gets unlimited lookups and PDF checks, plus {PLANS.carrier.limits.rateConScans} rate con scans a month.
+            You&rsquo;re on the <strong>Free</strong> plan: {plan.limits.fmcsaLookups} lookups a month, and PDF checks at $2.99 each (your first one is free). Carrier gets unlimited lookups and PDF checks, plus {PLANS.carrier.limits.rateConScans} rate con scans a month.
           </div>
           <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
         </div>
@@ -11828,6 +11834,8 @@ function VerifyTool({ navigate }: any) {
   // it once here on mount.
   const [tab, setTab] = useState<string>(() => {
     if (typeof window === 'undefined') return 'quick';
+    // Back from buying PDF checks (Stripe Checkout).
+    if (/[?&]pdf_credits=/.test(window.location.search)) return 'forensics';
     try {
       const t = sessionStorage.getItem('haulock:verifyTab');
       if (t) {
@@ -12592,6 +12600,49 @@ function PdfForensicsPanel() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  // Pay-per-use PDF checks on the Free plan (lib/pdf-credits.ts).
+  const [pdf, setPdf] = useState<{ payPerUse: boolean; credits: number; trial: { available: boolean; endsAt: string }; packs: { id: string; credits: number; cents: number; label: string }[] } | null>(null);
+  const [buyOpen, setBuyOpen] = useState(false);
+  const [buying, setBuying] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const loadPdf = async () => {
+    try { const r = await fetch('/api/pdf-credits'); if (r.ok) setPdf(await r.json()); } catch { /* ignore */ }
+  };
+  useEffect(() => {
+    // Back from Stripe Checkout: add the credits, then tidy the URL.
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('pdf_credits');
+    const sessionId = params.get('session_id');
+    const clean = () => { try { window.history.replaceState({}, '', window.location.pathname); } catch { /* ignore */ } };
+    if (status === 'success' && sessionId) {
+      fetch('/api/pdf-credits/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) })
+        .then((r) => r.json())
+        .then((j) => {
+          if (j?.ok) setNotice(`${j.added} PDF check${j.added === 1 ? '' : 's'} added. You have ${j.credits}.`);
+          else if (j?.pending) setNotice('Your payment is processing. Your PDF checks will appear in a minute.');
+          else if (j?.error) setError(j.error);
+        })
+        .catch(() => null)
+        .finally(() => { clean(); loadPdf(); });
+    } else {
+      if (status) clean();
+      loadPdf();
+    }
+  }, []);
+  const buy = async (packId: string) => {
+    setBuying(packId); setError(null);
+    try {
+      const r = await fetch('/api/pdf-credits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pack: packId }) });
+      const j = await r.json().catch(() => ({} as any));
+      if (r.status === 401) { window.location.href = '/login'; return; }
+      if (!r.ok || !j?.url) throw new Error(j?.error || 'Checkout could not start');
+      track('pdf_credits_checkout', { pack: packId });
+      window.location.href = j.url;
+    } catch (err: any) {
+      setError(err?.message || 'Checkout could not start');
+      setBuying(null);
+    }
+  };
 
   const scan = async (f: File) => {
     setLoading(true); setError(null); setResult(null); setFile(f);
@@ -12601,8 +12652,10 @@ function PdfForensicsPanel() {
       assertUploadSize(f);
       const r = await fetch('/api/pdf-forensics', { method: 'POST', body: fd });
       const j = await uploadJson(r);
+      if (r.status === 402 && j?.code === 'pdf_credits_needed') { setBuyOpen(true); setFile(null); loadPdf(); return; }
       if (!r.ok) throw new Error(j?.error || `Analysis failed (${r.status})`);
       setResult(j);
+      loadPdf();
       if (j?.fileSha256) saveLocalPdf(j.fileSha256, f);
       track('pdf_forensics_scanned', {
         verdict: j?.verdict || 'unknown',
@@ -12620,10 +12673,60 @@ function PdfForensicsPanel() {
       <div className="flex items-start gap-4 p-4 bg-[#16A34A]/10 border border-[#16A34A]/25 rounded-xl mb-6">
         <CheckCircle2 className="w-5 h-5 text-[#16A34A] flex-shrink-0 mt-0.5" />
         <div className="text-sm text-[#0B1E3F]">
-          <div className="font-medium mb-0.5">PDF forensics · 3 scans/month free, unlimited on paid</div>
+          <div className="font-medium mb-0.5">PDF forensics{pdf && !pdf.payPerUse ? ' · unlimited on your plan' : ''}</div>
           <div className="text-[#0B1E3F]/70">Opens up the file itself: every saved version inside it, what text or drawing changed between them, white-out boxes, typed-on-top text, hidden text, signatures, fonts, and the hidden metadata. We tell you what&apos;s suspicious and what&apos;s normal. No AI, no broker lookup.</div>
         </div>
       </div>
+
+      {notice && (
+        <div className="flex items-center gap-3 mb-4 px-4 py-3 rounded-xl bg-[#16A34A]/10 text-sm text-[#0B1E3F]">
+          <CheckCircle2 className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+          <span className="flex-1">{notice}</span>
+          <button onClick={() => setNotice(null)} className="text-[#0B1E3F]/40 hover:text-[#0B1E3F]" aria-label="Dismiss"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+      {pdf?.payPerUse && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 px-4 py-3 rounded-xl border border-[#0B1E3F]/10 bg-[#0B1E3F]/[0.03] text-sm">
+          <div className="flex-1">
+            {pdf.trial.available
+              ? <><strong>Your first PDF check is free</strong><span className="text-[#0B1E3F]/60"> until {new Date(pdf.trial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. After that, $2.99 per check.</span></>
+              : pdf.credits > 0
+                ? <><strong>{pdf.credits} PDF check{pdf.credits === 1 ? '' : 's'} left.</strong><span className="text-[#0B1E3F]/60"> Each check uses one.</span></>
+                : <><strong>PDF checks are $2.99 each</strong><span className="text-[#0B1E3F]/60"> on the Free plan, or unlimited on Carrier.</span></>}
+          </div>
+          <button onClick={() => setBuyOpen(true)} className="px-4 py-2 rounded-full bg-[#0B1E3F] text-white text-xs font-semibold hover:bg-[#0B1E3F]/90 transition self-start sm:self-auto">Buy PDF checks</button>
+        </div>
+      )}
+      {buyOpen && pdf && (
+        <div className="fixed inset-0 z-[70] bg-[#0B1E3F]/50 flex items-center justify-center p-4" onClick={() => !buying && setBuyOpen(false)} role="dialog" aria-modal="true" aria-label="Buy PDF checks">
+          <div className="relative w-full max-w-lg bg-white rounded-2xl p-6 md:p-7 card-shadow-lg text-[#0B1E3F]" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setBuyOpen(false)} disabled={!!buying} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-[#0B1E3F]/5 flex items-center justify-center" aria-label="Close"><X className="w-4 h-4" /></button>
+            <div className="text-xs mono uppercase tracking-wider text-[#FF6B35] mb-2">PDF checks</div>
+            <h3 className="text-2xl serif italic mb-1">{pdf.credits > 0 ? 'Get more PDF checks' : 'You\u2019re out of PDF checks'}</h3>
+            <p className="text-sm text-[#0B1E3F]/65 mb-5">Pay once, use them whenever you need. Credits never expire.</p>
+            <div className="grid grid-cols-3 gap-2.5">
+              {pdf.packs.map((pk) => {
+                const each = (pk.cents / pk.credits / 100).toFixed(2);
+                const best = pk.id === '10';
+                return (
+                  <button key={pk.id} onClick={() => buy(pk.id)} disabled={!!buying} className={`relative rounded-xl border p-3.5 text-left transition disabled:opacity-60 ${best ? 'border-[#FF6B35] bg-[#FF6B35]/5' : 'border-[#0B1E3F]/15 hover:border-[#0B1E3F]/40'}`}>
+                    {best && <div className="absolute -top-2.5 left-3 px-2 py-0.5 rounded-full bg-[#FF6B35] text-white text-[9px] mono uppercase tracking-wider">Best value</div>}
+                    <div className="text-2xl font-semibold">{pk.credits}</div>
+                    <div className="text-[11px] text-[#0B1E3F]/55 mb-2">check{pk.credits === 1 ? '' : 's'}</div>
+                    <div className="font-semibold">${(pk.cents / 100).toFixed(2)}</div>
+                    <div className="text-[10px] mono text-[#0B1E3F]/50">${each} each</div>
+                    {buying === pk.id && <div className="absolute inset-0 rounded-xl bg-white/70 flex items-center justify-center"><div className="w-4 h-4 border-2 border-[#0B1E3F]/20 border-t-[#FF6B35] rounded-full animate-spin" /></div>}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 flex items-center justify-between gap-3 flex-wrap text-xs">
+              <span className="text-[#0B1E3F]/55">Secure payment by Stripe.</span>
+              <a href="/pricing" className="font-semibold text-[#0B1E3F] underline">Or get unlimited PDF checks with Carrier &rarr;</a>
+            </div>
+          </div>
+        </div>
+      )}
 
       <label className="block cursor-pointer border-2 border-dashed border-[#0B1E3F]/20 rounded-2xl p-8 text-center hover:border-[#FF6B35] hover:bg-[#FF6B35]/5 transition">
         <input

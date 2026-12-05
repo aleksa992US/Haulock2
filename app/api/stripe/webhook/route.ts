@@ -4,6 +4,7 @@ import { getStripe } from '@/lib/stripe';
 import { pickLiveSubscription, subscriptionPlan } from '@/lib/billing';
 import { applyUserPlan } from '@/lib/teams';
 import { getServiceSupabase } from '@/lib/supabase/service';
+import { grantPurchase } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -90,6 +91,17 @@ export async function POST(req: Request) {
         if (invoice.billing_reason === 'subscription_create') {
           await syncPlanFromStripe(stripe, meta.userId, invoice.customer);
         }
+        break;
+      }
+
+      case 'checkout.session.completed': {
+        // Prepaid PDF checks (lib/pdf-credits.ts). The success page grants
+        // them too; the session id makes sure it happens once.
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (session.metadata?.kind !== 'pdf_credits') break;
+        const svc = getServiceSupabase();
+        if (!svc) throw new Error('Service role not configured');
+        await grantPurchase(svc, session);
         break;
       }
 

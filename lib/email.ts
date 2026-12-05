@@ -99,7 +99,7 @@ export type SendArgs = {
 
 // weekly_digest / fraud_trends let those jobs skip people who already got
 // this week's issue (a re-run or retry used to send it again).
-export type EmailKind = 'welcome' | 'high_risk_alert' | 'report_share' | 'newsletter' | 'weekly_digest' | 'fraud_trends' | 'team_invite' | 'support_received' | 'support_reply' | 'support_working' | 'support_solved' | 'abandoned_1h' | 'abandoned_7d' | 'nurture' | 'inbound_scan' | 'sale_bf' | 'sale_cm' | 'sale_cm_last' | 'sale_early' | 'watchlist_update' | 'safety_alert' | 'other';
+export type EmailKind = 'welcome' | 'high_risk_alert' | 'report_share' | 'newsletter' | 'weekly_digest' | 'fraud_trends' | 'team_invite' | 'support_received' | 'support_reply' | 'support_working' | 'support_solved' | 'abandoned_1h' | 'abandoned_7d' | 'nurture' | 'inbound_scan' | 'sale_bf' | 'sale_cm' | 'sale_cm_last' | 'sale_early' | 'watchlist_update' | 'safety_alert' | 'pricing_update' | 'other';
 
 export type BatchEmail = { to: string; subject: string; html: string; kind?: EmailKind };
 
@@ -1174,6 +1174,43 @@ ${button(`${site}/checkout/carrier?billing=annual`, 'Get the year for $245 →')
   return { subject: s.subject, html: baseLayout({ preview: s.preview, body: s.body, unsubEmail: args.recipientEmail }) };
 }
 
+// Free-plan change notice: PDF checks become pay per use (lib/pdf-credits.ts).
+// Sent once, by hand, to Free users by /api/cron/pricing-email.
+export function pricingUpdateEmailTemplate(args: { firstName?: string; recipientEmail: string; siteUrl: string }): { subject: string; html: string } {
+  const site = args.siteUrl.replace(/\/$/, '');
+  const mono = "font-family:'SF Mono',Menlo,Consolas,monospace;";
+  const hi = args.firstName ? `${escapeHtml(args.firstName)}, ` : '';
+  const row = (n: string, price: string, each: string) => `
+<tr>
+  <td style="padding:12px 0;border-top:1px solid rgba(255,255,255,0.12);font-size:16px;color:#ffffff;">${n}</td>
+  <td style="padding:12px 0;border-top:1px solid rgba(255,255,255,0.12);font-size:16px;color:#ffffff;font-weight:700;text-align:right;">${price}</td>
+  <td style="padding:12px 0 12px 14px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;${mono}color:rgba(255,255,255,0.55);text-align:right;white-space:nowrap;">${each}</td>
+</tr>`;
+  const body = `
+<div style="display:inline-block;padding:4px 10px;background:rgba(11,30,63,0.06);color:#0B1E3F;border-radius:999px;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;margin-bottom:16px;">Free plan update</div>
+${h1(`${hi}PDF checks are now ${italicAccent('pay as you go')}.`)}
+${p('Starting today, PDF tamper checks on the Free plan are pay as you go instead of 3 free a month. Everything else on your Free plan stays the same: 3 broker and carrier lookups a month, 10 load plans and your watchlist.')}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 24px 0;background:#0B1E3F;border-radius:14px;border-collapse:separate;">
+  <tr><td style="padding:22px 24px 10px;">
+    <div style="font-size:11px;${mono}letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px;">PDF checks</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      ${row('1 check', '$2.99', '')}
+      ${row('5 checks', '$12.99', '$2.60 each')}
+      ${row('10 checks', '$22.99', '$2.30 each')}
+    </table>
+    <div style="font-size:13px;color:rgba(255,255,255,0.7);padding:12px 0 8px;">Pay once, use them whenever you need. Credits never expire.</div>
+  </td></tr>
+</table>
+${p('If you check rate cons often, <strong>Carrier is $49 a month</strong> and includes unlimited PDF checks, unlimited broker and carrier lookups, and 15 rate con scans a month.')}
+${button(`${site}/verify`, 'Check a PDF &rarr;')}
+${divider()}
+<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Questions about this change? Write to <a href="mailto:contact@haulock.com" style="color:#0B1E3F;text-decoration:underline;">contact@haulock.com</a>.</div>`;
+  return {
+    subject: 'A change to PDF checks on your Haulock Free plan',
+    html: baseLayout({ preview: 'Lookups stay free. PDF checks are now $2.99 each, or less in a pack.', body, unsubEmail: args.recipientEmail }),
+  };
+}
+
 // Early-start sale email: both offers (lib/promo.ts) plus the two newest
 // checks, with the What's New screenshots (public/email/whats-new/). Sent once,
 // by /api/cron/sale-emails on its schedule in lib/promo.ts (kind 'sale_early').
@@ -1303,7 +1340,7 @@ export function whatsNewTemplate(args: {
     {
       img: 'pdf-edits',
       alt: 'Haulock PDF check: the line haul changed from $1,400.00 to $1,100.00',
-      tag: tag('Free · 3 a month'),
+      tag: tag('First check free'),
       title: 'See exactly what changed on a rate con',
       text: 'Upload the PDF. Haulock looks at every saved version of the file and shows each changed value before and after, plus white-out, hidden or moved text, removed pages and edits made after signing, boxed on the page.',
       link: link('/verify', 'Check a PDF'),
@@ -1370,7 +1407,7 @@ ${featuredHtml}
 </table>
 ${button(`${site}/dashboard`, 'Open Haulock →')}
 ${divider()}
-<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Free plan: 3 lookups, 3 PDF checks and 10 load plans a month, no credit card. Paid plans start at $49/month.</div>`;
+<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Free plan: 3 lookups and 10 load plans a month, and your first PDF check, no credit card. Paid plans start at $49/month.</div>`;
 
   return {
     subject: 'New on Haulock: see exactly what changed on a rate con, and 7 more',
