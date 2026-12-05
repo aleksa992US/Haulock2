@@ -63,7 +63,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceNum: 49,
     priceAnnual: '$490',
     priceAnnualNum: 490,
-    desc: 'For owner-ops & 1-truck shops.',
+    desc: 'For owner-operators and 1-truck carriers.',
     popular: true,
     limits: { fmcsaLookups: null, rateConScans: 15, coiChecks: 25, pdfForensics: null, loadPlans: null, watchlist: 25, users: 1 },
     features: [
@@ -89,7 +89,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceNum: 99,
     priceAnnual: '$990',
     priceAnnualNum: 990,
-    desc: 'Small fleets & dispatch shops (2–9 trucks).',
+    desc: 'For small fleets and dispatchers (2–9 trucks).',
     limits: { fmcsaLookups: null, rateConScans: 75, coiChecks: 150, pdfForensics: null, loadPlans: null, watchlist: 100, users: 3 },
     features: [
       'Everything in Carrier',
