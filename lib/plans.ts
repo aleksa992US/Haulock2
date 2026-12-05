@@ -41,19 +41,19 @@ export const PLANS: Record<PlanId, Plan> = {
     priceNum: 0,
     priceAnnual: '$0',
     priceAnnualNum: 0,
-    desc: 'No subscription. Try it free, then pay per edit check.',
-    // All 0: nothing monthly. New accounts get 1 lookup, 1 edit check and 1
-    // load plan in their first 30 days; then edit checks are bought (each
+    desc: 'No subscription. Try it free, then pay per PDF scan.',
+    // All 0: nothing monthly. New accounts get 1 lookup, 1 PDF scan and 1
+    // load plan in their first 30 days; then PDF scans are bought (each
     // with 1 lookup), and the rest needs a paid plan.
     limits: { fmcsaLookups: 0, rateConScans: 0, coiChecks: 0, pdfForensics: 0, loadPlans: 0, watchlist: 0, users: 1 },
     features: [
-      'Try free for 30 days: 1 company check, 1 edit check and 1 load plan',
-      'Then edit checks at $2.99 each, each with 1 company check',
+      'Try free for 30 days: 1 broker / carrier lookup, 1 PDF scan and 1 load plan',
+      'Then PDF scans at $2.99 each, each with 1 broker / carrier lookup',
       '$2.60 each when you buy 5 or more, $2.30 each from 10',
       'Credits never expire',
       'Basic risk score',
       'Web reputation scan across 50+ trusted sources',
-      'No load planner, watchlist, full checks or COI checks (paid plans)',
+      'No load planner, watchlist, rate con scans or COI checks (paid plans)',
     ],
   },
   carrier: {
@@ -67,10 +67,10 @@ export const PLANS: Record<PlanId, Plan> = {
     popular: true,
     limits: { fmcsaLookups: null, rateConScans: 15, coiChecks: 25, pdfForensics: null, loadPlans: null, watchlist: 25, users: 1 },
     features: [
-      'Unlimited company checks',
-      '15 full checks / month: drop the rate con, we read it, check the company and check it for edits',
+      'Unlimited broker / carrier lookups',
+      '15 rate con scans / month: upload the rate con, we read it, check the broker and check the PDF for edits',
       ...coi('25 COI checks / month'),
-      'Unlimited edit checks',
+      'Unlimited PDF tamper detection',
       'Unlimited load planner: truck routes, empty miles, fuel & profit',
       'Up to 25 watchlist entries',
       'Full risk reports',
@@ -93,9 +93,9 @@ export const PLANS: Record<PlanId, Plan> = {
     limits: { fmcsaLookups: null, rateConScans: 75, coiChecks: 150, pdfForensics: null, loadPlans: null, watchlist: 100, users: 3 },
     features: [
       'Everything in Carrier',
-      '75 full checks / month',
+      '75 rate con scans / month',
       ...coi('150 COI checks / month'),
-      'Unlimited edit checks',
+      'Unlimited PDF tamper detection',
       'Up to 100 watchlist entries',
       '3 users (shared quota), each on 1 computer + 1 phone',
     ],
@@ -111,9 +111,9 @@ export const PLANS: Record<PlanId, Plan> = {
     limits: { fmcsaLookups: null, rateConScans: 500, coiChecks: null, pdfForensics: null, loadPlans: null, watchlist: null, users: 10 },
     features: [
       'Everything in Team',
-      '500 full checks / month',
+      '500 rate con scans / month',
       ...coi('Unlimited COI checks'),
-      'Unlimited edit checks',
+      'Unlimited PDF tamper detection',
       'Unlimited watchlist entries',
       '10 users, each on 1 computer + 1 phone',
     ],

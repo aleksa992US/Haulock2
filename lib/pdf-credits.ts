@@ -14,7 +14,6 @@
 
 import type Stripe from 'stripe';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getEmailSiteUrl, isResendConfigured, paygPurchaseEmailTemplate, sendEmail } from '@/lib/email';
 
 export type CreditKind = 'pdf' | 'lookup';
 
@@ -107,18 +106,6 @@ export async function grantPurchase(svc: SupabaseClient, session: Stripe.Checkou
   if (error) {
     if ((error as any).code === '23505') return { granted: false, credits, userId, reason: 'already granted' };
     throw new Error(error.message);
-  }
-  // Confirmation email, once: only the call that granted the credits gets here.
-  const to = session.customer_details?.email || session.customer_email || null;
-  if (to && isResendConfigured()) {
-    try {
-      const [editChecks, companyChecks] = await Promise.all([creditBalance(svc, userId, 'pdf'), creditBalance(svc, userId, 'lookup')]);
-      const firstName = String(session.customer_details?.name || '').trim().split(/\s+/)[0] || '';
-      const tpl = paygPurchaseEmailTemplate({ firstName, recipientEmail: to, siteUrl: getEmailSiteUrl(), quantity: credits, amountCents: session.amount_total ?? null, editChecks, companyChecks });
-      await sendEmail({ to, subject: tpl.subject, html: tpl.html, kind: 'payg_purchase' });
-    } catch (e: any) {
-      console.error('[pdf-credits] purchase email failed (credits were added):', e?.message);
-    }
   }
   return { granted: true, credits, userId };
 }

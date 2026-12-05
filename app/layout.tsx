@@ -159,7 +159,7 @@ const jsonLd = {
         '@type': 'Offer',
         price: '0',
         priceCurrency: 'USD',
-        description: 'Try 1 company check, 1 edit check and 1 load plan free. Then $2.99 an edit check, no subscription.',
+        description: 'Try 1 broker/carrier lookup, 1 PDF tamper scan and 1 load plan free. Then $2.99 a scan, no subscription.',
       },
       audience: [
         { '@type': 'Audience', audienceType: 'Freight Carriers' },
@@ -182,7 +182,7 @@ const jsonLd = {
         'Social profile discovery (Facebook, LinkedIn, Twitter/X, Instagram, YouTube, TikTok)',
         'Disposable email detection',
         'Rate confirmation PDF analysis',
-        'Edit check: saved versions compared page by page, white-out boxes, typed-on-top and hidden text',
+        'PDF tamper detection: saved versions compared page by page, white-out boxes, typed-on-top and hidden text',
         'Web reputation scan across 50+ trusted news outlets',
         'Load planner: truck routes, empty miles, drive time with required breaks, regional diesel prices and profit per load',
         'Daily FMCSA monitoring of your own company record with email alerts, including new inspections and crashes',

@@ -38,19 +38,19 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'do-you-trust-your-company-check-rate-con-percentage-pay',
     title: 'Do You Trust Your Company? How to Check the Rate Con Behind Your Percentage Pay',
-    description: 'If you are paid a percentage of the load, your pay is only as honest as the rate con you are shown. Here is how an edit check finds an edited rate, step by step, and what it cannot tell you.',
-    topic: 'Edit check',
+    description: 'If you are paid a percentage of the load, your pay is only as honest as the rate con you are shown. Here is how a PDF check finds an edited rate, step by step, and what it cannot tell you.',
+    topic: 'PDF forensics',
     publishedAt: '2026-11-30',
     readingMinutes: 6,
     hero: {
       src: '/blog/do-you-trust-your-company-rate-con.jpg',
-      alt: 'Haulock edit check showing a rate con line haul changed from $1,400.00 to $1,100.00',
+      alt: 'Haulock PDF check showing a rate con line haul changed from $1,400.00 to $1,100.00',
       credit: 'Haulock',
       creditUrl: 'https://haulock.com/verify',
     },
     haulockHelps: true,
-    haulockHelpsCopy: 'Upload the rate con PDF to Haulock\'s edit check. It rebuilds every saved version of the file, shows the exact text that changed (like $1,400.00 to $1,100.00), finds white-out boxes, typed-on-top and hidden text, and marks each spot on a preview of the page. It also tells you what is normal. No AI, and the file is never stored on our servers. Try 1 edit check free; after that it is $2.99 a scan (less when you buy 5 or more), each with a company check included, or unlimited on paid plans.',
-    keywords: ['percentage pay trucking', 'edited rate con', 'company driver rate con', 'owner operator percentage pay', 'check rate confirmation PDF', 'Edit check', '49 CFR 376.12'],
+    haulockHelpsCopy: 'Upload the rate con PDF to Haulock\'s PDF check. It rebuilds every saved version of the file, shows the exact text that changed (like $1,400.00 to $1,100.00), finds white-out boxes, typed-on-top and hidden text, and marks each spot on a preview of the page. It also tells you what is normal. No AI, and the file is never stored on our servers. Try 1 PDF scan free; after that it is $2.99 a scan (less when you buy 5 or more), each with a broker lookup included, or unlimited on paid plans.',
+    keywords: ['percentage pay trucking', 'edited rate con', 'company driver rate con', 'owner operator percentage pay', 'check rate confirmation PDF', 'PDF forensics', '49 CFR 376.12'],
     bodyHtml: `
 <p>Most drivers paid by the load never see the broker's rate con. They see the copy their company passes along, or a load sheet with a number on it. If you are paid 25% of the line haul, or 88% as a leased owner-operator, that number is your paycheck.</p>
 <p>Most companies are honest. But a rate con is a PDF, and a PDF takes about thirty seconds to edit in a free online editor. A changed number looks exactly like a real one. You cannot tell by reading it.</p>
@@ -69,7 +69,7 @@ export const BLOG_POSTS: BlogPost[] = [
 <p>When most programs save changes to a PDF, they do not rewrite the file. They add the changes to the end and keep the original underneath. That is how PDFs are built: it makes saving fast and keeps digital signatures working. It also means the earlier version of the rate con is often still inside the file you were sent, word for word.</p>
 <p>When a program does rewrite the whole file, other traces usually remain: a white box covering the old number, a text box typed on top, the editor's name written into the file's history.</p>
 
-<h2>How Haulock's edit check works, step by step</h2>
+<h2>How Haulock's PDF check works, step by step</h2>
 <ol>
   <li><strong>It reads the file, not a picture of it.</strong> You upload the PDF (up to 15 MB). Haulock opens its internal structure: the pages, the text, the drawing instructions and the file's history.</li>
   <li><strong>It rebuilds every saved version.</strong> Each time the file was saved, a new layer was added. Haulock pulls the versions apart and lines them up, oldest to newest.</li>
@@ -81,7 +81,7 @@ export const BLOG_POSTS: BlogPost[] = [
 </ol>
 <p>The whole check takes a few seconds. The file is not stored on our servers.</p>
 
-<h2>What an edit check cannot tell you</h2>
+<h2>What a PDF check cannot tell you</h2>
 <p>Be fair to your company and to yourself. A check is evidence, not a verdict.</p>
 <ul>
   <li><strong>A screenshot or photo has no history.</strong> There is nothing inside a picture to compare. Ask for the PDF.</li>
@@ -221,7 +221,7 @@ export const BLOG_POSTS: BlogPost[] = [
       creditUrl: 'https://haulock.com/verify',
     },
     haulockHelps: true,
-    haulockHelpsCopy: 'Look up any broker or carrier by MC number, DOT number or name. Haulock pulls FMCSA\'s registry, insurance filings, authority history and safety data, checks the address, website and phone, and shows every finding with its points, its source and what to do about it. Try 1 company check free; after that, every $2.99 edit check includes a company check, or paid plans are unlimited.',
+    haulockHelpsCopy: 'Look up any broker or carrier by MC number, DOT number or name. Haulock pulls FMCSA\'s registry, insurance filings, authority history and safety data, checks the address, website and phone, and shows every finding with its points, its source and what to do about it. Try 1 lookup free; after that, every $2.99 PDF scan includes a lookup, or paid plans are unlimited.',
     keywords: ['broker risk score', 'carrier risk score', 'is this broker safe', 'freight fraud check', 'FMCSA carrier check', 'how to vet a broker'],
     bodyHtml: `
 <p>When Haulock says a broker is Safe to book, or that you should Proceed with caution, that is not a feeling or a model's guess. Every lookup produces a list of findings. Each finding has a number of points, a plain explanation and the public source it came from. The score is the sum of those points, from 0 to 100. Lower is better.</p>
@@ -464,7 +464,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'how-to-spot-edited-rate-con-pdf',
     title: 'How to Spot an Edited Rate Con: Saved Versions, White-Out Boxes and Typed-On-Top Text',
     description: 'A changed rate on a forwarded rate con leaves traces inside the PDF. Here is what editing looks like, and what is normal and should not worry you.',
-    topic: 'Edit check',
+    topic: 'PDF forensics',
     publishedAt: '2026-09-17',
     readingMinutes: 6,
     hero: {
@@ -474,7 +474,7 @@ export const BLOG_POSTS: BlogPost[] = [
       creditUrl: 'https://www.pexels.com/photo/a-man-looking-at-documents-8441818/',
     },
     haulockHelps: true,
-    haulockHelpsCopy: 'Haulock\'s edit check opens the file itself: it rebuilds every saved version, shows the exact text that changed (for example $1,625.00 to $1,525.00), finds white-out boxes, typed-on-top text and hidden text, and highlights each spot on a preview of your PDF. It also tells you what is normal, like filled-in form fields and signatures. No AI, and the file is never stored on our servers.',
+    haulockHelpsCopy: 'Haulock\'s PDF check opens the file itself: it rebuilds every saved version, shows the exact text that changed (for example $1,625.00 to $1,525.00), finds white-out boxes, typed-on-top text and hidden text, and highlights each spot on a preview of your PDF. It also tells you what is normal, like filled-in form fields and signatures. No AI, and the file is never stored on our servers.',
     keywords: ['edited rate con', 'PDF tampering', 'rate confirmation fraud', 'detect edited PDF', 'dispatcher changed rate'],
     bodyHtml: `
 <p>Here is how it usually goes. A broker sends a rate con for $1,625. Someone in the middle, often a dispatcher, opens the PDF in a free online editor or in Acrobat, changes the 6 to a 5, saves it, and forwards the $1,525 version to the driver. The driver hauls the load and never sees the real number.</p>
@@ -751,7 +751,7 @@ export const BLOG_POSTS: BlogPost[] = [
       'https://unsplash.com/photos/man-driving-tractor-trailer-close-up-photography-AeC60RYthVM',
     ),
     haulockHelps: true,
-    haulockHelpsCopy: 'Haulock runs all five of these checks in parallel, usually in under half a minute, and gives you a single risk score with a verdict. You can try a lookup free, and after that every $2.99 edit check includes one. Paid plans cover everyone.',
+    haulockHelpsCopy: 'Haulock runs all five of these checks in parallel, usually in under half a minute, and gives you a single risk score with a verdict. You can try a lookup free, and after that every $2.99 PDF scan includes one. Paid plans cover everyone.',
     keywords: ['broker verification', 'vet a freight broker', 'FMCSA SAFER lookup', 'carrier due diligence', 'how to verify a broker'],
     bodyHtml: `
 <p>Most carriers have a vetting process for new brokers. Almost none run it on every load. The reason is simple: it takes too long. Here is a five-minute version that fits inside the call where you accept the load. Run it once, save it as a checklist, never haul for a ghost again.</p>
