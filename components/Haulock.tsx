@@ -11634,7 +11634,7 @@ function Dashboard({ navigate, user }: any) {
       {/* Tools */}
       <div className={`grid gap-3 sm:grid-cols-2 ${tools.length >= 5 ? 'lg:grid-cols-5' : tools.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {tools.map((t) => (
-          <button key={t.tab} onClick={() => (t.tab === 'planner' ? navigate('planner') : navigate('verify', { tab: t.tab }))} className="group text-left bg-white rounded-2xl border border-[#0B1E3F]/10 p-5 card-shadow hover:border-[#FF6B35]/50 hover:-translate-y-0.5 transition flex flex-col">
+          <button key={t.tab} onClick={() => (t.q.locked ? navigate('plan') : t.tab === 'planner' ? navigate('planner') : navigate('verify', { tab: t.tab }))} title={t.q.locked ? 'Included on paid plans. See plans.' : undefined} className="group text-left bg-white rounded-2xl border border-[#0B1E3F]/10 p-5 card-shadow hover:border-[#FF6B35]/50 hover:-translate-y-0.5 transition flex flex-col">
             <div className="flex items-center justify-between mb-4">
               <div className="w-10 h-10 rounded-xl bg-[#0B1E3F] flex items-center justify-center group-hover:bg-[#FF6B35] transition"><t.icon className="w-5 h-5 text-white" /></div>
               <ArrowRight className="w-4 h-4 text-[#0B1E3F]/25 group-hover:text-[#FF6B35] group-hover:translate-x-0.5 transition" />
@@ -12358,6 +12358,15 @@ function VerifyTool({ navigate }: any) {
           </div>
         </div>
         )
+      )}
+      {payg?.payPerUse && (tab === 'ratecon' || tab === 'coi') && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl text-sm text-[#0B1E3F]">
+          <div>
+            <strong>{tab === 'ratecon' ? 'Rate con scans' : 'COI checks'} are included on paid plans.</strong>{' '}
+            Carrier includes {tab === 'ratecon' ? '15 rate con scans' : '25 COI checks'} a month, plus unlimited lookups and PDF scans. On Pay as you go you can still <button onClick={() => setTab('forensics')} className="underline font-medium">check the PDF for edits</button> and <button onClick={() => setTab('quick')} className="underline font-medium">look up the broker</button>.
+          </div>
+          <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
+        </div>
       )}
       {tab === 'ratecon' && (
         <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-8 card-shadow text-[#0B1E3F]">

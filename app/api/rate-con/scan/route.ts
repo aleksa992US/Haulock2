@@ -33,7 +33,9 @@ export async function POST(req: Request) {
     const count = await countMonthlyLookups(user.id, ctx, 'ratecon');
     if ((count ?? 0) >= cap) {
       return NextResponse.json({
-        error: `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} rate con scans on the ${plan.label} plan this month.`,
+        error: cap === 0
+          ? 'Rate con scans are included on paid plans. The Carrier plan includes 15 a month.'
+          : `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} rate con scans on the ${plan.label} plan this month.`,
         code: 'limit_reached', plan: plan.id, limit: cap, used: count ?? 0,
       }, { status: 402 });
     }
