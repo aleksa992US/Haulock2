@@ -226,20 +226,20 @@ const jsonLd = {
         },
         {
           '@type': 'Question',
-          name: 'Does Haulock work for freight brokers too?',
+          name: 'How is this different from Carrier411 or DAT CarrierWatch?',
           acceptedAnswer: {
             '@type': 'Answer',
             text:
-              'Yes. Haulock is bidirectional. Carriers use it to verify brokers before booking, and brokers use it to verify carriers before dispatching a load or entering co-brokering relationships.',
+              'Most tools vet in one direction: brokers checking carriers. Haulock works both ways. Carriers verify brokers, brokers verify carriers, and either side can verify shippers. We also catch things those tools do not, like lookalike domains, chameleon-network shared phone numbers, AI-driven rate confirmation analysis, and identity-history snapshots that show when a carrier quietly changed their address or phone.',
           },
         },
         {
           '@type': 'Question',
-          name: 'How fast is a lookup?',
+          name: 'How does PDF forensics work?',
           acceptedAnswer: {
             '@type': 'Answer',
             text:
-              'A full lookup cross-checks 15 data sources, FMCSA and its Motus records included, in parallel and usually finishes in under half a minute; repeat lookups are faster.',
+              'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Try 1 PDF forensics check free, then $2.99 each with a broker lookup included. Paid plans: unlimited.',
           },
         },
       ],

@@ -553,198 +553,6 @@ function Landing({ navigate, user }: any) {
         </div>
       </section>
 
-      <section className="border-y border-[#0B1E3F]/10 bg-white overflow-hidden py-5 text-[#0B1E3F]">
-        <div className="flex gap-16 ticker whitespace-nowrap">
-          {(() => {
-            // Marketing ticker — hardcoded demo data biased toward HIGH RISK /
-            // CAUTION so the band reads as "we catch problems," not "everyone
-            // is verified." IDs are blurred (last 3 chars masked) and aren't
-            // tied to specific real lookups. Do not wire this back to real
-            // user history.
-            const items: LandingTickerItem[] = [
-              { id: 'MC-847•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
-              { id: 'DOT-3271•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'CARRIER' },
-              { id: 'MC-612•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
-              { id: 'DOT-1547•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'CARRIER' },
-              { id: 'MC-921•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
-              { id: 'DOT-4012•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'BROKER+CARRIER' },
-              { id: 'MC-508•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'BROKER' },
-              { id: 'DOT-2438•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'CARRIER' },
-              { id: 'MC-704•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
-              { id: 'DOT-1226•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER+CARRIER' },
-              { id: 'MC-339•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'CARRIER' },
-              { id: 'DOT-2961•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'BROKER' },
-              { id: 'MC-128•••', verdict: 'VERIFIED', color: '#16A34A', entity: 'BROKER' },
-              { id: 'MC-672•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'CARRIER' },
-              { id: 'DOT-0891•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'BROKER+CARRIER' },
-              { id: 'MC-441•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
-              { id: 'DOT-3271•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'CARRIER' },
-              { id: 'MC-203•••', verdict: 'VERIFIED', color: '#16A34A', entity: 'BROKER' },
-            ];
-            return [...Array(2)].map((_, round) => (
-              <div key={round} className="flex gap-16 items-center">
-                {items.map((item, i) => (
-                  <div key={`${round}-${i}`} className="flex items-center gap-3 text-sm shrink-0">
-                    <span className="mono" style={{ color: 'rgba(11,30,63,0.6)' }}>{item.id}</span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] mono uppercase tracking-wider" style={{ background: 'rgba(11,30,63,0.06)', color: 'rgba(11,30,63,0.65)' }}>{item.entity}</span>
-                    <span className="mono font-semibold" style={{ color: item.color }}>{item.verdict}</span>
-                    <span style={{ color: 'rgba(11,30,63,0.3)' }}>·</span>
-                  </div>
-                ))}
-              </div>
-            ));
-          })()}
-        </div>
-      </section>
-
-      <section className="py-20 px-6 bg-[#F5F3EE] text-[#0B1E3F]">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12 max-w-2xl mx-auto">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— Who it&apos;s for</div>
-            <h2 className="text-3xl md:text-5xl leading-tight text-[#0B1E3F]">
-              One platform. <span className="serif italic">Three sides of the load.</span>
-            </h2>
-            <p className="text-[#0B1E3F]/65 mt-4">Brokers, carriers, and drivers all lose money to the same scams. We catch them on whichever side you&rsquo;re standing.</p>
-          </div>
-          <div className="grid md:grid-cols-3 gap-5">
-            <RoleCard
-              icon={Building2}
-              accent="#0B1E3F"
-              role="Brokers"
-              tagline="Verify carriers before you tender."
-              points={[
-                'Live FMCSA authority, insurance, surety bond, safety rating, BASIC scores, 24-month inspections, and the officer names on the carrier’s FMCSA filing.',
-                'Lookalike-domain detection on every carrier email so you spot the impersonator using a real MC.',
-                'Chameleon-network detection on shared phones and addresses, plus FMCSA enforcement cross-reference.',
-              ]}
-              highlight={COI_CHECK_ON ? {
-                label: 'COI check',
-                text: 'Upload a carrier’s certificate of insurance and see whether it matches what the insurer filed with FMCSA.',
-                link: 'See how it works',
-                onClick: () => document.getElementById('coi-check')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-              } : undefined}
-              cta="Start verifying carriers"
-              onClick={() => navigate('signup')}
-            />
-            <RoleCard
-              icon={Truck}
-              accent="#FF6B35"
-              role="Carriers"
-              tagline="Verify brokers before you hook the trailer."
-              points={[
-                'MC, DOT, surety bond, address, and website cross-checked in one lookup, plus the officer names and phone FMCSA has on file.',
-                'Drop the rate confirmation PDF: AI extracts the broker, scores it for fraud language, flags spoofed identities.',
-                'Watchlist auto-rescans every 24 hours and emails you the moment something changes.',
-              ]}
-              cta="Verify any broker free"
-              onClick={() => navigate('signup')}
-            />
-            <RoleCard
-              icon={UserCheck}
-              accent="#16A34A"
-              role="Drivers & dispatchers"
-              tagline="Make sure no one shaved the rate."
-              points={[
-                'Drop the rate con PDF. We open the file, rebuild every saved version, and show the exact text that changed, before and after.',
-                'Flags white-out boxes, text typed on top, hidden text, and online editors like iLovePDF. Filled-in form fields and signatures aren’t flagged.',
-                'Try it free: 1 broker lookup, 1 PDF forensics check and 1 load plan. No credit card, no subscription.',
-              ]}
-              cta="Check a rate con free"
-              onClick={() => navigate('signup')}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="py-20 px-6 bg-[#F5F3EE] text-[#0B1E3F] border-t border-[#0B1E3F]/10">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            <BigStat value="15" label="data sources per lookup" />
-            <BigStat value="FMCSA" label="official federal data" />
-            <BigStat value="1 verdict" label="in plain English" />
-            <BigStat value="$2.99" label="per check, no subscription" />
-          </div>
-        </div>
-      </section>
-
-      <section className="py-24 px-6 bg-[#0B1E3F] relative overflow-hidden">
-        <div className="absolute inset-0 grid-bg-dark opacity-60" />
-        <div className="relative max-w-7xl mx-auto">
-          <div className="mb-16 max-w-3xl">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— In the wild</div>
-            <h2 className="text-4xl md:text-6xl leading-[1.05] mb-6 text-white">
-              A real rate con. A real scam. <span className="serif italic text-[#FF6B35]">Caught before the load moved.</span>
-            </h2>
-            <p className="text-white/70 text-lg max-w-2xl">
-              This is what Haulock catches that the naked eye misses. Legit letterhead, real-looking MC, but four red flags buried in the data.
-            </p>
-          </div>
-
-          <div className="grid lg:grid-cols-2 gap-6">
-            <RateConMockup />
-
-            <InTheWildCard featured={live?.featuredScan ?? null} />
-          </div>
-        </div>
-      </section>
-
-      <section id="product" className="py-24 px-6 bg-[#F5F3EE] text-[#0B1E3F] scroll-mt-20">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-16 max-w-2xl">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— What we check</div>
-            <h2 className="text-4xl md:text-5xl leading-tight text-[#0B1E3F]">
-              Built for carriers and brokers who&apos;ve already <span className="serif italic">been burned.</span>
-            </h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-5">
-            <FeatureCard isNew icon={Database} iconBg="#0B1E3F" title="Motus: FMCSA's newest records" desc="Since May 2026 FMCSA records changes in Motus first. When Motus is newer than FMCSA's other records, like a new phone, a dropped policy or a suspension notice, you see both side by side, plus the BOC-3 process agent." stat="Daily" statLabel="from FMCSA Motus" />
-            <FeatureCard isNew icon={Bell} iconBg="#FF6B35" title="Insurance filings & cancellations" desc="Every liability, cargo and bond filing with the insurer and the date it took effect. When an insurer files to cancel, usually 30 days ahead, you see the countdown, and your watchlist emails you that day." stat="30 days" statLabel="warning before coverage ends" />
-            <FeatureCard icon={ShieldCheck} iconBg="#16A34A" title="Last FMCSA audit" desc="When FMCSA last reviewed the company, a compliance review or the safety audit every new carrier gets, and the safety rating that came out of it, with dates." stat="Census" statLabel="FMCSA review on file" />
-            <FeatureCard icon={Search} iconBg="#0B1E3F" title="FMCSA & Motus verification" desc="Type an MC, DOT, or company name and pick the right company as you type. Carrier and broker authority shown separately, plus authority age, insurance on file, safety rating, and crash history — pulled live from FMCSA and its new Motus system." stat="Live" statLabel="FMCSA + Motus" />
-            <FeatureCard icon={UserCheck} iconBg="#FF6B35" title="Officer names on file" desc="See the company officers on the FMCSA filing (MCS-150), plus the phone and email on it and when it was last updated. Ask for the owner by name, on the number FMCSA has — not the one on the rate con." stat="MCS-150" statLabel="FMCSA company census" />
-            <FeatureCard icon={Globe} iconBg="#16A34A" title="Website & domain check" desc="We find the counterparty's real website and check it, and their email domain, against the FMCSA record. Plus WHOIS age, MX and SPF records, and Google Safe Browsing. A domain registered last week is an immediate red flag." stat="WHOIS" statLabel="live domain lookup" />
-            <FeatureCard icon={Clock} iconBg="#0B1E3F" title="Inspections, crashes & history" desc="Every roadside inspection and crash from the last 24 months: when, where, each violation, and whether a driver or truck was put out of service. Plus authority, insurance, name, address, and phone changes over time." stat="24 mo" statLabel="every inspection & crash" />
-            <FeatureCard icon={MapPin} iconBg="#FF6B35" title="Google Business address" desc="Cross-checks the FMCSA-registered address against Google Places. Flags UPS Store mailboxes, residential homes, and addresses shared by unrelated businesses." stat="Places" statLabel="real-world match" />
-            <FeatureCard icon={Users} iconBg="#16A34A" title="Social media footprint" desc="Scans Facebook, LinkedIn, Twitter/X, Instagram, YouTube, and TikTok for the company's presence. Real companies leave a trail. Ghost identities don't." stat="6" statLabel="platforms matched" />
-            <FeatureCard icon={Eye} iconBg="#0B1E3F" title="Web reputation scan" desc="Searches FreightWaves, Land Line, TruckersReport, BBB, Reddit, and government enforcement sites for fraud, scam, or lawsuit mentions tied to the carrier or broker." stat="50+" statLabel="trusted sources" />
-            <FeatureCard icon={FileText} iconBg="#FF6B35" title="Full rate con check" desc="Drop a PDF. We extract the broker, verify the email domain against the registered MC, and flag spoofed letterheads and impersonated identities automatically." stat="AI" statLabel="broker & email extraction" />
-            <FeatureCard icon={ScanLine} iconBg="#16A34A" title="PDF forensics" desc="Drop any PDF. We rebuild every saved version inside the file and show the exact text that changed, plus white-out boxes, typed-on-top text, hidden text, and edits after signing. Filled-in forms and signatures aren't flagged." stat="No AI" statLabel="file checked, not stored" />
-          </div>
-        </div>
-      </section>
-
-      <section className="py-24 px-6 border-t border-[#0B1E3F]/10 bg-[#F5F3EE] text-[#0B1E3F]">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-16 items-start">
-            <div className="lg:sticky lg:top-24 text-[#0B1E3F]">
-              <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— How it works</div>
-              <h2 className="text-4xl md:text-5xl serif italic leading-tight text-[#0B1E3F] mb-6">Rate con to verdict before you sign.</h2>
-              <p className="text-[#0B1E3F]/60 text-lg">Haulock pulls from 15 data sources at once, FMCSA and Motus included. No screens to navigate, no spreadsheets to cross-reference.</p>
-            </div>
-            <div className="space-y-4">
-              {[
-                { n: '01', icon: Zap, title: 'Enter MC, DOT, company name, or drop a rate con', desc: 'Works with any identifier — for a broker or a carrier. Start typing and pick the right company from the suggestions, or drop a PDF. Upload works from your phone in the cab or the desk.' },
-                { n: '02', icon: Database, title: 'We cross-check 15 data sources', desc: 'FMCSA authority and FMCSA’s newest Motus records, every insurance filing with its start date and any pending cancellation, the last FMCSA audit, the officer names on the FMCSA filing, company website, domain WHOIS, social profiles across 6 platforms, Google Business address, web reputation across 50+ trusted news outlets, and more.' },
-                { n: '03', icon: Target, title: 'Get a score and a clear verdict', desc: 'Plain English. No jargon. "Book this load" or "Walk away." Share with your dispatcher or ops team in one click.' },
-              ].map((step, i) => (
-                <div key={i} className="group bg-white border border-[#0B1E3F]/10 rounded-2xl p-7 hover:border-[#0B1E3F]/20 transition card-shadow text-[#0B1E3F]">
-                  <div className="flex items-start gap-5">
-                    <div className="flex-shrink-0 w-12 h-12 bg-[#0B1E3F] rounded-xl flex items-center justify-center group-hover:bg-[#FF6B35] transition">
-                      <step.icon className="w-5 h-5 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="mono text-xs text-[#FF6B35] mb-2">STEP {step.n}</div>
-                      <div className="text-xl font-semibold text-[#0B1E3F] mb-2">{step.title}</div>
-                      <div className="text-[#0B1E3F]/60 leading-relaxed">{step.desc}</div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section className="py-24 px-6 bg-[#F5F3EE] border-t border-[#0B1E3F]/10 text-[#0B1E3F]">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-16 items-start">
@@ -839,6 +647,96 @@ function Landing({ navigate, user }: any) {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-y border-[#0B1E3F]/10 bg-white overflow-hidden py-5 text-[#0B1E3F]">
+        <div className="flex gap-16 ticker whitespace-nowrap">
+          {(() => {
+            // Marketing ticker — hardcoded demo data biased toward HIGH RISK /
+            // CAUTION so the band reads as "we catch problems," not "everyone
+            // is verified." IDs are blurred (last 3 chars masked) and aren't
+            // tied to specific real lookups. Do not wire this back to real
+            // user history.
+            const items: LandingTickerItem[] = [
+              { id: 'MC-847•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
+              { id: 'DOT-3271•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'CARRIER' },
+              { id: 'MC-612•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
+              { id: 'DOT-1547•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'CARRIER' },
+              { id: 'MC-921•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
+              { id: 'DOT-4012•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'BROKER+CARRIER' },
+              { id: 'MC-508•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'BROKER' },
+              { id: 'DOT-2438•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'CARRIER' },
+              { id: 'MC-704•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
+              { id: 'DOT-1226•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER+CARRIER' },
+              { id: 'MC-339•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'CARRIER' },
+              { id: 'DOT-2961•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'BROKER' },
+              { id: 'MC-128•••', verdict: 'VERIFIED', color: '#16A34A', entity: 'BROKER' },
+              { id: 'MC-672•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'CARRIER' },
+              { id: 'DOT-0891•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'BROKER+CARRIER' },
+              { id: 'MC-441•••', verdict: 'HIGH RISK', color: '#DC2626', entity: 'BROKER' },
+              { id: 'DOT-3271•••', verdict: 'CAUTION', color: '#F59E0B', entity: 'CARRIER' },
+              { id: 'MC-203•••', verdict: 'VERIFIED', color: '#16A34A', entity: 'BROKER' },
+            ];
+            return [...Array(2)].map((_, round) => (
+              <div key={round} className="flex gap-16 items-center">
+                {items.map((item, i) => (
+                  <div key={`${round}-${i}`} className="flex items-center gap-3 text-sm shrink-0">
+                    <span className="mono" style={{ color: 'rgba(11,30,63,0.6)' }}>{item.id}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] mono uppercase tracking-wider" style={{ background: 'rgba(11,30,63,0.06)', color: 'rgba(11,30,63,0.65)' }}>{item.entity}</span>
+                    <span className="mono font-semibold" style={{ color: item.color }}>{item.verdict}</span>
+                    <span style={{ color: 'rgba(11,30,63,0.3)' }}>·</span>
+                  </div>
+                ))}
+              </div>
+            ));
+          })()}
+        </div>
+      </section>
+
+      <section className="py-24 px-6 bg-[#0B1E3F] relative overflow-hidden">
+        <div className="absolute inset-0 grid-bg-dark opacity-60" />
+        <div className="relative max-w-7xl mx-auto">
+          <div className="mb-16 max-w-3xl">
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— In the wild</div>
+            <h2 className="text-4xl md:text-6xl leading-[1.05] mb-6 text-white">
+              A real rate con. A real scam. <span className="serif italic text-[#FF6B35]">Caught before the load moved.</span>
+            </h2>
+            <p className="text-white/70 text-lg max-w-2xl">
+              This is what Haulock catches that the naked eye misses. Legit letterhead, real-looking MC, but four red flags buried in the data.
+            </p>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-6">
+            <RateConMockup />
+
+            <InTheWildCard featured={live?.featuredScan ?? null} />
+          </div>
+        </div>
+      </section>
+
+      <section id="product" className="py-24 px-6 bg-[#F5F3EE] text-[#0B1E3F] scroll-mt-20">
+        <div className="max-w-7xl mx-auto">
+          <div className="mb-16 max-w-2xl">
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— What we check</div>
+            <h2 className="text-4xl md:text-5xl leading-tight text-[#0B1E3F]">
+              Built for carriers and brokers who&apos;ve already <span className="serif italic">been burned.</span>
+            </h2>
+          </div>
+          <div className="grid md:grid-cols-3 gap-5">
+            <FeatureCard isNew icon={Database} iconBg="#0B1E3F" title="Motus: FMCSA's newest records" desc="Since May 2026 FMCSA records changes in Motus first. When Motus is newer than FMCSA's other records, like a new phone, a dropped policy or a suspension notice, you see both side by side, plus the BOC-3 process agent." stat="Daily" statLabel="from FMCSA Motus" />
+            <FeatureCard isNew icon={Bell} iconBg="#FF6B35" title="Insurance filings & cancellations" desc="Every liability, cargo and bond filing with the insurer and the date it took effect. When an insurer files to cancel, usually 30 days ahead, you see the countdown, and your watchlist emails you that day." stat="30 days" statLabel="warning before coverage ends" />
+            <FeatureCard icon={ShieldCheck} iconBg="#16A34A" title="Last FMCSA audit" desc="When FMCSA last reviewed the company, a compliance review or the safety audit every new carrier gets, and the safety rating that came out of it, with dates." stat="Census" statLabel="FMCSA review on file" />
+            <FeatureCard icon={Search} iconBg="#0B1E3F" title="FMCSA & Motus verification" desc="Type an MC, DOT, or company name and pick the right company as you type. Carrier and broker authority shown separately, plus authority age, insurance on file, safety rating, and crash history — pulled live from FMCSA and its new Motus system." stat="Live" statLabel="FMCSA + Motus" />
+            <FeatureCard icon={UserCheck} iconBg="#FF6B35" title="Officer names on file" desc="See the company officers on the FMCSA filing (MCS-150), plus the phone and email on it and when it was last updated. Ask for the owner by name, on the number FMCSA has — not the one on the rate con." stat="MCS-150" statLabel="FMCSA company census" />
+            <FeatureCard icon={Globe} iconBg="#16A34A" title="Website & domain check" desc="We find the counterparty's real website and check it, and their email domain, against the FMCSA record. Plus WHOIS age, MX and SPF records, and Google Safe Browsing. A domain registered last week is an immediate red flag." stat="WHOIS" statLabel="live domain lookup" />
+            <FeatureCard icon={Clock} iconBg="#0B1E3F" title="Inspections, crashes & history" desc="Every roadside inspection and crash from the last 24 months: when, where, each violation, and whether a driver or truck was put out of service. Plus authority, insurance, name, address, and phone changes over time." stat="24 mo" statLabel="every inspection & crash" />
+            <FeatureCard icon={MapPin} iconBg="#FF6B35" title="Google Business address" desc="Cross-checks the FMCSA-registered address against Google Places. Flags UPS Store mailboxes, residential homes, and addresses shared by unrelated businesses." stat="Places" statLabel="real-world match" />
+            <FeatureCard icon={Users} iconBg="#16A34A" title="Social media footprint" desc="Scans Facebook, LinkedIn, Twitter/X, Instagram, YouTube, and TikTok for the company's presence. Real companies leave a trail. Ghost identities don't." stat="6" statLabel="platforms matched" />
+            <FeatureCard icon={Eye} iconBg="#0B1E3F" title="Web reputation scan" desc="Searches FreightWaves, Land Line, TruckersReport, BBB, Reddit, and government enforcement sites for fraud, scam, or lawsuit mentions tied to the carrier or broker." stat="50+" statLabel="trusted sources" />
+            <FeatureCard icon={FileText} iconBg="#FF6B35" title="Full rate con check" desc="Drop a PDF. We extract the broker, verify the email domain against the registered MC, and flag spoofed letterheads and impersonated identities automatically." stat="AI" statLabel="broker & email extraction" />
+            <FeatureCard icon={ScanLine} iconBg="#16A34A" title="PDF forensics" desc="Drop any PDF. We rebuild every saved version inside the file and show the exact text that changed, plus white-out boxes, typed-on-top text, hidden text, and edits after signing. Filled-in forms and signatures aren't flagged." stat="No AI" statLabel="file checked, not stored" />
           </div>
         </div>
       </section>
@@ -1023,87 +921,6 @@ function Landing({ navigate, user }: any) {
         </div>
       </section>
 
-      <section className="py-24 px-6 bg-[#0B1E3F] relative overflow-hidden">
-        <div className="absolute inset-0 grid-bg-dark opacity-40" />
-        <div className="relative max-w-7xl mx-auto">
-          <div className="mb-16 max-w-3xl">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— Trust & security</div>
-            <h2 className="text-4xl md:text-6xl leading-[1.05] text-white mb-6">
-              Built on official data. <span className="serif italic text-[#FF6B35]">Your files aren&apos;t kept.</span>
-            </h2>
-            <p className="text-white/70 text-lg max-w-2xl">
-              Every report comes from FMCSA and the other sources at the time you run it, with the date shown. Rate cons and PDFs you upload are read in memory and discarded when the scan finishes. Your history keeps the verdict, not the file.{SCAN_EMAIL_ON && ' Forwarded emails are the exception: our email provider keeps a copy under its own retention policy.'}
-            </p>
-          </div>
-          <div className="grid md:grid-cols-3 gap-5">
-            {[
-              {
-                icon: Database,
-                tag: 'Official FMCSA data',
-                title: 'From the federal source.',
-                desc: 'Authority status, insurance, and inspection history come from FMCSA — the federal source brokers and DOT auditors use. Every report shows when it was run, and Scan again pulls fresh data.',
-                stat: 'FMCSA',
-                statLabel: 'official source',
-              },
-              {
-                icon: Zap,
-                tag: 'AI rate-con analyzer',
-                title: 'Reads the PDF like a dispatcher would.',
-                desc: 'Our model extracts the broker, MC, and contact details from any rate con. Then it cross-checks the email domain against the registered MC and flags spoofed identities automatically.',
-                stat: '14',
-                statLabel: 'sources per scan',
-              },
-              {
-                icon: Lock,
-                tag: 'Files not kept',
-                title: 'Your uploads aren’t stored.',
-                desc: 'Uploaded PDFs are read in memory — by us and by our OCR and AI providers, only to produce your result — and discarded when the scan finishes. We never write them to our disks, never sell them, and never use them to train AI models.',
-                stat: '0 files',
-                statLabel: 'kept after an upload',
-              },
-            ].map((p, i) => (
-              <div key={i} className="bg-white/[0.04] border border-white/10 rounded-2xl p-7 hover:border-white/20 transition flex flex-col">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-11 h-11 rounded-xl bg-[#FF6B35] flex items-center justify-center flex-shrink-0">
-                    <p.icon className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="mono text-xs uppercase tracking-wider text-white/50">{p.tag}</div>
-                </div>
-                <div className="text-2xl font-semibold text-white mb-3 leading-tight">{p.title}</div>
-                <div className="text-white/60 leading-relaxed flex-1 mb-6">{p.desc}</div>
-                <div className="pt-5 border-t border-white/10 flex items-baseline gap-2">
-                  <span className="text-2xl font-semibold text-[#FF6B35] mono">{p.stat}</span>
-                  <span className="text-xs text-white/50">{p.statLabel}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-white/60">
-            <span className="flex items-center gap-2"><Lock className="w-4 h-4 text-[#16A34A]" /> TLS encryption in transit</span>
-            <span className="flex items-center gap-2"><Database className="w-4 h-4 text-[#16A34A]" /> Official FMCSA data</span>
-            <span className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-[#16A34A]" /> Card payments handled by Stripe</span>
-            <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Uploaded files not stored</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-y border-[#0B1E3F]/10 bg-white py-8 text-[#0B1E3F]">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-xs mono uppercase tracking-[0.2em] text-[#0B1E3F]/50 mb-5 text-center">— 15 data sources, cross-checked on every lookup</div>
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-3">
-            {[
-              'FMCSA SAFER', 'FMCSA Motus records', 'L&I authority status', 'MCS-150 officers & audits', 'Insurance filings & cancellations', 'Crash & inspection history',
-              'Authority & identity history', 'Company website', 'Domain WHOIS', 'DNS (MX / SPF)', 'Google Safe Browsing',
-              'Google Business address', 'Social profiles (6 platforms)', 'Disposable email registry', 'Web reputation scan',
-            ].map((src, i) => (
-              <span key={i} className="px-3 py-1.5 bg-[#F5F3EE] border border-[#0B1E3F]/10 rounded-full text-xs mono text-[#0B1E3F]/70">
-                {src}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="py-24 px-6 bg-[#F5F3EE] border-t border-[#0B1E3F]/10 text-[#0B1E3F]">
         <div className="max-w-7xl mx-auto">
           <div className="mb-16 text-center max-w-3xl mx-auto text-[#0B1E3F]">
@@ -1119,6 +936,17 @@ function Landing({ navigate, user }: any) {
           </div>
         </div>
       </section>
+
+      {/* Trust: one short row (official data, Stripe, files not stored). */}
+      <section className="border-y border-[#0B1E3F]/10 bg-white py-6 px-6 text-[#0B1E3F]">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-[#0B1E3F]/70">
+            <span className="flex items-center gap-2"><Lock className="w-4 h-4 text-[#16A34A]" /> TLS encryption in transit</span>
+            <span className="flex items-center gap-2"><Database className="w-4 h-4 text-[#16A34A]" /> Official FMCSA data</span>
+            <span className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-[#16A34A]" /> Card payments handled by Stripe</span>
+            <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Uploaded files not stored</span>
+        </div>
+      </section>
+
 
       <section id="pricing" className="py-24 px-6 bg-[#0B1E3F] relative overflow-hidden scroll-mt-20">
         <div className="absolute inset-0 grid-bg-dark opacity-50" />
@@ -1147,24 +975,13 @@ function Landing({ navigate, user }: any) {
               { q: 'Where does Haulock get its data?', a: 'Live from the official FMCSA SAFER, L&I, and SMS systems for authority, insurance, surety bond, safety rating, BASIC scores, 24-month inspections, and crash history. FMCSA’s new Motus system, where changes to authority, insurance, contact details, process agents and suspension notices show up first. FMCSA’s insurance filings for every policy’s start date and any pending cancellation. FMCSA’s public Company Census for the officer names, phone, and email on the company’s MCS-150 filing, and the date of the last FMCSA audit. Plus WHOIS and DNS for domain age, MX provider, and DMARC. Google Places for physical address verification. Google Safe Browsing for known threat domains. Brave Search for web reputation across 50+ trusted news outlets. And our own historical snapshot archive going back five years.' },
               { q: 'How is this different from Carrier411 or DAT CarrierWatch?', a: 'Most tools vet in one direction: brokers checking carriers. Haulock works both ways. Carriers verify brokers, brokers verify carriers, and either side can verify shippers. We also catch things those tools do not, like lookalike domains, chameleon-network shared phone numbers, AI-driven rate confirmation analysis, and identity-history snapshots that show when a carrier quietly changed their address or phone.' },
               { q: 'Can I drop a rate confirmation PDF and have it analyzed?', a: 'Yes. Upload any rate con PDF and Haulock runs it through OCR, then through Claude AI to extract the broker, carrier, load, and rate. The same scan checks the broker email domain against their FMCSA-registered website, looks for spoofed lookalike domains, scores the document for fraud language patterns, pulls a full broker risk report, and checks the PDF itself for edits (a changed rate, white-out boxes, text typed on top). Full rate con checks are included on paid plans. Most rate cons are scanned in under a minute.' },
-              { q: 'Do you have driver-side checks for inspections and crashes?', a: 'Yes. Every report pulls 24 months of FMCSA SMS inspection data: total inspections, vehicle and driver out-of-service rates, BASIC score percentiles across all seven safety BASICs, plus the crash count broken down by fatal, injury, and tow-away. So whether you are vetting a broker before booking or a carrier before dispatching, you see the actual safety history, not just the marketing.' },
-              { q: 'Can I see when a carrier’s insurance expires?', a: 'FMCSA doesn’t keep an expiration date: an insurance filing stays in force until the insurer cancels it, and the insurer has to give FMCSA at least 30 days’ notice. Haulock shows every liability, cargo and bond filing with the insurer and the date it took effect, and the moment a cancellation is filed you see the date it takes effect and how many days are left. Put the company on your watchlist and we email you the day a cancellation is filed. The policy’s own renewal date is printed on the certificate of insurance, which the COI check reads.' },
-              { q: 'What is Motus, and do you check it?', a: 'Motus is FMCSA’s new registration and licensing system, in use since May 2026. Changes a company makes, like a new phone or address, a new or cancelled insurance policy, a new process agent (BOC-3), or a suspension notice, show up in Motus first and reach FMCSA’s older systems later. Haulock reads Motus on every lookup. When it’s newer than FMCSA’s other records, the report shows both side by side with their dates, and the score goes by the newer one.' },
-              { q: 'What checks run on every lookup?', a: 'Up to 15 sources in parallel: FMCSA SAFER and Company Census (authority, address, MCS-150 officers and contact details, last FMCSA audit), FMCSA Motus (the newest authority, insurance, contact details, process agent and suspension notices), FMCSA insurance filings (each policy’s start date and any pending cancellation), FMCSA L&I (insurance and surety bond), FMCSA SMS (BASICs, inspections, crashes) plus every roadside inspection and crash from FMCSA’s inspection and crash files, MC name lookup, authority, insurance, and identity-change history (name, address, phone), our Day-1 archive, lookalike-domain detection, cross-reference scan for shared phones and addresses, web reputation across major news outlets and forums, linked-entity extraction, Google Places address match, Google Safe Browsing domain check, WHOIS and DNS, and email infrastructure (MX, SPF, DMARC).' },
-              { q: 'Can I see who owns a carrier or broker?', a: 'Yes. Reports show the company officers listed on the FMCSA filing (the MCS-150, from FMCSA’s public Company Census), plus the phone and email on that filing and the date it was last updated. Before you book, call the number FMCSA has, not the one on the rate con, and ask for the owner by name. The names are only as current as the company’s last MCS-150 update, which we show next to them. If FMCSA has no names on file, the report says so.' },
-              { q: 'Can I see a carrier’s roadside inspections and crashes?', a: 'Yes. Every carrier report lists the roadside inspections and crashes from the last 24 months, from FMCSA’s public inspection and crash files, which are refreshed daily: the date, where it happened, the inspection level, each violation, and whether a driver or truck was put out of service. A month-by-month chart shows whether things are getting better or worse. Inspections reach FMCSA a few days after they happen, and crash records don’t say who was at fault. On paid plans, we also email you each new inspection and crash filed on your own DOT.' },
-              { q: 'Can Haulock work out empty miles, fuel and profit on a load?', a: 'Yes. The Load planner takes the pickup, delivery and rate (type them, or upload the rate con and they fill in while the broker is checked) plus where the truck is now. It shows a truck route on the map, empty and loaded miles, drive time with the required 10-hour breaks, fuel at this week’s EIA diesel average for the region (or your own price), and what’s left after fuel, driver pay and other costs, with your break-even rate per mile. It handles company drivers and owner-operators: pay as a flat amount, per mile or a percentage, and who buys the fuel. US loads only. Try 1 load plan free in your first 30 days; paid plans are unlimited.' },
-              { q: 'Does it work for freight brokers?', a: `Yes. Haulock is bidirectional. Brokers use it to verify carriers before dispatching a load, to vet other brokers before co-brokering, and to spot identity-theft patterns where someone is impersonating a real motor carrier. Every check runs in both directions.${COI_CHECK_ON ? ' On paid plans, brokers can also check a carrier’s certificate of insurance against its FMCSA filings.' : ''}` },
-              { q: 'Does it work for drivers and owner-operators?', a: 'Yes. Drivers and owner-operators get the most use out of two features. First, the broker verification: paste an MC or DOT before you accept the load and see authority, insurance, surety bond, FMCSA enforcement history, the officer names on the FMCSA filing, and any web-reputation hits from trusted sources. Second, PDF forensics: drop the rate confirmation and we open the file, rebuild every saved version, and show exactly what text changed after it was made. That second one catches dispatchers who quietly shaved the rate before forwarding the rate con. Try 1 broker lookup, 1 PDF forensics check and 1 load plan free in your first 30 days, with no credit card. After that, PDF forensics checks are $2.99 each (less when you buy 5 or more) and every one includes a broker lookup, or a paid plan is unlimited.' },
               { q: 'How does PDF forensics work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Try 1 PDF forensics check free, then $2.99 each with a broker lookup included. Paid plans: unlimited.' },
               { q: 'What about my existing TMS?', a: 'Haulock plugs into your workflow without replacing anything. On the Fleet plan, use our API to bring verification directly into your TMS, your dispatch software, your onboarding, or your factor approval flow.' },
               { q: 'How fresh is the FMCSA data?', a: 'For lookups you trigger, we pull live FMCSA in real time, and FMCSA’s Motus records and insurance filings as of FMCSA’s latest daily update (the report shows that date). Repeat lookups within 24 hours are served from cache so we do not burn FMCSA quota or slow you down. We also keep an append-only snapshot history of every carrier we have ever scanned, so when an upstream system is down we can still show you the most recent record we have on file.' },
-              { q: 'Can I see who is checking my company?', a: 'On paid plans you can see how often your company is checked on Haulock: checks per week, and how many different accounts looked you up. We never show who searched, and nobody can see lookups made on FMCSA\u2019s own site, because FMCSA doesn\u2019t publish them. You also get a notice in the app when your company is checked. To protect other users, these counts unlock only after you verify the company is yours: either your login email is on the same company domain as the email on your FMCSA filing, or you enter a code we email to that address. Paid plans also monitor your own FMCSA record every day and email you if anything changes, including each new roadside inspection or crash filed on your DOT.' },
               { q: 'How accurate are the risk scores?', a: 'A risk score is a signal, not a verdict. It surfaces specific red flags from real public data: missing surety bond, expired insurance, address mismatch, lookalike email domain, BASIC violations, fraud or lawsuit mentions in trusted news sources, and so on. A high score should slow you down. A low score does not mean a load is risk-free. You still make the call. Always verify identity through an independent channel before you book.' },
               { q: 'Can I cancel anytime?', a: 'Yes. No contracts, no questions. Cancel in one click from your settings. Your scan history stays accessible. Subscriptions can also be paused if you want to keep the account but stop billing.' },
               { q: 'Is the data legal for me to use?', a: 'Yes. FMCSA data is public and provided by the U.S. Department of Transportation. WHOIS, DNS, and the public web are public. Google Places and Brave Search are commercial APIs we license for this purpose. Our Terms of Use and Privacy Policy spell out exactly how we collect and display this information.' },
               ...(COI_CHECK_ON ? [
-                { q: 'Can Haulock check a carrier’s certificate of insurance (COI)?', a: `Yes, on paid plans. Upload the ACORD 25 certificate${SCAN_EMAIL_ON ? ' (or forward it to us)' : ''} and Haulock uses AI to read the insurers, policies, dates, and limits, then compares them with the filings the carrier’s insurer made with FMCSA: is the auto liability policy on file, is a cancellation pending, is the limit at least the FMCSA minimum, and was the PDF edited after it was created. You get match, verify, or mismatch with the source of every finding. No tool can prove a COI is genuine — on verify or mismatch, call the insurer using a number you look up yourself before you book.` },
               ] : []),
               ...(SCAN_EMAIL_ON ? [
                 { q: 'Can I forward a rate con or COI by email?', a: `Yes. Forward the email to ${SCAN_EMAIL} from the address on your Haulock account and the verdict comes back in the same thread, usually within a minute. Paid plans get the full report, saved to your history; free accounts get a short preview of rate cons.` },
