@@ -8,6 +8,7 @@ import { isDocAiConfigured } from '@/lib/google-docai';
 import { isAnthropicConfigured } from '@/lib/anthropic';
 import { analyzeRateConText, ocrForScan, PipelineError } from '@/lib/rate-con-pipeline';
 import { isAdmin } from '@/lib/admin';
+import { analyzePdfForensics } from '@/lib/pdf-forensics';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -55,6 +56,10 @@ export async function POST(req: Request) {
   const arrayBuffer = await file.arrayBuffer();
   const bytes = Buffer.from(arrayBuffer);
 
+  // The PDF edit check runs alongside, on the same file: every rate con scan
+  // also says whether the PDF was changed (no extra credit, no AI).
+  const editCheck = mime === 'application/pdf' ? analyzePdfForensics(bytes).catch(() => null) : Promise.resolve(null);
+
   // 1) OCR, 2) Claude extraction, 3–5) FMCSA + domain checks and flags.
   let scan;
   try {
@@ -65,6 +70,8 @@ export async function POST(req: Request) {
     throw e;
   }
   const { report: merged, lookupQuery, extraction } = scan;
+  const pdfCheck = await editCheck;
+  if (pdfCheck) (merged as any).pdfCheck = { ...pdfCheck, kind: 'forensics', filename: file.name };
 
   // 6) Save to history
   const row = {

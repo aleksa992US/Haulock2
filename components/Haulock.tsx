@@ -1146,7 +1146,7 @@ function Landing({ navigate, user }: any) {
             {[
               { q: 'Where does Haulock get its data?', a: 'Live from the official FMCSA SAFER, L&I, and SMS systems for authority, insurance, surety bond, safety rating, BASIC scores, 24-month inspections, and crash history. FMCSA’s new Motus system, where changes to authority, insurance, contact details, process agents and suspension notices show up first. FMCSA’s insurance filings for every policy’s start date and any pending cancellation. FMCSA’s public Company Census for the officer names, phone, and email on the company’s MCS-150 filing, and the date of the last FMCSA audit. Plus WHOIS and DNS for domain age, MX provider, and DMARC. Google Places for physical address verification. Google Safe Browsing for known threat domains. Brave Search for web reputation across 50+ trusted news outlets. And our own historical snapshot archive going back five years.' },
               { q: 'How is this different from Carrier411 or DAT CarrierWatch?', a: 'Most tools vet in one direction: brokers checking carriers. Haulock works both ways. Carriers verify brokers, brokers verify carriers, and either side can verify shippers. We also catch things those tools do not, like lookalike domains, chameleon-network shared phone numbers, AI-driven rate confirmation analysis, and identity-history snapshots that show when a carrier quietly changed their address or phone.' },
-              { q: 'Can I drop a rate confirmation PDF and have it analyzed?', a: 'Yes. Upload any rate con PDF and Haulock runs it through OCR, then through Claude AI to extract the broker, carrier, load, and rate. The same scan checks the broker email domain against their FMCSA-registered website, looks for spoofed lookalike domains, scores the document for fraud language patterns, and pulls a full broker risk report. Most rate cons are scanned in under a minute.' },
+              { q: 'Can I drop a rate confirmation PDF and have it analyzed?', a: 'Yes. Upload any rate con PDF and Haulock runs it through OCR, then through Claude AI to extract the broker, carrier, load, and rate. The same scan checks the broker email domain against their FMCSA-registered website, looks for spoofed lookalike domains, scores the document for fraud language patterns, pulls a full broker risk report, and checks the PDF itself for edits (a changed rate, white-out boxes, text typed on top). Rate con scans are included on paid plans. Most rate cons are scanned in under a minute.' },
               { q: 'Do you have driver-side checks for inspections and crashes?', a: 'Yes. Every report pulls 24 months of FMCSA SMS inspection data: total inspections, vehicle and driver out-of-service rates, BASIC score percentiles across all seven safety BASICs, plus the crash count broken down by fatal, injury, and tow-away. So whether you are vetting a broker before booking or a carrier before dispatching, you see the actual safety history, not just the marketing.' },
               { q: 'Can I see when a carrier’s insurance expires?', a: 'FMCSA doesn’t keep an expiration date: an insurance filing stays in force until the insurer cancels it, and the insurer has to give FMCSA at least 30 days’ notice. Haulock shows every liability, cargo and bond filing with the insurer and the date it took effect, and the moment a cancellation is filed you see the date it takes effect and how many days are left. Put the company on your watchlist and we email you the day a cancellation is filed. The policy’s own renewal date is printed on the certificate of insurance, which the COI check reads.' },
               { q: 'What is Motus, and do you check it?', a: 'Motus is FMCSA’s new registration and licensing system, in use since May 2026. Changes a company makes, like a new phone or address, a new or cancelled insurance policy, a new process agent (BOC-3), or a suspension notice, show up in Motus first and reach FMCSA’s older systems later. Haulock reads Motus on every lookup. When it’s newer than FMCSA’s other records, the report shows both side by side with their dates, and the score goes by the newer one.' },
@@ -10865,6 +10865,7 @@ function LoadPlanner({ navigate }: { navigate: any }) {
       fillFromRateCon(rcData);
       setRc({ status: 'done', name: f.name, broker: { name: j.name || rcData.broker_name, mc: j.mc, dot: j.dot, score: j.score, verdict: j.verdict, report: j } });
       invalidateCache('lookups:200', 'usage', 'alerts');
+      if (j?.pdfCheck?.fileSha256) saveLocalPdf(j.pdfCheck.fileSha256, f); // browser copy for the edit-check highlights
       track('rate_con_uploaded', { source: 'planner' } as any);
     } catch (err: any) {
       setRc({ status: 'error', name: f.name, error: err?.message || 'Couldn’t read the rate con' });
@@ -12050,6 +12051,7 @@ function VerifyTool({ navigate }: any) {
         throw new Error(data?.error || `Scan failed (${res.status})`);
       }
       invalidateCache('lookups:200', 'usage', 'alerts');
+      if (data?.pdfCheck?.fileSha256) saveLocalPdf(data.pdfCheck.fileSha256, file); // browser copy for the edit-check highlights
       track('rate_con_uploaded', {
         verdict: data?.verdict || 'unknown',
         score: typeof data?.score === 'number' ? data.score : 0,
@@ -13568,6 +13570,43 @@ function NoReport({ navigate }: any) {
   );
 }
 
+// Rate con scans also run the PDF edit check on the same file (no extra
+// credit). Shows the verdict and the main findings; the full check opens below.
+function RateConEditCheck({ result }: { result: any }) {
+  const [open, setOpen] = useState(false);
+  const v = result?.verdict;
+  const badge = v === 'likely_tampered'
+    ? { label: 'Likely edited', cls: 'bg-[#DC2626]/10 text-[#DC2626]' }
+    : v === 'suspicious'
+      ? { label: 'Worth a look', cls: 'bg-[#F59E0B]/10 text-[#B45309]' }
+      : { label: 'No signs of editing', cls: 'bg-[#16A34A]/10 text-[#16A34A]' };
+  const top = (Array.isArray(result?.flags) ? result.flags : []).filter((f: any) => f.sev !== 'info').slice(0, 3);
+  return (
+    <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-8 card-shadow text-[#0B1E3F]">
+      <div className="flex items-start justify-between gap-3 flex-wrap mb-4">
+        <div>
+          <h2 className="text-xl font-semibold">Was this rate con edited?</h2>
+          <div className="text-sm text-[#0B1E3F]/60 mt-1">We also checked the PDF itself: every saved version, white-out boxes, text typed on top and edits after signing.</div>
+        </div>
+        <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${badge.cls}`}>{badge.label}</span>
+      </div>
+      {result?.summary && <p className="text-sm text-[#0B1E3F]/80 mb-4">{result.summary}</p>}
+      {top.length > 0 && (
+        <div className="space-y-2 mb-4">
+          {top.map((f: any, i: number) => (
+            <div key={i} className={`p-3 rounded-xl border text-sm ${f.sev === 'critical' ? 'border-[#DC2626]/25 bg-[#DC2626]/5' : 'border-[#F59E0B]/25 bg-[#F59E0B]/5'}`}>
+              <div className="font-medium">{f.title}</div>
+              <div className="text-[#0B1E3F]/70 mt-0.5">{f.desc}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <button onClick={() => setOpen((x) => !x)} className="text-sm font-semibold underline">{open ? 'Hide the full PDF check' : 'See the full PDF check'}</button>
+      {open && <div className="mt-6"><ForensicsResultBody result={result} /></div>}
+    </div>
+  );
+}
+
 function CarrierReport({ report, navigate }: any) {
   const r = report;
   const verdict = r.verdict || (r.score >= 61 ? 'high' : r.score >= 31 ? 'medium' : 'low');
@@ -14300,6 +14339,7 @@ function CarrierReport({ report, navigate }: any) {
           )}
         </div>
       )}
+      {r.pdfCheck && <RateConEditCheck result={r.pdfCheck} />}
       {r.domain && (
         <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-8 card-shadow text-[#0B1E3F]">
           <div className="flex items-center justify-between mb-6 flex-wrap gap-2">

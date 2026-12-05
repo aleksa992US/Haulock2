@@ -68,7 +68,7 @@ export const PLANS: Record<PlanId, Plan> = {
     limits: { fmcsaLookups: null, rateConScans: 15, coiChecks: 25, pdfForensics: null, loadPlans: null, watchlist: 25, users: 1 },
     features: [
       'Unlimited broker / carrier lookups',
-      '15 rate con scans / month',
+      '15 rate con scans / month: upload the rate con, we read it, check the broker and check the PDF for edits',
       ...coi('25 COI checks / month'),
       'Unlimited PDF tamper detection',
       'Unlimited load planner: truck routes, empty miles, fuel & profit',
