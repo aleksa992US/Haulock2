@@ -107,7 +107,7 @@ export const PLANS: Record<PlanId, Plan> = {
     priceNum: 249,
     priceAnnual: '$2,490',
     priceAnnualNum: 2490,
-    desc: 'Growing carriers & brokerages (10+ trucks).',
+    desc: 'For growing carriers and brokerages (10+ trucks).',
     limits: { fmcsaLookups: null, rateConScans: 500, coiChecks: null, pdfForensics: null, loadPlans: null, watchlist: null, users: 10 },
     features: [
       'Everything in Team',
