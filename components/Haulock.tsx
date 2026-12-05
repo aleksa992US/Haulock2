@@ -3917,6 +3917,13 @@ function PrivacyContent() {
       <LegalP>
         When you use Haulock, we record which lookups you ran, what was returned, your billing plan, IP address, browser type, referrer, and rough timestamps. This is used to operate the Service, prevent abuse, enforce plan limits, and improve features.
       </LegalP>
+      <LegalH3>Files you upload</LegalH3>
+      <LegalP>
+        <strong>PDF tamper scans:</strong> the file is read in memory on our server and is not saved. We keep the result (the findings and the file name) in your history. Your own browser keeps a copy of the file so you can reopen the highlighted preview later; clearing your browser data removes it.
+      </LegalP>
+      <LegalP>
+        <strong>Rate con scans and COI checks:</strong> the file is sent to Anthropic&rsquo;s Claude API so it can read the broker, carrier, load and insurance details, and it is not saved by Haulock. We keep the details it read and the result in your history.
+      </LegalP>
       <LegalH3>Communications</LegalH3>
       <LegalP>
         When we send you an email, we record the recipient, subject, type of email (welcome, alert, newsletter, etc.), and the timestamp. This is used to power your account dashboard, the admin newsletter view, and to comply with anti-spam law.
@@ -3960,6 +3967,7 @@ function PrivacyContent() {
         <li><strong>Vercel</strong> — application hosting and edge networking.</li>
         <li><strong>Google Cloud (Places API, Safe Browsing)</strong> — address verification and basic domain reputation.</li>
         <li><strong>Brave Search</strong> — public web search for company name and reputation lookups.</li>
+        <li><strong>Anthropic (Claude API)</strong> — reads rate confirmations and certificates of insurance you upload, to pull out the broker, carrier, load and policy details. Under Anthropic&rsquo;s commercial terms, what we send through the API is not used to train its models.</li>
         <li><strong>FMCSA</strong> — official carrier and broker data sourced from public U.S. government systems.</li>
       </LegalUl>
       <LegalP>
@@ -5705,6 +5713,86 @@ function formatBlogDate(iso: string): string {
   }
 }
 
+// Plan & billing: the Pay as you go balance, a buy button, purchases and
+// recent uses. Renders nothing on paid plans.
+function PaygCreditsCard() {
+  const [info, setInfo] = useState<PaygInfo | null>(null);
+  useEffect(() => { fetchPaygInfo().then(setInfo); }, []);
+  if (!info?.payPerUse) return null;
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const trialOpen = info.trial.available || info.lookupTrial?.available;
+  const purchases = info.history?.purchases || [];
+  const uses = info.history?.uses || [];
+  return (
+    <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-6 md:p-8 card-shadow text-[#0B1E3F]">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
+        <div>
+          <div className="text-xs mono uppercase tracking-wider text-[#FF6B35] mb-1">Pay as you go</div>
+          <h2 className="text-2xl serif italic">Your credits</h2>
+          <p className="text-sm text-[#0B1E3F]/60 mt-1">Every PDF scan you buy includes 1 broker / carrier lookup. Credits never expire.</p>
+        </div>
+        <button onClick={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'pdf' } }))} className="px-5 py-2.5 bg-[#FF6B35] text-white rounded-full text-sm font-semibold hover:bg-[#FF6B35]/90 transition self-start whitespace-nowrap">Buy PDF scans</button>
+      </div>
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="p-4 rounded-xl bg-[#0B1E3F]/[0.04]">
+          <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">PDF scans left</div>
+          <div className="text-3xl font-semibold mt-1">{info.credits}</div>
+          {info.trial.available && <div className="text-[11px] text-[#16A34A] mt-1">+ 1 free to try</div>}
+        </div>
+        <div className="p-4 rounded-xl bg-[#0B1E3F]/[0.04]">
+          <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">Lookups left</div>
+          <div className="text-3xl font-semibold mt-1">{info.lookupCredits}</div>
+          {info.lookupTrial?.available && <div className="text-[11px] text-[#16A34A] mt-1">+ 1 free to try</div>}
+        </div>
+      </div>
+      {trialOpen && (
+        <div className="mb-6 px-4 py-3 rounded-xl bg-[#16A34A]/10 text-sm">
+          Your free trial runs until <strong>{fmt(info.trial.endsAt)}</strong>: 1 lookup, 1 PDF scan and 1 load plan.
+        </div>
+      )}
+      <div className="grid md:grid-cols-2 gap-6">
+        <div>
+          <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/55 mb-2">Purchases</div>
+          {purchases.length === 0 ? (
+            <div className="text-sm text-[#0B1E3F]/50">No purchases yet.</div>
+          ) : (
+            <div className="divide-y divide-[#0B1E3F]/5 text-sm">
+              {purchases.map((p, i) => (
+                <div key={i} className="flex items-center justify-between py-2">
+                  <div>
+                    <div className="font-medium">{p.quantity} PDF scan{p.quantity === 1 ? '' : 's'} + {p.quantity} lookup{p.quantity === 1 ? '' : 's'}</div>
+                    <div className="text-xs text-[#0B1E3F]/50">{fmt(p.at)}</div>
+                  </div>
+                  <div className="font-semibold tabular-nums">{p.amountCents != null ? `$${(p.amountCents / 100).toFixed(2)}` : ''}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="text-[11px] text-[#0B1E3F]/45 mt-2">Receipts come by email from Stripe.</div>
+        </div>
+        <div>
+          <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/55 mb-2">Recent use</div>
+          {uses.length === 0 ? (
+            <div className="text-sm text-[#0B1E3F]/50">No credits used yet.</div>
+          ) : (
+            <div className="divide-y divide-[#0B1E3F]/5 text-sm">
+              {uses.slice(0, 10).map((u, i) => (
+                <div key={i} className="flex items-center justify-between py-2">
+                  <div className="inline-flex items-center gap-2">
+                    {u.kind === 'pdf' ? <ScanLine className="w-4 h-4 text-[#0B1E3F]/50" /> : <Search className="w-4 h-4 text-[#0B1E3F]/50" />}
+                    {u.kind === 'pdf' ? 'PDF scan' : 'Broker / carrier lookup'}
+                  </div>
+                  <div className="text-xs text-[#0B1E3F]/50">{fmt(u.at)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Plan({ user, setPlan }: any) {
   const [pending, setPending] = useState<string | null>(null);
   const [billing, setBilling] = useState<'monthly' | 'annual'>('monthly');
@@ -5752,9 +5840,10 @@ function Plan({ user, setPlan }: any) {
     <div className="space-y-8 text-[#0B1E3F]">
       <div>
         <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/60 mb-2">Plan & billing</div>
-        <h1 className="text-4xl serif italic text-[#0B1E3F]">{current ? 'Manage your plan' : 'Choose your plan'}</h1>
-        <p className="text-[#0B1E3F]/60 mt-2 max-w-xl">{current ? `You're currently on the ${current.charAt(0).toUpperCase() + current.slice(1)} plan. Upgrade or downgrade any time.` : 'Pick the plan that fits how you work. Start free — upgrade when you need more.'}</p>
+        <h1 className="text-4xl serif italic text-[#0B1E3F]">{current && current !== 'free' ? 'Manage your plan' : 'Choose your plan'}</h1>
+        <p className="text-[#0B1E3F]/60 mt-2 max-w-xl">{current && current !== 'free' ? `You're currently on the ${current.charAt(0).toUpperCase() + current.slice(1)} plan. Upgrade or downgrade any time.` : 'You’re on Pay as you go: buy PDF scans when you need them, or pick a plan for unlimited checks.'}</p>
       </div>
+      <PaygCreditsCard />
       <div className="flex items-center gap-2">
         <div className="inline-flex bg-white border border-[#0B1E3F]/15 rounded-full p-1">
           <button onClick={() => setBilling('monthly')} className={`px-4 py-1.5 rounded-full text-sm transition ${billing === 'monthly' ? 'bg-[#0B1E3F] text-white' : 'text-[#0B1E3F]/70 hover:text-[#0B1E3F]'}`}>Monthly</button>
@@ -5769,8 +5858,8 @@ function Plan({ user, setPlan }: any) {
         {tiers.map((p) => {
           const isCurrent = current === p.id;
           const isPending = pending === p.id;
-          const displayPrice = billing === 'annual' && p.priceAnnualNum > 0 ? p.priceAnnual : p.price;
-          const displaySuffix = billing === 'annual' && p.priceAnnualNum > 0 ? '/yr' : '/mo';
+          const displayPrice = p.id === 'free' ? '$2.99' : billing === 'annual' && p.priceAnnualNum > 0 ? p.priceAnnual : p.price;
+          const displaySuffix = p.id === 'free' ? '/scan' : billing === 'annual' && p.priceAnnualNum > 0 ? '/yr' : '/mo';
           return (
             <div key={p.id} className={`relative p-8 rounded-2xl border bg-white text-[#0B1E3F] flex flex-col ${p.popular ? 'border-[#FF6B35] card-shadow-lg' : 'border-[#0B1E3F]/10 card-shadow'} ${isCurrent ? 'ring-2 ring-[#0B1E3F]' : ''}`}>
               {p.popular && !isCurrent && <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-[#FF6B35] text-white text-xs mono uppercase tracking-wider rounded-full">Most popular</div>}
@@ -12638,6 +12727,7 @@ type PaygInfo = {
   lookupTrial: { available: boolean; endsAt: string };  // free lookup
   tiers: { min: number; cents: number }[];
   maxQuantity: number;
+  history?: { purchases: { at: string; quantity: number; amountCents: number | null }[]; uses: { at: string; kind: 'pdf' | 'lookup' }[] };
 };
 async function fetchPaygInfo(): Promise<PaygInfo | null> {
   try { const r = await fetch('/api/pdf-credits'); return r.ok ? await r.json() : null; } catch { return null; }
@@ -12752,7 +12842,7 @@ function BuyScansModal({ info, reason, onClose }: { info: PaygInfo; reason: 'pdf
           Pay ${total.toFixed(2)} for {n} PDF scan{n === 1 ? '' : 's'} + {n} lookup{n === 1 ? '' : 's'}
         </button>
         <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 flex items-center justify-between gap-3 flex-wrap text-xs">
-          <span className="text-[#0B1E3F]/55">Secure payment by Stripe.</span>
+          <span className="text-[#0B1E3F]/55">Secure payment by Stripe. Your PDFs are never stored on our servers.</span>
           <a href="/pricing" className="font-semibold text-[#0B1E3F] underline">Or get unlimited with Carrier &rarr;</a>
         </div>
       </div>

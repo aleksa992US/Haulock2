@@ -26,5 +26,14 @@ export async function GET() {
     creditBalance(svc, user.id, 'pdf'), creditBalance(svc, user.id, 'lookup'),
     trialStatus(svc, user, 'forensics'), trialStatus(svc, user, 'quick'),
   ]);
-  return NextResponse.json({ payPerUse, credits, lookupCredits, trial, lookupTrial, tiers: PDF_PRICE_TIERS, maxQuantity: PDF_MAX_QUANTITY });
+  // History for Plan & billing: every purchase, and the latest uses.
+  const [{ data: buys }, { data: uses }] = await Promise.all([
+    svc.from('pdf_credits').select('delta, amount_cents, created_at').eq('user_id', user.id).eq('reason', 'purchase').eq('kind', 'pdf').order('created_at', { ascending: false }).limit(100),
+    svc.from('pdf_credits').select('kind, created_at').eq('user_id', user.id).eq('reason', 'use').order('created_at', { ascending: false }).limit(20),
+  ]);
+  const history = {
+    purchases: (buys || []).map((r: any) => ({ at: r.created_at, quantity: r.delta, amountCents: r.amount_cents })),
+    uses: (uses || []).map((r: any) => ({ at: r.created_at, kind: r.kind })),
+  };
+  return NextResponse.json({ payPerUse, credits, lookupCredits, trial, lookupTrial, tiers: PDF_PRICE_TIERS, maxQuantity: PDF_MAX_QUANTITY, history });
 }
