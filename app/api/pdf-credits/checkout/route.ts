@@ -49,7 +49,7 @@ export async function POST(req: Request) {
         price_data: {
           currency: 'usd',
           unit_amount: unit,
-          product_data: { name: 'Haulock PDF scan', description: 'Prepaid PDF tamper scan. Credits never expire.' },
+          product_data: { name: 'Haulock PDF scan + broker/carrier lookup', description: 'Each includes 1 PDF tamper scan and 1 broker/carrier lookup. Credits never expire.' },
         },
       }],
       metadata: meta,

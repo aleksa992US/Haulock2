@@ -95,8 +95,9 @@ export default function ApiDocsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#0B1E3F]/5">
-                    <tr><td className="px-4 py-2.5 font-medium">Free</td><td className="px-4 py-2.5">5</td><td className="px-4 py-2.5">Yes</td></tr>
-                    <tr><td className="px-4 py-2.5 font-medium">Carrier</td><td className="px-4 py-2.5">250</td><td className="px-4 py-2.5">Yes</td></tr>
+                    <tr><td className="px-4 py-2.5 font-medium">Pay as you go</td><td className="px-4 py-2.5">None</td><td className="px-4 py-2.5">No</td></tr>
+                    <tr><td className="px-4 py-2.5 font-medium">Carrier</td><td className="px-4 py-2.5">Unlimited</td><td className="px-4 py-2.5">Yes</td></tr>
+                    <tr><td className="px-4 py-2.5 font-medium">Team</td><td className="px-4 py-2.5">Unlimited</td><td className="px-4 py-2.5">Yes</td></tr>
                     <tr><td className="px-4 py-2.5 font-medium">Fleet</td><td className="px-4 py-2.5">Unlimited</td><td className="px-4 py-2.5">Yes</td></tr>
                   </tbody>
                 </table>

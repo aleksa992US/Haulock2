@@ -79,7 +79,7 @@ export function FreeVsPaid() {
         <div className="inline-flex px-2 py-0.5 rounded-full bg-[#FF6B35] text-white text-[10px] mono uppercase tracking-wider">Paid plans</div>
         <h3 className="text-lg font-semibold mt-3">The safety check</h3>
         <p className="text-sm text-white/70 mt-1.5 leading-relaxed">
-          Risk score, insurance on file and cancellations, inspections and crashes, FMCSA audits, Motus records and a web reputation scan. 3 checks a month on the Free plan, unlimited on paid plans.
+          Risk score, insurance on file and cancellations, inspections and crashes, FMCSA audits, Motus records and a web reputation scan. Try 1 check free, then it comes with every $2.99 PDF scan; unlimited on paid plans.
         </p>
       </div>
     </div>

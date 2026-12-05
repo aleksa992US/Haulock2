@@ -33,25 +33,27 @@ const coi = (line: string): string[] => (COI_CHECK_ON ? [line] : []);
 
 export const PLANS: Record<PlanId, Plan> = {
   free: {
+    // Plan id stays 'free' (existing accounts, Stripe and the database use
+    // it); customers see it as "Pay as you go" (lib/pdf-credits.ts).
     id: 'free',
-    label: 'Free',
+    label: 'Pay as you go',
     price: '$0',
     priceNum: 0,
     priceAnnual: '$0',
     priceAnnualNum: 0,
-    desc: 'Try it. 3 lookups a month + 1 free PDF scan.',
-    // pdfForensics 0: pay per use (lib/pdf-credits.ts): 1 free check in the
-    // first month, then prepaid checks: $2.99 each, $2.60 from 5, $2.30 from 10.
-    limits: { fmcsaLookups: 3, rateConScans: 0, coiChecks: 0, pdfForensics: 0, loadPlans: 10, watchlist: 1, users: 1 },
+    desc: 'No subscription. Try it free, then pay per PDF scan.',
+    // All 0: nothing monthly. New accounts get 1 lookup, 1 PDF scan and 1
+    // load plan in their first 30 days; then PDF scans are bought (each
+    // with 1 lookup), and the rest needs a paid plan.
+    limits: { fmcsaLookups: 0, rateConScans: 0, coiChecks: 0, pdfForensics: 0, loadPlans: 0, watchlist: 0, users: 1 },
     features: [
-      '3 broker / carrier lookups / month',
-      'Try 1 PDF scan free, then $2.99 a scan',
-      '10 load plans / month (empty miles, fuel, profit)',
-      '1 watchlist entry',
-      ...(REPORTS_ON ? ['File and read verified reports on brokers, carriers and shippers'] : []),
+      'Try free for 30 days: 1 broker / carrier lookup, 1 PDF scan and 1 load plan',
+      'Then PDF scans at $2.99 each, each with 1 broker / carrier lookup',
+      '$2.60 each when you buy 5 or more, $2.30 each from 10',
+      'Credits never expire',
       'Basic risk score',
       'Web reputation scan across 50+ trusted sources',
-      'No rate con scans (upgrade for AI extraction)',
+      'No load planner, watchlist, rate con scans or COI checks (paid plans)',
     ],
   },
   carrier: {
@@ -96,8 +98,6 @@ export const PLANS: Record<PlanId, Plan> = {
       'Unlimited PDF tamper detection',
       'Up to 100 watchlist entries',
       '3 users (shared quota), each on 1 computer + 1 phone',
-      'Priority email alerts',
-      'Watchlist change-history reports',
     ],
   },
   fleet: {
@@ -116,9 +116,6 @@ export const PLANS: Record<PlanId, Plan> = {
       'Unlimited PDF tamper detection',
       'Unlimited watchlist entries',
       '10 users, each on 1 computer + 1 phone',
-      'Bulk verify (CSV)',
-      'Priority support',
-      'Quarterly fraud trend report',
     ],
   },
 };

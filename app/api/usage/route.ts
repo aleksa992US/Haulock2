@@ -4,7 +4,7 @@ import { getServiceSupabase } from '@/lib/supabase/service';
 import { monthStart, enforcedPlanId } from '@/lib/plans';
 import { isAdmin } from '@/lib/admin';
 import { resolveTeamContext } from '@/lib/teams';
-import { creditBalance, pdfTrialStatus } from '@/lib/pdf-credits';
+import { creditBalance, trialStatus, trialWindow } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,20 +42,27 @@ export async function GET() {
     db.from('watchlist').select('id, own:data->own').in('user_id', countableUserIds),
   ]);
 
-  // Pay-per-use PDF checks (Free plan): free first-month check and credits.
+  // Pay as you go (lib/pdf-credits.ts): credits left and the free uses of
+  // the 30-day trial (1 lookup, 1 PDF scan, 1 load plan).
   const admin = await isAdmin(user.email);
-  let pdf: { payPerUse: boolean; credits: number; trialAvailable: boolean; trialEndsAt: string | null } = { payPerUse: false, credits: 0, trialAvailable: false, trialEndsAt: null };
-  const svcForPdf = getServiceSupabase();
-  if (plan.limits.pdfForensics === 0 && !admin && svcForPdf) {
+  type Payg = { active: boolean; pdfCredits: number; lookupCredits: number; trial: { endsAt: string | null; lookup: boolean; pdf: boolean; loadPlan: boolean } };
+  let payg: Payg = { active: false, pdfCredits: 0, lookupCredits: 0, trial: { endsAt: null, lookup: false, pdf: false, loadPlan: false } };
+  const svcPay = getServiceSupabase();
+  if (plan.id === 'free' && !admin && svcPay) {
+    const w = trialWindow(user);
+    const plannerMeta = ((user.app_metadata as any)?.planner || {}) as { all?: number; n?: number };
     try {
-      const [credits, trial] = await Promise.all([creditBalance(svcForPdf, user.id), pdfTrialStatus(svcForPdf, user)]);
-      pdf = { payPerUse: true, credits, trialAvailable: trial.available, trialEndsAt: trial.endsAt };
-    } catch { pdf = { payPerUse: true, credits: 0, trialAvailable: false, trialEndsAt: null }; }
+      const [pdfCredits, lookupCredits, tPdf, tLookup] = await Promise.all([
+        creditBalance(svcPay, user.id, 'pdf'), creditBalance(svcPay, user.id, 'lookup'),
+        trialStatus(svcPay, user, 'forensics'), trialStatus(svcPay, user, 'quick'),
+      ]);
+      payg = { active: true, pdfCredits, lookupCredits, trial: { endsAt: w.endsAt, pdf: tPdf.available, lookup: tLookup.available, loadPlan: w.open && (plannerMeta.all ?? plannerMeta.n ?? 0) < 1 } };
+    } catch { payg = { ...payg, active: true }; }
   }
 
   return NextResponse.json({
     plan,
-    pdf,
+    payg,
     isAdmin: admin,
     team: ctx.team ? { id: ctx.team.id, name: ctx.team.name, plan: ctx.team.plan, role: ctx.role, memberCount: countableUserIds.length } : null,
     usage: {

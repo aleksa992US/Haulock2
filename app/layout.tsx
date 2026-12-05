@@ -159,7 +159,7 @@ const jsonLd = {
         '@type': 'Offer',
         price: '0',
         priceCurrency: 'USD',
-        description: '3 free broker/carrier lookups a month and 1 free PDF tamper scan. No credit card required.',
+        description: 'Try 1 broker/carrier lookup, 1 PDF tamper scan and 1 load plan free. Then $2.99 a scan, no subscription.',
       },
       audience: [
         { '@type': 'Audience', audienceType: 'Freight Carriers' },

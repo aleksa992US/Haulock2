@@ -70,7 +70,9 @@ export async function POST(req: Request) {
     // Allow re-upserting an existing entry even if at cap; only block NEW entries.
     if (!existing && (count ?? 0) >= cap) {
       return NextResponse.json({
-        error: `You've hit the ${cap}-broker watchlist limit on the ${plan.label} plan. Upgrade for more.`,
+        error: cap === 0
+          ? 'The watchlist is included on paid plans. Upgrade to Carrier to watch up to 25 brokers and carriers.'
+          : `You've hit the ${cap}-broker watchlist limit on the ${plan.label} plan. Upgrade for more.`,
         code: 'limit_reached',
         limit: cap,
         used: count ?? 0,

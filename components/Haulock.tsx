@@ -647,7 +647,7 @@ function Landing({ navigate, user }: any) {
               points={[
                 'Drop the rate con PDF. We open the file, rebuild every saved version, and show the exact text that changed, before and after.',
                 'Flags white-out boxes, text typed on top, hidden text, and online editors like iLovePDF. Filled-in form fields and signatures aren’t flagged.',
-                'Free to start. No credit card. 3 broker lookups every month, and try 1 PDF scan free.',
+                'Try it free: 1 broker lookup, 1 PDF scan and 1 load plan. No credit card, no subscription.',
               ]}
               cta="Check a rate con free"
               onClick={() => navigate('signup')}
@@ -662,7 +662,7 @@ function Landing({ navigate, user }: any) {
             <BigStat value="15" label="data sources per lookup" />
             <BigStat value="FMCSA" label="official federal data" />
             <BigStat value="1 verdict" label="in plain English" />
-            <BigStat value="3 free" label="lookups every month" />
+            <BigStat value="$2.99" label="per scan, no subscription" />
           </div>
         </div>
       </section>
@@ -1129,7 +1129,7 @@ function Landing({ navigate, user }: any) {
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5 max-w-7xl mx-auto">
             {Object.values(PLANS).map((p) => (
-              <PriceCard key={p.id} planId={p.id} tier={p.label} price={p.price} annual={p.priceAnnual} cta={p.id === 'free' ? 'Start free' : `Choose ${p.label}`} desc={p.desc} popular={p.popular} features={p.features} onClick={() => navigate('signup')} />
+              <PriceCard key={p.id} planId={p.id} tier={p.label} price={p.id === 'free' ? '$2.99' : p.price} annual={p.priceAnnual} cta={p.id === 'free' ? 'Try it free' : `Choose ${p.label}`} desc={p.desc} popular={p.popular} features={p.features} onClick={() => navigate('signup')} />
             ))}
           </div>
           <div className="text-center mt-6 text-white/55 text-xs mono">All paid plans: monthly or annual (save 2 months). Cancel anytime.</div>
@@ -1153,10 +1153,10 @@ function Landing({ navigate, user }: any) {
               { q: 'What checks run on every lookup?', a: 'Up to 15 sources in parallel: FMCSA SAFER and Company Census (authority, address, MCS-150 officers and contact details, last FMCSA audit), FMCSA Motus (the newest authority, insurance, contact details, process agent and suspension notices), FMCSA insurance filings (each policy’s start date and any pending cancellation), FMCSA L&I (insurance and surety bond), FMCSA SMS (BASICs, inspections, crashes) plus every roadside inspection and crash from FMCSA’s inspection and crash files, MC name lookup, authority, insurance, and identity-change history (name, address, phone), our Day-1 archive, lookalike-domain detection, cross-reference scan for shared phones and addresses, web reputation across major news outlets and forums, linked-entity extraction, Google Places address match, Google Safe Browsing domain check, WHOIS and DNS, and email infrastructure (MX, SPF, DMARC).' },
               { q: 'Can I see who owns a carrier or broker?', a: 'Yes. Reports show the company officers listed on the FMCSA filing (the MCS-150, from FMCSA’s public Company Census), plus the phone and email on that filing and the date it was last updated. Before you book, call the number FMCSA has, not the one on the rate con, and ask for the owner by name. The names are only as current as the company’s last MCS-150 update, which we show next to them. If FMCSA has no names on file, the report says so.' },
               { q: 'Can I see a carrier’s roadside inspections and crashes?', a: 'Yes. Every carrier report lists the roadside inspections and crashes from the last 24 months, from FMCSA’s public inspection and crash files, which are refreshed daily: the date, where it happened, the inspection level, each violation, and whether a driver or truck was put out of service. A month-by-month chart shows whether things are getting better or worse. Inspections reach FMCSA a few days after they happen, and crash records don’t say who was at fault. On paid plans, we also email you each new inspection and crash filed on your own DOT.' },
-              { q: 'Can Haulock work out empty miles, fuel and profit on a load?', a: 'Yes. The Load planner takes the pickup, delivery and rate (type them, or upload the rate con and they fill in while the broker is checked) plus where the truck is now. It shows a truck route on the map, empty and loaded miles, drive time with the required 10-hour breaks, fuel at this week’s EIA diesel average for the region (or your own price), and what’s left after fuel, driver pay and other costs, with your break-even rate per mile. It handles company drivers and owner-operators: pay as a flat amount, per mile or a percentage, and who buys the fuel. US loads only. Free plans include 10 load plans a month; paid plans are unlimited.' },
+              { q: 'Can Haulock work out empty miles, fuel and profit on a load?', a: 'Yes. The Load planner takes the pickup, delivery and rate (type them, or upload the rate con and they fill in while the broker is checked) plus where the truck is now. It shows a truck route on the map, empty and loaded miles, drive time with the required 10-hour breaks, fuel at this week’s EIA diesel average for the region (or your own price), and what’s left after fuel, driver pay and other costs, with your break-even rate per mile. It handles company drivers and owner-operators: pay as a flat amount, per mile or a percentage, and who buys the fuel. US loads only. Try 1 load plan free in your first 30 days; paid plans are unlimited.' },
               { q: 'Does it work for freight brokers?', a: `Yes. Haulock is bidirectional. Brokers use it to verify carriers before dispatching a load, to vet other brokers before co-brokering, and to spot identity-theft patterns where someone is impersonating a real motor carrier. Every check runs in both directions.${COI_CHECK_ON ? ' On paid plans, brokers can also check a carrier’s certificate of insurance against its FMCSA filings.' : ''}` },
-              { q: 'Does it work for drivers and owner-operators?', a: 'Yes. Drivers and owner-operators get the most use out of two features. First, the broker verification: paste an MC or DOT before you accept the load and see authority, insurance, surety bond, FMCSA enforcement history, the officer names on the FMCSA filing, and any web-reputation hits from trusted sources. Second, the PDF tamper check: drop the rate confirmation and we open the file, rebuild every saved version, and show exactly what text changed after it was made. That second one catches dispatchers who quietly shaved the rate before forwarding the rate con. The Free plan covers 3 broker lookups a month, and you can try 1 PDF scan free, with no credit card. After that, PDF scans are $2.99 each (less when you buy 5 or more), or unlimited on any paid plan.' },
-              { q: 'How does the PDF tamper check work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Free plan: try 1 scan free, then $2.99 a scan. Paid plans: unlimited.' },
+              { q: 'Does it work for drivers and owner-operators?', a: 'Yes. Drivers and owner-operators get the most use out of two features. First, the broker verification: paste an MC or DOT before you accept the load and see authority, insurance, surety bond, FMCSA enforcement history, the officer names on the FMCSA filing, and any web-reputation hits from trusted sources. Second, the PDF tamper check: drop the rate confirmation and we open the file, rebuild every saved version, and show exactly what text changed after it was made. That second one catches dispatchers who quietly shaved the rate before forwarding the rate con. Try 1 broker lookup, 1 PDF scan and 1 load plan free in your first 30 days, with no credit card. After that, PDF scans are $2.99 each (less when you buy 5 or more) and every one includes a broker lookup, or a paid plan is unlimited.' },
+              { q: 'How does the PDF tamper check work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Try 1 scan free, then $2.99 a scan with a broker lookup included. Paid plans: unlimited.' },
               { q: 'What about my existing TMS?', a: 'Haulock plugs into your workflow without replacing anything. On the Fleet plan, use our API to bring verification directly into your TMS, your dispatch software, your onboarding, or your factor approval flow.' },
               { q: 'How fresh is the FMCSA data?', a: 'For lookups you trigger, we pull live FMCSA in real time, and FMCSA’s Motus records and insurance filings as of FMCSA’s latest daily update (the report shows that date). Repeat lookups within 24 hours are served from cache so we do not burn FMCSA quota or slow you down. We also keep an append-only snapshot history of every carrier we have ever scanned, so when an upstream system is down we can still show you the most recent record we have on file.' },
               { q: 'Can I see who is checking my company?', a: 'On paid plans you can see how often your company is checked on Haulock: checks per week, and how many different accounts looked you up. We never show who searched, and nobody can see lookups made on FMCSA\u2019s own site, because FMCSA doesn\u2019t publish them. You also get a notice in the app when your company is checked. To protect other users, these counts unlock only after you verify the company is yours: either your login email is on the same company domain as the email on your FMCSA filing, or you enter a code we email to that address. Paid plans also monitor your own FMCSA record every day and email you if anything changes, including each new roadside inspection or crash filed on your DOT.' },
@@ -1181,12 +1181,12 @@ function Landing({ navigate, user }: any) {
             Don&apos;t get caught hauling for a ghost.
           </h2>
           <p className="text-xl text-[#0B1E3F]/60 mb-12 max-w-xl mx-auto">
-            Verify every counterparty before you book. Your first 3 lookups each month are free.
+            Verify every counterparty before you book. Try it free, then pay only for what you check.
           </p>
           <button onClick={() => navigate('signup')} className="group px-10 py-5 bg-[#0B1E3F] text-white text-lg font-medium rounded-full hover:bg-[#0B1E3F]/90 transition inline-flex items-center gap-2 card-shadow-lg">
             Check any broker or carrier free <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition" />
           </button>
-          <div className="mt-6 text-sm text-[#0B1E3F]/50">No credit card required. 3 free lookups a month and 1 free PDF scan.</div>
+          <div className="mt-6 text-sm text-[#0B1E3F]/50">No credit card required. Try 1 lookup, 1 PDF scan and 1 load plan free.</div>
         </div>
       </section>
 
@@ -2758,7 +2758,7 @@ function PriceCard({ tier, price, annual, desc, features, popular, cta, onClick,
         <div className="flex items-baseline gap-1">
           <div className="serif italic text-5xl text-[#0B1E3F]">{salePriceText || price}</div>
           {salePriceText && <div className="text-lg text-[#0B1E3F]/40 line-through">{price}</div>}
-          <div className="text-[#0B1E3F]/60">/mo</div>
+          <div className="text-[#0B1E3F]/60">{planId === 'free' ? '/scan' : '/mo'}</div>
         </div>
         {saleTags.map((c) => <SalePriceTag key={c.id} planId={planId} c={c} />)}
         {annual && annual !== '$0' && !(annualSale && saleTags.length) && <div className="text-xs mono text-[#16A34A] mb-2">or {annual}/yr</div>}
@@ -2781,7 +2781,7 @@ function PriceCard({ tier, price, annual, desc, features, popular, cta, onClick,
       <div className="flex items-baseline gap-1">
         <div className="serif italic text-5xl text-white">{salePriceText || price}</div>
         {salePriceText && <div className="text-lg text-white/40 line-through">{price}</div>}
-        <div className="text-white/70">/mo</div>
+        <div className="text-white/70">{planId === 'free' ? '/scan' : '/mo'}</div>
       </div>
       {saleTags.map((c) => <SalePriceTag key={c.id} planId={planId} c={c} dark />)}
       {annual && annual !== '$0' && !(annualSale && saleTags.length) && <div className="text-xs mono text-[#FF6B35] mb-2">or {annual}/yr</div>}
@@ -3418,7 +3418,7 @@ function Signup({ navigate, loginAs }: any) {
   };
 
   return (
-    <AuthShell title="Start free" subtitle="3 broker / carrier lookups a month and 1 free PDF scan. No credit card required." navigate={navigate}>
+    <AuthShell title="Start free" subtitle="Try 1 broker lookup, 1 PDF scan and 1 load plan free. No credit card required." navigate={navigate}>
       <form onSubmit={onSubmit} className="space-y-4">
         <Field label="Full name" name="name" placeholder="Your name" autoComplete="name" />
         <Field label="Company name" name="company" placeholder="Your trucking company" autoComplete="organization" />
@@ -3696,16 +3696,16 @@ function Pricing({ navigate, user }: any) {
                 {p.popular && <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-[#FF6B35] text-white text-xs mono uppercase tracking-wider rounded-full">Most popular</div>}
                 <div className="text-sm uppercase tracking-wider mb-2 text-[#0B1E3F]/60">{p.label}</div>
                 <div className="flex items-baseline gap-1">
-                  <div className="text-5xl serif italic text-[#0B1E3F]">{(monthlySale && salePrice(p.id, monthlySale)) || p.price}</div>
+                  <div className="text-5xl serif italic text-[#0B1E3F]">{p.id === 'free' ? '$2.99' : (monthlySale && salePrice(p.id, monthlySale)) || p.price}</div>
                   {monthlySale && salePrice(p.id, monthlySale) && <div className="text-lg text-[#0B1E3F]/40 line-through">{p.price}</div>}
-                  <div className="text-[#0B1E3F]/60">/mo</div>
+                  <div className="text-[#0B1E3F]/60">{p.id === 'free' ? '/scan' : '/mo'}</div>
                 </div>
                 {sales.map((c) => <SalePriceTag key={c.id} planId={p.id} c={c} />)}
                 {p.priceAnnualNum > 0 && !annualSale
                   ? <div className="text-xs mono text-[#16A34A] mb-2">or {p.priceAnnual}/yr (save 2 months)</div>
                   : <div className="mb-2" />}
                 <div className="text-sm mb-6 text-[#0B1E3F]/70">{p.desc}</div>
-                <button onClick={() => navigate('signup')} className="w-full py-3 rounded-full font-medium mb-6 bg-[#0B1E3F] text-white hover:bg-[#0B1E3F]/90 transition">{p.id === 'free' ? 'Start free' : `Choose ${p.label}`}</button>
+                <button onClick={() => navigate('signup')} className="w-full py-3 rounded-full font-medium mb-6 bg-[#0B1E3F] text-white hover:bg-[#0B1E3F]/90 transition">{p.id === 'free' ? 'Try it free' : `Choose ${p.label}`}</button>
                 <div className="space-y-2.5 flex-1">
                   {p.features.map((f, j) => <div key={j} className="flex items-start gap-2 text-sm text-[#0B1E3F]"><CheckCircle2 className="w-4 h-4 text-[#16A34A] flex-shrink-0 mt-0.5" />{f}</div>)}
                 </div>
@@ -3864,10 +3864,10 @@ function TermsContent() {
         Some Haulock features require a paid plan. Pricing, lookup limits, and feature inclusions are described on the pricing page and may change. Subscriptions renew automatically at the published price, monthly or yearly, until canceled. You are responsible for keeping your billing details up to date and for the actions taken under your account.
       </LegalP>
       <LegalP>
-        <strong>Canceling.</strong> You can cancel at any time from Plan &amp; billing in your account. Canceling stops future renewals; you keep your paid plan until the end of the billing period you already paid for, and then your account moves to the Free plan.
+        <strong>Canceling.</strong> You can cancel at any time from Plan &amp; billing in your account. Canceling stops future renewals; you keep your paid plan until the end of the billing period you already paid for, and then your account moves to Pay as you go.
       </LegalP>
       <LegalP>
-        <strong>Prepaid PDF scans.</strong> On the Free plan, you can try 1 PDF scan free in your first 30 days; after that, PDF scans are bought in advance, priced per scan by how many you buy at once. Each scan uses one credit. If a scan can&rsquo;t run because the file can&rsquo;t be read, the credit is returned. Credits don&rsquo;t expire and can&rsquo;t be transferred or exchanged for cash. They are payments under the no-refunds rule below.
+        <strong>Pay as you go.</strong> Without a paid plan, a new account can try 1 broker / carrier lookup, 1 PDF scan and 1 load plan free in its first 30 days. After that, PDF scans are bought in advance, priced per scan by how many you buy at once, and every PDF scan bought includes 1 broker / carrier lookup. Each scan or lookup uses one credit. The load planner, watchlist, rate con scans and COI checks require a paid plan. If a scan can&rsquo;t run because the file can&rsquo;t be read, the credit is returned. Credits don&rsquo;t expire and can&rsquo;t be transferred or exchanged for cash. They are payments under the no-refunds rule below.
       </LegalP>
       <LegalP>
         <strong>No refunds.</strong> Payments are non-refundable. We do not refund past billing periods, or the unused part of the current one when you cancel, except where the law requires it. Any exception is at our sole discretion.
@@ -4065,7 +4065,7 @@ function AboutPage({ navigate, user }: { navigate: any; user?: any }) {
 
           <LegalH2>What we believe</LegalH2>
           <LegalUl>
-            <li><strong>Verification should be free for the small operator.</strong> Our Free plan includes lookups every month with no credit card. The plan structure scales with fleet size, not vetting volume.</li>
+            <li><strong>Verification should be affordable for the small operator.</strong> Anyone can try Haulock free and then pay $2.99 a check, with no subscription and no credit card to start. The plan structure scales with fleet size, not vetting volume.</li>
             <li><strong>Public data should be presented honestly.</strong> The data inside a Haulock report comes from FMCSA, public WHOIS, public search, and other public sources. We display it. We do not invent it. We do not pretend a high score is a verdict of fraud.</li>
             <li><strong>Both sides need protection.</strong> Carriers need to verify brokers. Brokers need to verify carriers. Same engine, same scoring, same playbook.</li>
             <li><strong>Speed beats perfection.</strong> A scan that takes 30 minutes is a scan that does not get run. We made it fast enough to run on every load, not just the ones that smell wrong.</li>
@@ -4775,7 +4775,7 @@ function AffiliateAssignModal({ user, onClose, onSaved }: { user: any; onClose: 
                   })}
                 </div>
                 <div className="text-[11px] text-[#0B1E3F]/55 mt-3 leading-relaxed">
-                  Leave a cell blank to pay <strong>$0</strong> for that plan + billing combo. Free plan never has commission since it&rsquo;s not a paid signup. Annual customers pay 12&times; what monthly do, so a flat-rate annual commission usually makes sense to be higher.
+                  Leave a cell blank to pay <strong>$0</strong> for that plan + billing combo. Pay as you go never has commission since it&rsquo;s not a subscription. Annual customers pay 12&times; what monthly do, so a flat-rate annual commission usually makes sense to be higher.
                 </div>
               </>
             )}
@@ -5856,7 +5856,7 @@ function LeaveAccountSection({ user, current, onSwitchToFree }: any) {
         <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/55 mb-2">Leaving Haulock?</div>
         <p className="text-sm text-[#0B1E3F]/65 max-w-2xl mb-3">
           {isPaid
-            ? 'You can cancel your paid plan or delete your account entirely. Deleting your account also cancels your subscription. We\'ll offer you the Free plan first — it\'s genuinely free.'
+            ? 'You can cancel your paid plan or delete your account entirely. Deleting your account also cancels your subscription. We\'ll offer you Pay as you go first: no subscription, you only pay for the checks you run.'
             : 'You can permanently delete your account. All your lookups, watchlist, and reports will be removed.'}
         </p>
         <button onClick={startLeave} className="px-4 py-2 text-sm text-[#DC2626] hover:bg-[#DC2626]/10 rounded-full transition">
@@ -5873,12 +5873,12 @@ function LeaveAccountSection({ user, current, onSwitchToFree }: any) {
           <div className="flex items-start gap-3 mb-4">
             <CheckCircle2 className="w-5 h-5 text-[#16A34A] mt-0.5 flex-shrink-0" />
             <div>
-              <div className="text-lg font-semibold text-[#0B1E3F] mb-1">Try Free before you leave — it&apos;s actually free.</div>
-              <div className="text-sm text-[#0B1E3F]/70">{PLANS.free.limits.fmcsaLookups} broker/carrier verifications per month. No card required, no expiration. Keep your lookup history, alerts, and watchlist. Come back to a paid plan anytime.</div>
+              <div className="text-lg font-semibold text-[#0B1E3F] mb-1">Switch to Pay as you go instead of leaving.</div>
+              <div className="text-sm text-[#0B1E3F]/70">No subscription and no monthly charge. Buy PDF scans only when you need them ($2.99 each, every one with a broker / carrier lookup). Your lookup history stays. The watchlist and load planner need a paid plan. Come back to a paid plan anytime.</div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={onSwitchToFree} className="px-5 py-2.5 bg-[#16A34A] text-white rounded-full text-sm font-medium hover:bg-[#16A34A]/90 transition">Switch to Free plan</button>
+            <button onClick={onSwitchToFree} className="px-5 py-2.5 bg-[#16A34A] text-white rounded-full text-sm font-medium hover:bg-[#16A34A]/90 transition">Switch to Pay as you go</button>
             <button onClick={() => setStep('confirm-delete')} className="px-5 py-2.5 border border-[#DC2626]/30 text-[#DC2626] hover:bg-[#DC2626]/5 rounded-full text-sm font-medium transition">No thanks — delete my account</button>
             <button onClick={() => setStep('idle')} className="px-5 py-2.5 text-[#0B1E3F]/60 hover:text-[#0B1E3F] text-sm transition">Keep my current plan</button>
           </div>
@@ -5907,7 +5907,7 @@ function LeaveAccountSection({ user, current, onSwitchToFree }: any) {
               <li>Payments already made are not refunded (see our Terms).</li>
             </ul>
             <div className="text-xs text-[#0B1E3F]/60 mt-2">
-              Only want to stop paying? <button onClick={onSwitchToFree} disabled={busy} className="text-[#16A34A] font-medium underline underline-offset-2 hover:text-[#16A34A]/80">Switch to the Free plan instead</button> and keep your account.
+              Only want to stop paying? <button onClick={onSwitchToFree} disabled={busy} className="text-[#16A34A] font-medium underline underline-offset-2 hover:text-[#16A34A]/80">Switch to Pay as you go instead</button> and keep your account.
             </div>
           </div>
         ) : isPaid || !sub ? (
@@ -7058,7 +7058,7 @@ function SupabaseStorageCard() {
 // ---------- Admin: Email stats (/api/admin/email-stats) ----------
 const EMAIL_KIND_LABELS: Record<string, string> = {
   welcome: 'Welcome', high_risk_alert: 'High-risk alert', report_share: 'Shared report', newsletter: 'Briefing welcome + older watchlist alerts',
-  pricing_update: 'Free plan: PDF pricing notice',
+  pricing_update: 'Pay as you go notice',
   watchlist_update: 'Watchlist: carrier changed', safety_alert: 'Watchlist: new inspection/crash',
   weekly_digest: 'Weekly digest', fraud_trends: 'Fraud trends (weekly briefing)', team_invite: 'Team invite',
   support_received: 'Support: received', support_reply: 'Support: reply', support_working: 'Support: working', support_solved: 'Support: solved',
@@ -7836,11 +7836,11 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
     },
   },
   limit: {
-    label: 'Hit free limit', tone: 'bg-[#FF6B35]/15 text-[#C2410C]',
-    action: 'Used all free lookups this month — they clearly need it. Pitch the Carrier plan.',
+    label: 'Trial over', tone: 'bg-[#FF6B35]/15 text-[#C2410C]',
+    action: 'Used Haulock and their free trial is over. Pitch the Carrier plan (or PDF scans for occasional use).',
     template: {
-      subject: '{{first_name}}, you’ve used all {{free_limit}} free lookups',
-      body: `Hi {{first_name}},\n\nYou've used all {{free_limit}} of your free lookups this month, so Haulock is clearly part of how you book loads.\n\n{{lookups}}\n\nThe **Carrier plan** gives you unlimited lookups, 15 rate con scans a month and alerts when a broker you watch changes, so you never book blind waiting for next month.\n\n${SALES_SIGNOFF}`,
+      subject: '{{first_name}}, keep checking every load',
+      body: `Hi {{first_name}},\n\nYou've used Haulock to check your loads, and your free trial is over.\n\n{{lookups}}\n\nThe **Carrier plan** gives you unlimited lookups and PDF scans, 15 rate con scans a month, the load planner and alerts when a broker you watch changes. If you only check now and then, PDF scans are $2.99 each and every one includes a broker lookup.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'See plans →', ctaUrl: 'https://haulock.com/pricing', showLookups: true,
     },
   },
@@ -7858,7 +7858,7 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
     action: 'Signed up this week but hasn’t run a lookup. Show them how to check their first broker.',
     template: {
       subject: '{{first_name}}, check your first broker in 10 seconds',
-      body: `Hi {{first_name}},\n\nWelcome to Haulock! The quickest way to see what it does: pick MC or DOT, type the number from your next rate con, and you'll get a risk score and any red flags in seconds.\n\n{{lookups}}\n\nYou have {{free_limit}} free lookups every month. Any questions, just reply.\n\n${SALES_SIGNOFF}`,
+      body: `Hi {{first_name}},\n\nWelcome to Haulock! The quickest way to see what it does: pick MC or DOT, type the number from your next rate con, and you'll get a risk score and any red flags in seconds.\n\n{{lookups}}\n\nIn your first 30 days you can try 1 broker lookup, 1 PDF scan and 1 load plan free. Any questions, just reply.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'Run my first check →', ctaUrl: 'https://haulock.com/verify', showLookups: true,
     },
   },
@@ -7876,7 +7876,7 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
     action: 'Signed up a while ago and never ran a lookup. Re-introduce what it does with one example.',
     template: {
       subject: 'Still booking loads without checking the broker?',
-      body: `Hi {{first_name}},\n\nYou signed up for Haulock a while back but haven't run a lookup yet. Double-brokering and fake MCs are still everywhere.\n\n{{lookups}}\n\nType any MC number and you'll see in seconds if something's off. Your {{free_limit}} free lookups are waiting.\n\n${SALES_SIGNOFF}`,
+      body: `Hi {{first_name}},\n\nYou signed up for Haulock a while back but haven't run a lookup yet. Double-brokering and fake MCs are still everywhere.\n\n{{lookups}}\n\nType any MC number and you'll see in seconds if something's off. PDF scans are $2.99 each and every one includes a broker lookup, or the Carrier plan is unlimited.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'Check a broker now →', ctaUrl: 'https://haulock.com/verify', showLookups: true,
     },
   },
@@ -9806,7 +9806,7 @@ function HeaderSearch({ navigate }: { navigate: any }) {
           setChoices({ code: data.code === 'ambiguous_name' ? 'ambiguous_name' : 'ambiguous_number', searched: data.searched || q, candidates: data.candidates, total: data.total, exactMatchFound: data.exactMatchFound, needsConfirmation: data.needsConfirmation });
           return;
         }
-        if (res.status === 402) throw new Error(data?.error || 'Monthly lookup limit reached.');
+        if (res.status === 402) { askToBuyScans(data); throw new Error(data?.error || 'Monthly lookup limit reached.'); }
         throw new Error(data?.error || `Lookup failed (${res.status})`);
       }
       if (!data?.cached) {
@@ -10309,7 +10309,7 @@ function AppShell({ user, route, navigate, logout, children }: any) {
   // shared cache key, and these re-check every minute while the tab is open.
   const alertsRes = useCachedFetch<{ unseenCount: number }>('alerts', '/api/alerts', { refreshMs: 60_000 });
   const alertCount = alertsRes.data?.unseenCount || 0;
-  const usageRes = useCachedFetch<{ plan: any; usage: any; isAdmin?: boolean }>('usage', '/api/usage');
+  const usageRes = useCachedFetch<{ plan: any; usage: any; isAdmin?: boolean; payg?: any }>('usage', '/api/usage');
   // /api/usage returns the plan the server enforces (a team's plan wins);
   // the user's own metadata says Free for members of a paying team.
   const usagePlan = getPlan(usageRes.data?.plan?.id || user?.plan);
@@ -10361,6 +10361,7 @@ function AppShell({ user, route, navigate, logout, children }: any) {
 
   return (
     <div className="min-h-screen bg-[#F5F3EE] text-[#0B1E3F] flex">
+      <BuyScansHost />
       <aside className={`fixed md:sticky md:top-0 z-40 w-64 h-screen bg-white border-r border-[#0B1E3F]/10 flex flex-col transition-transform text-[#0B1E3F] ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
         <div className="p-6 border-b border-[#0B1E3F]/10">
           <button onClick={() => navigate('landing')}><Logo /></button>
@@ -10395,12 +10396,20 @@ function AppShell({ user, route, navigate, logout, children }: any) {
                 </span>
               )}
               <span className="text-[#FF6B35] inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 bg-[#FF6B35] rounded-full" /> {user.plan || 'no'} plan
+                <span className="w-1.5 h-1.5 bg-[#FF6B35] rounded-full" /> {usagePlan?.id === 'free' ? 'pay as you go' : `${user.plan || 'no'} plan`}
               </span>
             </div>
             <div className="text-[11px] text-[#0B1E3F]/60 leading-snug">
               {isAdmin ? (
                 'Unlimited lookups · unlimited scans'
+              ) : usageRes.data?.payg?.active ? (
+                (() => {
+                  // Pay as you go: trial uses or credits left.
+                  const pg = usageRes.data.payg;
+                  const t = pg.trial || {};
+                  const free = [t.lookup && '1 lookup', t.pdf && '1 PDF scan', t.loadPlan && '1 load plan'].filter(Boolean);
+                  return free.length ? `Free to try: ${free.join(' · ')}` : `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} · ${pg.pdfCredits} PDF scan${pg.pdfCredits === 1 ? '' : 's'} left`;
+                })()
               ) : (
                 <>
                   {lookupsLeft == null ? 'Unlimited lookups' : `${lookupsLeft} / ${usagePlan.limits.fmcsaLookups} lookups left`}
@@ -10808,7 +10817,7 @@ function LoadPlanner({ navigate }: { navigate: any }) {
         setCooldownUntil(Date.now() + (Number(j.retryAfter) || 30) * 1000);
         return;
       }
-      if (r.status === 402 && j?.code === 'limit_reached') { setLimitHit(j.error); setPlanUsage({ used: j.used, limit: j.limit }); return; }
+      if (r.status === 402 && (j?.code === 'limit_reached' || j?.code === 'paid_plans_only')) { setLimitHit(j.error); setPlanUsage({ used: j.used, limit: j.limit }); return; }
       if (!r.ok) throw new Error(j?.error || `Couldn’t plan the route (${r.status})`);
       if (j.usage) setPlanUsage({ used: j.usage.used, limit: j.usage.limit });
       setPlan(j);
@@ -11069,7 +11078,7 @@ function LoadPlanner({ navigate }: { navigate: any }) {
             )}
             {limitHit && (
               <div className="p-3 rounded-xl bg-[#FF6B35]/10 border border-[#FF6B35]/30 text-xs">
-                <div className="font-semibold text-[#C2410C] mb-1">Free plan limit reached</div>
+                <div className="font-semibold text-[#C2410C] mb-1">Load planner is on paid plans</div>
                 <div className="text-[#0B1E3F]/70">{limitHit}</div>
                 <button type="button" onClick={() => navigate('plan')} className="mt-2 px-3 py-1.5 bg-[#0B1E3F] text-white rounded-full font-semibold">See plans</button>
               </div>
@@ -11081,7 +11090,10 @@ function LoadPlanner({ navigate }: { navigate: any }) {
             </button>
             {showFreeCount && (
               <div className="text-[11px] text-center text-[#0B1E3F]/60">
-                {Math.max(0, (freeLimit as number) - freeUsed)} of {freeLimit} free load plans left this month · <button type="button" onClick={() => navigate('plan')} className="underline">unlimited on paid plans</button>
+                {freeLimit === 0
+                  ? (usage?.payg?.trial?.loadPlan ? <>Try 1 load plan free · </> : <>The load planner is on paid plans · </>)
+                  : <>{Math.max(0, (freeLimit as number) - freeUsed)} of {freeLimit} free load plans left this month · </>}
+                <button type="button" onClick={() => navigate('plan')} className="underline">unlimited on paid plans</button>
               </div>
             )}
             <div className="text-[10px] text-[#0B1E3F]/40 text-center">Updates by itself as you change places and costs · US loads only · city &amp; ZIP list from GeoNames (CC BY 4.0)</div>
@@ -11436,6 +11448,7 @@ function Dashboard({ navigate, user }: any) {
   const plan = getPlan(usage?.plan?.id || user?.plan);
   const isAdmin = Boolean(usage?.isAdmin);
   const u = usage?.usage || { fmcsaLookups: 0, rateConScans: 0, pdfForensics: 0, coiChecks: 0, watchlist: 0, loadPlans: 0 };
+  const pg = usage?.payg?.active ? usage.payg : null; // Pay as you go (lib/pdf-credits.ts)
   const showCoi = COI_CHECK_ON || isAdmin;
 
   const all = lookups || [];
@@ -11499,13 +11512,17 @@ function Dashboard({ navigate, user }: any) {
     return { text: `${left} of ${limit} left this month`, pct: Math.min(100, (used / limit) * 100), locked: false };
   };
   const tools = [
-    { tab: 'quick', title: 'Verify a company', desc: 'Broker or carrier, by MC, DOT or name.', icon: Search, q: quota(u.fmcsaLookups, plan.limits.fmcsaLookups) },
+    { tab: 'quick', title: 'Verify a company', desc: 'Broker or carrier, by MC, DOT or name.', icon: Search, q: pg
+        ? { text: pg.trial?.lookup ? '1 free lookup' : pg.lookupCredits > 0 ? `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} left` : 'Comes with PDF scans', pct: null, locked: false }
+        : quota(u.fmcsaLookups, plan.limits.fmcsaLookups) },
     { tab: 'ratecon', title: 'Scan a rate con', desc: 'We find the broker on it and check them.', icon: FileText, q: quota(u.rateConScans, plan.limits.rateConScans) },
-    { tab: 'forensics', title: 'Check a PDF for edits', desc: 'See what changed and where, on the page.', icon: ScanLine, q: usage?.pdf?.payPerUse
-        ? { text: usage.pdf.trialAvailable ? '1 free scan' : usage.pdf.credits > 0 ? `${usage.pdf.credits} scan${usage.pdf.credits === 1 ? '' : 's'} left` : '$2.99 per scan', pct: null, locked: false }
+    { tab: 'forensics', title: 'Check a PDF for edits', desc: 'See what changed and where, on the page.', icon: ScanLine, q: pg
+        ? { text: pg.trial?.pdf ? '1 free scan' : pg.pdfCredits > 0 ? `${pg.pdfCredits} scan${pg.pdfCredits === 1 ? '' : 's'} left` : '$2.99 per scan', pct: null, locked: false }
         : quota(u.pdfForensics ?? 0, plan.limits.pdfForensics) },
     ...(showCoi ? [{ tab: 'coi', title: 'Check a COI', desc: 'Certificate vs the carrier’s FMCSA filings.', icon: ShieldCheck, q: quota(u.coiChecks ?? 0, plan.limits.coiChecks) }] : []),
-    { tab: 'planner', title: 'Plan a load', desc: 'Empty miles, fuel and what’s left of the rate.', icon: RouteIcon, q: quota(u.loadPlans ?? 0, plan.limits.loadPlans) },
+    { tab: 'planner', title: 'Plan a load', desc: 'Empty miles, fuel and what’s left of the rate.', icon: RouteIcon, q: pg?.trial?.loadPlan
+        ? { text: '1 free load plan', pct: null, locked: false }
+        : quota(u.loadPlans ?? 0, plan.limits.loadPlans) },
   ];
 
   return (
@@ -11550,7 +11567,7 @@ function Dashboard({ navigate, user }: any) {
       {plan.id === 'free' && !isAdmin && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl">
           <div className="text-sm">
-            You&rsquo;re on the <strong>Free</strong> plan: {plan.limits.fmcsaLookups} lookups a month, and PDF scans at $2.99 each (try 1 free). Carrier gets unlimited lookups and PDF scans, plus {PLANS.carrier.limits.rateConScans} rate con scans a month.
+            You&rsquo;re on <strong>Pay as you go</strong>: {pg?.trial?.lookup || pg?.trial?.pdf || pg?.trial?.loadPlan ? 'try 1 lookup, 1 PDF scan and 1 load plan free in your first 30 days, then ' : ''}PDF scans at $2.99 each, every one with a broker / carrier lookup. Carrier gets unlimited lookups and PDF scans, the load planner, a watchlist and {PLANS.carrier.limits.rateConScans} rate con scans a month.
           </div>
           <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
         </div>
@@ -11846,6 +11863,9 @@ function VerifyTool({ navigate }: any) {
     return 'quick';
   });
   const launch = useLaunchFlags();
+  // Pay as you go: free lookup or lookup credits (lib/pdf-credits.ts).
+  const [payg, setPayg] = useState<PaygInfo | null>(null);
+  useEffect(() => { fetchPaygInfo().then(setPayg); }, [tab]);
   useEffect(() => {
     if (launch.ready && !launch.coi && tab === 'coi') setTab('quick');
   }, [launch.ready, launch.coi, tab]);
@@ -11983,7 +12003,7 @@ function VerifyTool({ navigate }: any) {
         fetch(verifyUrl).then(async (r) => {
           const j = await r.json();
           if (!r.ok) {
-            if (r.status === 402) throw new Error(j?.error || 'Monthly lookup limit reached. Upgrade your plan for more.');
+            if (r.status === 402) { askToBuyScans(j); throw new Error(j?.error || 'Monthly lookup limit reached. Upgrade your plan for more.'); }
             if (r.status === 429) throw new Error(j?.error || 'Too many lookups — slow down and try again shortly.');
             if (r.status === 409 && Array.isArray(j?.candidates)) {
               throw Object.assign(new Error('choose'), {
@@ -12109,6 +12129,17 @@ function VerifyTool({ navigate }: any) {
           </div>
         ) : (
         <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-8 md:p-12 card-shadow text-[#0B1E3F]">
+          {payg?.payPerUse && (
+            <PaygBar
+              info={payg}
+              text={payg.lookupTrial?.available
+                ? <><strong>Try 1 lookup free</strong><span className="text-[#0B1E3F]/60"> until {new Date(payg.lookupTrial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.</span></>
+                : payg.lookupCredits > 0
+                  ? <><strong>{payg.lookupCredits} lookup{payg.lookupCredits === 1 ? '' : 's'} left.</strong><span className="text-[#0B1E3F]/60"> Each lookup uses one.</span></>
+                  : <><strong>Lookups come with PDF scans.</strong><span className="text-[#0B1E3F]/60"> Every PDF scan you buy ($2.99) includes 1 lookup. Unlimited on Carrier.</span></>}
+              onBuy={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'lookup' } }))}
+            />
+          )}
           <label className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/60 block mb-3">Broker or carrier — MC number, DOT number, or company name</label>
           <div className="flex flex-col md:flex-row gap-3">
             <div className="flex-1 relative">
@@ -12595,20 +12626,150 @@ function CoiResultBody({ report }: { report: any }) {
   );
 }
 
+// ---------- Pay as you go (lib/pdf-credits.ts) ----------
+// PDF scans bought in any quantity, priced per scan by how many; every PDF
+// scan comes with 1 broker / carrier lookup. Shared by the PDF panel and
+// the lookup form.
+type PaygInfo = {
+  payPerUse: boolean;
+  credits: number;            // PDF scans left
+  lookupCredits: number;      // lookups left
+  trial: { available: boolean; endsAt: string };        // free PDF scan
+  lookupTrial: { available: boolean; endsAt: string };  // free lookup
+  tiers: { min: number; cents: number }[];
+  maxQuantity: number;
+};
+async function fetchPaygInfo(): Promise<PaygInfo | null> {
+  try { const r = await fetch('/api/pdf-credits'); return r.ok ? await r.json() : null; } catch { return null; }
+}
+
+// A lookup refused for lack of credits (402 lookup_credits_needed) opens the
+// purchase window wherever the lookup was started; BuyScansHost (in the
+// app shell) listens.
+function askToBuyScans(j: any) {
+  if (j?.code === 'lookup_credits_needed' && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'lookup' } }));
+  }
+}
+function BuyScansHost() {
+  const [open, setOpen] = useState<null | 'pdf' | 'lookup'>(null);
+  const [info, setInfo] = useState<PaygInfo | null>(null);
+  useEffect(() => {
+    const on = (e: any) => {
+      const reason = e?.detail?.reason === 'pdf' ? 'pdf' : 'lookup';
+      fetchPaygInfo().then((i) => { if (i?.payPerUse) { setInfo(i); setOpen(reason); } });
+    };
+    window.addEventListener('haulock:buy-scans', on);
+    return () => window.removeEventListener('haulock:buy-scans', on);
+  }, []);
+  if (!open || !info) return null;
+  return <BuyScansModal info={info} reason={open} onClose={() => setOpen(null)} />;
+}
+
+function PaygBar({ info, text, onBuy }: { info: PaygInfo; text: React.ReactNode; onBuy: () => void }) {
+  if (!info.payPerUse) return null;
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 px-4 py-3 rounded-xl border border-[#0B1E3F]/10 bg-[#0B1E3F]/[0.03] text-sm text-[#0B1E3F]">
+      <div className="flex-1">{text}</div>
+      <button onClick={onBuy} className="px-4 py-2 rounded-full bg-[#0B1E3F] text-white text-xs font-semibold hover:bg-[#0B1E3F]/90 transition self-start sm:self-auto">Buy PDF scans</button>
+    </div>
+  );
+}
+
+function BuyScansModal({ info, reason, onClose }: { info: PaygInfo; reason: 'pdf' | 'lookup'; onClose: () => void }) {
+  const [qty, setQty] = useState(5);
+  const [buying, setBuying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const max = info.maxQuantity || 50;
+  const n = Math.min(max, Math.max(1, qty));
+  const unitOf = (k: number) => info.tiers.reduce((c, t) => (k >= t.min ? t.cents : c), info.tiers[0]?.cents ?? 299);
+  const unit = unitOf(n);
+  const total = (n * unit) / 100;
+  const up = info.tiers.find((t) => t.min > n);
+  const cheaperUp = up && up.min * up.cents <= n * unit ? up : null;
+  const buy = async () => {
+    setBuying(true); setError(null);
+    try {
+      const r = await fetch('/api/pdf-credits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quantity: n }) });
+      const j = await r.json().catch(() => ({} as any));
+      if (r.status === 401) { window.location.href = '/login'; return; }
+      if (!r.ok || !j?.url) throw new Error(j?.error || 'Checkout could not start');
+      track('pdf_credits_checkout', { quantity: n });
+      window.location.href = j.url;
+    } catch (err: any) {
+      setError(err?.message || 'Checkout could not start');
+      setBuying(false);
+    }
+  };
+  const outOf = reason === 'lookup' ? info.lookupCredits <= 0 : info.credits <= 0;
+  return (
+    <div className="fixed inset-0 z-[70] bg-[#0B1E3F]/50 flex items-center justify-center p-4" onClick={() => !buying && onClose()} role="dialog" aria-modal="true" aria-label="Buy PDF scans">
+      <div className="relative w-full max-w-lg bg-white rounded-2xl p-6 md:p-7 card-shadow-lg text-[#0B1E3F]" onClick={(e) => e.stopPropagation()}>
+        <button onClick={onClose} disabled={buying} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-[#0B1E3F]/5 flex items-center justify-center" aria-label="Close"><X className="w-4 h-4" /></button>
+        <div className="text-xs mono uppercase tracking-wider text-[#FF6B35] mb-2">Pay as you go</div>
+        <h3 className="text-2xl serif italic mb-1">
+          {reason === 'lookup' ? (outOf ? 'You\u2019re out of lookups' : 'Get more lookups') : (outOf ? 'You\u2019re out of PDF scans' : 'Get more PDF scans')}
+        </h3>
+        <p className="text-sm text-[#0B1E3F]/65 mb-5">
+          Every <strong className="text-[#0B1E3F]">PDF scan includes 1 broker / carrier lookup</strong>. Choose how many; the more you buy, the less each costs. Credits never expire.
+        </p>
+        <div className="flex items-center gap-3">
+          <button onClick={() => setQty(Math.max(1, n - 1))} disabled={n <= 1 || buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="Fewer scans">&minus;</button>
+          <input
+            type="number" min={1} max={max} value={n} disabled={buying}
+            onChange={(e) => { const v = Math.floor(Number(e.target.value)); if (Number.isFinite(v)) setQty(Math.min(max, Math.max(1, v))); }}
+            className="w-20 text-center text-3xl font-semibold bg-transparent border-b-2 border-[#0B1E3F]/15 focus:border-[#FF6B35] focus:outline-none [appearance:textfield]"
+            aria-label="Number of PDF scans"
+          />
+          <button onClick={() => setQty(Math.min(max, n + 1))} disabled={n >= max || buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="More scans">+</button>
+          <div className="ml-auto text-right">
+            <div className="text-2xl font-semibold">${total.toFixed(2)}</div>
+            <div className="text-[11px] mono text-[#0B1E3F]/55">${(unit / 100).toFixed(2)} per scan</div>
+          </div>
+        </div>
+        <div className="mt-2 text-xs text-[#0B1E3F]/60">You get <strong className="text-[#0B1E3F]">{n} PDF scan{n === 1 ? '' : 's'} + {n} lookup{n === 1 ? '' : 's'}</strong>.</div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {info.tiers.map((t, i) => {
+            const next = info.tiers[i + 1];
+            const range = next ? `${t.min}\u2013${next.min - 1}` : `${t.min}+`;
+            const on = n >= t.min && (!next || n < next.min);
+            return (
+              <button key={t.min} onClick={() => setQty(on ? n : t.min)} disabled={buying} className={`rounded-xl border px-3 py-2 text-left transition ${on ? 'border-[#FF6B35] bg-[#FF6B35]/5' : 'border-[#0B1E3F]/10 hover:border-[#0B1E3F]/30'}`}>
+                <div className="text-[11px] mono uppercase tracking-wider text-[#0B1E3F]/55">{range} scans</div>
+                <div className="font-semibold">${(t.cents / 100).toFixed(2)} each</div>
+              </button>
+            );
+          })}
+        </div>
+        {cheaperUp && (
+          <button onClick={() => setQty(cheaperUp.min)} disabled={buying} className="mt-3 w-full text-left px-3 py-2 rounded-xl bg-[#16A34A]/10 text-sm text-[#0B1E3F] hover:bg-[#16A34A]/15">
+            {cheaperUp.min} scans cost ${((cheaperUp.min * cheaperUp.cents) / 100).toFixed(2)}, less than {n}. <span className="font-semibold underline">Switch to {cheaperUp.min}</span>
+          </button>
+        )}
+        {error && <div className="mt-3 text-sm text-[#DC2626]">{error}</div>}
+        <button onClick={buy} disabled={buying} className="mt-5 w-full py-3 rounded-full bg-[#FF6B35] text-white font-semibold hover:bg-[#FF6B35]/90 transition disabled:opacity-60 inline-flex items-center justify-center gap-2">
+          {buying ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : null}
+          Pay ${total.toFixed(2)} for {n} PDF scan{n === 1 ? '' : 's'} + {n} lookup{n === 1 ? '' : 's'}
+        </button>
+        <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 flex items-center justify-between gap-3 flex-wrap text-xs">
+          <span className="text-[#0B1E3F]/55">Secure payment by Stripe.</span>
+          <a href="/pricing" className="font-semibold text-[#0B1E3F] underline">Or get unlimited with Carrier &rarr;</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PdfForensicsPanel() {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-  // Pay-per-use PDF checks on the Free plan (lib/pdf-credits.ts).
-  const [pdf, setPdf] = useState<{ payPerUse: boolean; credits: number; trial: { available: boolean; endsAt: string }; tiers: { min: number; cents: number }[]; maxQuantity: number } | null>(null);
-  const [qty, setQty] = useState(5);
+  // Pay as you go (lib/pdf-credits.ts): free first scan, then credits.
+  const [pdf, setPdf] = useState<PaygInfo | null>(null);
   const [buyOpen, setBuyOpen] = useState(false);
-  const [buying, setBuying] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const loadPdf = async () => {
-    try { const r = await fetch('/api/pdf-credits'); if (r.ok) setPdf(await r.json()); } catch { /* ignore */ }
-  };
+  const loadPdf = async () => setPdf(await fetchPaygInfo());
   useEffect(() => {
     // Back from Stripe Checkout: add the credits, then tidy the URL.
     const params = new URLSearchParams(window.location.search);
@@ -12619,7 +12780,7 @@ function PdfForensicsPanel() {
       fetch('/api/pdf-credits/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) })
         .then((r) => r.json())
         .then((j) => {
-          if (j?.ok) setNotice(`${j.added} PDF scan${j.added === 1 ? '' : 's'} added. You have ${j.credits}.`);
+          if (j?.ok) setNotice(`${j.added} PDF scan${j.added === 1 ? '' : 's'} and ${j.added} lookup${j.added === 1 ? '' : 's'} added. You have ${j.credits} PDF scan${j.credits === 1 ? '' : 's'} and ${j.lookupCredits} lookup${j.lookupCredits === 1 ? '' : 's'}.`);
           else if (j?.pending) setNotice('Your payment is processing. Your PDF scans will appear in a minute.');
           else if (j?.error) setError(j.error);
         })
@@ -12630,21 +12791,6 @@ function PdfForensicsPanel() {
       loadPdf();
     }
   }, []);
-  const unitCents = (n: number) => (pdf?.tiers || []).reduce((c, t) => (n >= t.min ? t.cents : c), pdf?.tiers?.[0]?.cents ?? 299);
-  const buy = async (quantity: number) => {
-    setBuying(String(quantity)); setError(null);
-    try {
-      const r = await fetch('/api/pdf-credits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quantity }) });
-      const j = await r.json().catch(() => ({} as any));
-      if (r.status === 401) { window.location.href = '/login'; return; }
-      if (!r.ok || !j?.url) throw new Error(j?.error || 'Checkout could not start');
-      track('pdf_credits_checkout', { quantity });
-      window.location.href = j.url;
-    } catch (err: any) {
-      setError(err?.message || 'Checkout could not start');
-      setBuying(null);
-    }
-  };
 
   const scan = async (f: File) => {
     setLoading(true); setError(null); setResult(null); setFile(f);
@@ -12688,82 +12834,17 @@ function PdfForensicsPanel() {
         </div>
       )}
       {pdf?.payPerUse && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 px-4 py-3 rounded-xl border border-[#0B1E3F]/10 bg-[#0B1E3F]/[0.03] text-sm">
-          <div className="flex-1">
-            {pdf.trial.available
-              ? <><strong>Try 1 PDF scan free</strong><span className="text-[#0B1E3F]/60"> until {new Date(pdf.trial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. After that, $2.99 per scan.</span></>
-              : pdf.credits > 0
-                ? <><strong>{pdf.credits} PDF scan{pdf.credits === 1 ? '' : 's'} left.</strong><span className="text-[#0B1E3F]/60"> Each scan uses one.</span></>
-                : <><strong>PDF scans are $2.99 each</strong><span className="text-[#0B1E3F]/60"> on the Free plan, or unlimited on Carrier.</span></>}
-          </div>
-          <button onClick={() => setBuyOpen(true)} className="px-4 py-2 rounded-full bg-[#0B1E3F] text-white text-xs font-semibold hover:bg-[#0B1E3F]/90 transition self-start sm:self-auto">Buy PDF scans</button>
-        </div>
+        <PaygBar
+          info={pdf}
+          text={pdf.trial.available
+            ? <><strong>Try 1 PDF scan free</strong><span className="text-[#0B1E3F]/60"> until {new Date(pdf.trial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. After that, $2.99 per scan.</span></>
+            : pdf.credits > 0
+              ? <><strong>{pdf.credits} PDF scan{pdf.credits === 1 ? '' : 's'} left</strong><span className="text-[#0B1E3F]/60"> · {pdf.lookupCredits} lookup{pdf.lookupCredits === 1 ? '' : 's'} left. Each scan uses one.</span></>
+              : <><strong>PDF scans are $2.99 each</strong><span className="text-[#0B1E3F]/60"> and every one includes a broker / carrier lookup. Unlimited on Carrier.</span></>}
+          onBuy={() => setBuyOpen(true)}
+        />
       )}
-      {buyOpen && pdf && (
-        <div className="fixed inset-0 z-[70] bg-[#0B1E3F]/50 flex items-center justify-center p-4" onClick={() => !buying && setBuyOpen(false)} role="dialog" aria-modal="true" aria-label="Buy PDF scans">
-          <div className="relative w-full max-w-lg bg-white rounded-2xl p-6 md:p-7 card-shadow-lg text-[#0B1E3F]" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setBuyOpen(false)} disabled={!!buying} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-[#0B1E3F]/5 flex items-center justify-center" aria-label="Close"><X className="w-4 h-4" /></button>
-            <div className="text-xs mono uppercase tracking-wider text-[#FF6B35] mb-2">PDF scans</div>
-            <h3 className="text-2xl serif italic mb-1">{pdf.credits > 0 ? 'Get more PDF scans' : 'You\u2019re out of PDF scans'}</h3>
-            <p className="text-sm text-[#0B1E3F]/65 mb-5">Choose how many. The more you buy, the less each scan costs. Credits never expire.</p>
-            {(() => {
-              const max = pdf.maxQuantity || 50;
-              const n = Math.min(max, Math.max(1, qty));
-              const unit = unitCents(n);
-              const total = (n * unit) / 100;
-              return (
-                <>
-                  <div className="flex items-center gap-3">
-                    <button onClick={() => setQty(Math.max(1, n - 1))} disabled={n <= 1 || !!buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="Fewer scans">&minus;</button>
-                    <input
-                      type="number" min={1} max={max} value={n} disabled={!!buying}
-                      onChange={(e) => { const v = Math.floor(Number(e.target.value)); if (Number.isFinite(v)) setQty(Math.min(max, Math.max(1, v))); }}
-                      className="w-20 text-center text-3xl font-semibold bg-transparent border-b-2 border-[#0B1E3F]/15 focus:border-[#FF6B35] focus:outline-none [appearance:textfield]"
-                      aria-label="Number of PDF scans"
-                    />
-                    <button onClick={() => setQty(Math.min(max, n + 1))} disabled={n >= max || !!buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="More scans">+</button>
-                    <div className="ml-auto text-right">
-                      <div className="text-2xl font-semibold">${total.toFixed(2)}</div>
-                      <div className="text-[11px] mono text-[#0B1E3F]/55">${(unit / 100).toFixed(2)} per scan</div>
-                    </div>
-                  </div>
-                  <div className="mt-4 grid grid-cols-3 gap-2">
-                    {pdf.tiers.map((t, i) => {
-                      const next = pdf.tiers[i + 1];
-                      const range = next ? `${t.min}\u2013${next.min - 1}` : `${t.min}+`;
-                      const on = n >= t.min && (!next || n < next.min);
-                      return (
-                        <button key={t.min} onClick={() => setQty(Math.max(t.min, on ? n : t.min))} disabled={!!buying} className={`rounded-xl border px-3 py-2 text-left transition ${on ? 'border-[#FF6B35] bg-[#FF6B35]/5' : 'border-[#0B1E3F]/10 hover:border-[#0B1E3F]/30'}`}>
-                          <div className="text-[11px] mono uppercase tracking-wider text-[#0B1E3F]/55">{range} scans</div>
-                          <div className="font-semibold">${(t.cents / 100).toFixed(2)} each</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {(() => {
-                    // e.g. 9 checks cost more than 10: offer the cheaper, bigger amount.
-                    const up = pdf.tiers.find((t) => t.min > n);
-                    if (!up || up.min * up.cents > n * unit) return null;
-                    return (
-                      <button onClick={() => setQty(up.min)} disabled={!!buying} className="mt-3 w-full text-left px-3 py-2 rounded-xl bg-[#16A34A]/10 text-sm text-[#0B1E3F] hover:bg-[#16A34A]/15">
-                        {up.min} scans cost ${((up.min * up.cents) / 100).toFixed(2)}, less than {n}. <span className="font-semibold underline">Switch to {up.min}</span>
-                      </button>
-                    );
-                  })()}
-                  <button onClick={() => buy(n)} disabled={!!buying} className="mt-5 w-full py-3 rounded-full bg-[#FF6B35] text-white font-semibold hover:bg-[#FF6B35]/90 transition disabled:opacity-60 inline-flex items-center justify-center gap-2">
-                    {buying ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : null}
-                    Pay ${total.toFixed(2)} for {n} scan{n === 1 ? '' : 's'}
-                  </button>
-                </>
-              );
-            })()}
-            <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 flex items-center justify-between gap-3 flex-wrap text-xs">
-              <span className="text-[#0B1E3F]/55">Secure payment by Stripe.</span>
-              <a href="/pricing" className="font-semibold text-[#0B1E3F] underline">Or get unlimited PDF scans with Carrier &rarr;</a>
-            </div>
-          </div>
-        </div>
-      )}
+      {buyOpen && pdf && <BuyScansModal info={pdf} reason="pdf" onClose={() => setBuyOpen(false)} />}
 
       <label className="block cursor-pointer border-2 border-dashed border-[#0B1E3F]/20 rounded-2xl p-8 text-center hover:border-[#FF6B35] hover:bg-[#FF6B35]/5 transition">
         <input
@@ -13467,7 +13548,7 @@ function CarrierReport({ report, navigate }: any) {
       const res = await fetch(`/api/verify?q=${encodeURIComponent(rescanQuery)}&force=1`);
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 402) throw new Error(data?.error || 'Monthly lookup limit reached.');
+        if (res.status === 402) { askToBuyScans(data); throw new Error(data?.error || 'Monthly lookup limit reached.'); }
         throw new Error(data?.error || `Lookup failed (${res.status})`);
       }
       const e = r.queriedEmail;
@@ -14304,7 +14385,7 @@ function CarrierReport({ report, navigate }: any) {
                           <>
                             We&rsquo;ll run a fresh FMCSA lookup and replace the current report on your screen with the new one. The current report stays in your <strong>History</strong> so you can come back to it any time.
                             <br /><br />
-                            <strong>Quota:</strong> uses 1 of your 3 monthly lookups on the Free plan. Carrier / Team / Fleet plans are unlimited.
+                            <strong>Uses 1 lookup</strong> on Pay as you go (your free one, or one that came with a PDF scan). Carrier / Team / Fleet plans are unlimited.
                           </>
                         ),
                         confirmLabel: 'Run scan',
@@ -14551,7 +14632,7 @@ function PlannerShowcase({ navigate }: { navigate: any }) {
             <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">
               Sign up free &amp; plan a load <ArrowRight className="w-4 h-4" />
             </button>
-            <div className="text-xs text-[#0B1E3F]/55 self-center">10 load plans/month free · unlimited on paid plans</div>
+            <div className="text-xs text-[#0B1E3F]/55 self-center">Try 1 load plan free · unlimited on paid plans</div>
           </div>
         </div>
       </div>
@@ -14613,7 +14694,7 @@ function InspectionShowcase({ navigate }: { navigate: any }) {
             <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">
               Sign up free &amp; check a carrier <ArrowRight className="w-4 h-4" />
             </button>
-            <div className="text-xs text-[#0B1E3F]/55 self-center">Included in every carrier report, free plan too</div>
+            <div className="text-xs text-[#0B1E3F]/55 self-center">Included in every carrier report, on every plan</div>
           </div>
         </div>
 
@@ -16204,6 +16285,9 @@ function RiskGauge({ score, size = 'lg' }: any) {
 function Watchlist({ navigate }: any) {
   const res = useCachedFetch<{ watchlist: any[] }>('watchlist', '/api/watchlist');
   const items = res.data?.watchlist ?? null;
+  // Pay as you go has no watchlist (paid plans only); saved entries stay but aren't checked.
+  const usageRes = useCachedFetch<any>('usage', '/api/usage');
+  const paused = Boolean(usageRes.data?.payg?.active);
   const [removing, setRemoving] = useState<string | null>(null);
 
   const onRemove = async (id: string) => {
@@ -16223,6 +16307,14 @@ function Watchlist({ navigate }: any) {
         </div>
         <button onClick={() => navigate('verify')} className="px-5 py-2.5 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 flex items-center gap-2 card-shadow"><Plus className="w-4 h-4" /> Add via verify</button>
       </div>
+      {paused && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl text-sm">
+          <div>
+            <strong>The watchlist is on paid plans.</strong> On Pay as you go, companies on your watchlist aren&rsquo;t checked and you won&rsquo;t get alerts when their authority or insurance changes. Carrier watches up to 25.
+          </div>
+          <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
+        </div>
+      )}
       {items == null ? (
         <div className="py-12 text-center text-sm text-[#0B1E3F]/50">Loading…</div>
       ) : items.length === 0 ? (
@@ -16759,7 +16851,7 @@ function SearchHistory({ navigate }: any) {
         fetch(`/api/verify?q=${encodeURIComponent(q)}&force=1`).then(async (r) => {
           const j = await r.json();
           if (!r.ok) {
-            if (r.status === 402) throw new Error(j?.error || 'Monthly lookup limit reached. Upgrade your plan.');
+            if (r.status === 402) { askToBuyScans(j); throw new Error(j?.error || 'Monthly lookup limit reached. Upgrade your plan.'); }
             if (r.status === 503) throw new Error(j?.error || 'FMCSA is temporarily unavailable. Please try again in a minute.');
             if (r.status === 429) throw new Error(j?.error || 'Too many lookups — slow down and try again shortly.');
             throw new Error(j?.error || `Lookup failed (${r.status})`);
@@ -17217,7 +17309,7 @@ function Alerts({ navigate }: any) {
 }
 
 const PLAN_DETAILS: Record<string, { label: string; price: string }> = {
-  free: { label: 'Free', price: '$0/mo' },
+  free: { label: 'Pay as you go', price: '$2.99/scan' },
   carrier: { label: 'Carrier', price: '$49/mo' },
   team: { label: 'Team', price: '$99/mo' },
   fleet: { label: 'Fleet', price: '$249/mo' },
@@ -17237,7 +17329,7 @@ function ApiKeysTab({ user, navigate }: any) {
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
   const planId = (user?.plan || '').toLowerCase();
-  const planLabel = PLAN_DETAILS[planId]?.label || 'Free';
+  const planLabel = PLAN_DETAILS[planId]?.label || 'Pay as you go';
   const limit = (() => {
     try { return getPlan(planId).limits.fmcsaLookups; } catch { return null; }
   })();
@@ -17669,8 +17761,8 @@ function BillingTab({ user, navigate, planId: metaPlanId, plan: metaPlan, upgrad
         <div className="mb-6 p-4 bg-[#0B1E3F]/5 border border-[#0B1E3F]/10 rounded-xl flex items-start gap-3 text-[#0B1E3F]">
           <Lock className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <div className="text-sm">
-            <div className="font-medium mb-0.5">You&apos;re on the Free plan.</div>
-            <div className="text-[#0B1E3F]/70">Upgrade to unlock unlimited lookups, rate con scans, and team members. Your invoices and payment method will appear here automatically.</div>
+            <div className="font-medium mb-0.5">You&apos;re on Pay as you go.</div>
+            <div className="text-[#0B1E3F]/70">Buy PDF scans when you need them (each includes a lookup), or upgrade for unlimited lookups and PDF scans, the load planner, a watchlist, rate con scans and team members. Your invoices and payment method will appear here automatically.</div>
           </div>
         </div>
       )}
@@ -17684,7 +17776,7 @@ function BillingTab({ user, navigate, planId: metaPlanId, plan: metaPlan, upgrad
                 <div className="text-3xl serif italic text-[#0B1E3F]">{plan.label}</div>
                 <div className="text-[#0B1E3F]/60">· {plan.price}</div>
               </div>
-              <div className="text-sm text-[#0B1E3F]/60">{planId === 'free' ? '3 lookups / month · no card required' : 'Billed through Stripe'}</div>
+              <div className="text-sm text-[#0B1E3F]/60">{planId === 'free' ? '$2.99 per PDF scan, each with a lookup · no subscription' : 'Billed through Stripe'}</div>
             </>
           ) : (
             <>
@@ -17705,7 +17797,7 @@ function BillingTab({ user, navigate, planId: metaPlanId, plan: metaPlan, upgrad
           </div>
           <div className="pt-3 border-t border-[#0B1E3F]/10">
             <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/60 mb-1">Next billing date</div>
-            <div className="text-sm text-[#0B1E3F]/60">{isPaid ? 'Pending — Stripe not yet active' : 'Not applicable (Free plan)'}</div>
+            <div className="text-sm text-[#0B1E3F]/60">{isPaid ? 'Pending — Stripe not yet active' : 'Not applicable (Pay as you go)'}</div>
           </div>
         </div>
       </div>

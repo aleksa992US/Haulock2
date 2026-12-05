@@ -308,7 +308,7 @@ export async function processInboundEmail(emailId: string): Promise<InboundOutco
     }
     docTypes.push('mc');
     if (await overCap('quick', plan?.limits.fmcsaLookups)) {
-      await reply([], { mode: 'limit', reason: `Your plan includes ${plan?.limits.fmcsaLookups} lookups a month.`, upgrade: true });
+      await reply([], { mode: 'limit', reason: plan?.limits.fmcsaLookups === 0 ? 'Lookups need a paid plan or a PDF scan bought in the app.' : `Your plan includes ${plan?.limits.fmcsaLookups} lookups a month.`, upgrade: true });
       return { status: 'replied', tier: 'limit', userId: user?.id ?? null };
     }
     try {

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { trialWindow } from '@/lib/pdf-credits';
 import { enforcedPlanId } from '@/lib/plans';
 import { createHash } from 'crypto';
 import { getServerSupabase } from '@/lib/supabase/server';
@@ -24,8 +25,9 @@ const COOLDOWN_MS = 30_000;
 const SAME_LOAD_MS = 24 * 60 * 60_000;
 
 // Per-user counters live in app_metadata.planner (server-only):
-//   m: 'YYYY-MM', n: new loads planned that month, l: { loadKey: lastAt }, t: recent plan times
-type PlannerMeta = { m?: string; n?: number; l?: Record<string, number>; t?: number[] };
+//   m: 'YYYY-MM', n: new loads planned that month, all: new loads ever,
+//   l: { loadKey: lastAt }, t: recent plan times
+type PlannerMeta = { m?: string; n?: number; all?: number; l?: Record<string, number>; t?: number[] };
 
 const localBurst = new Map<string, number[]>(); // local demo mode only
 
@@ -100,8 +102,15 @@ export async function POST(req: Request) {
       const secs = Math.ceil(wait / 1000);
       return NextResponse.json({ error: `You’ve planned a lot in the last few minutes. Wait ${secs} seconds so everyone gets fast routes.`, code: 'cooldown', retryAfter: secs }, { status: 429, headers: { 'Retry-After': String(secs) } });
     }
-    if (limit != null && isNewLoad && plansUsed >= limit) {
-      return NextResponse.json({ error: `You’ve planned ${limit} loads this month on the Free plan. Upgrade for unlimited load planning, or plan again next month.`, code: 'limit_reached', limit, used: plansUsed }, { status: 402 });
+    // Pay as you go (limit 0): one free load plan in the account's first
+    // 30 days (lib/pdf-credits.ts), then paid plans only.
+    if (limit === 0 && isNewLoad) {
+      const trialLeft = trialWindow(user || {}).open && (meta.all ?? meta.n ?? 0) < 1;
+      if (!trialLeft) {
+        return NextResponse.json({ error: 'The load planner is included on paid plans. Upgrade to Carrier for unlimited load planning.', code: 'paid_plans_only', limit: 0, used: meta.all ?? meta.n ?? 0 }, { status: 402 });
+      }
+    } else if (limit != null && isNewLoad && plansUsed >= limit) {
+      return NextResponse.json({ error: `You’ve planned ${limit} loads this month on your plan. Upgrade for unlimited load planning, or plan again next month.`, code: 'limit_reached', limit, used: plansUsed }, { status: 402 });
     }
   }
 
@@ -136,7 +145,7 @@ export async function POST(req: Request) {
       const { data: fresh } = await svc.auth.admin.getUserById(user.id);
       const base = (fresh?.user?.app_metadata as any) || user.app_metadata || {};
       await svc.auth.admin.updateUserById(user.id, {
-        app_metadata: { ...base, planner: { m: month, n: usedNow, l: Object.fromEntries(keep), t: nextTimes } },
+        app_metadata: { ...base, planner: { m: month, n: usedNow, all: (meta.all ?? meta.n ?? 0) + (isNewLoad ? 1 : 0), l: Object.fromEntries(keep), t: nextTimes } },
       }).catch(() => null);
     }
   } else {

@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-// The Free-plan PDF pricing notice (lib/email.ts pricingUpdateEmailTemplate).
+// The Pay as you go notice to existing Free accounts (lib/email.ts pricingUpdateEmailTemplate).
 // Not scheduled: an admin sends it once. It is an account notice about the
 // Free plan, so it goes to every Free user with a confirmed email, including
 // those who turned marketing email off, and never twice (email_log kind).

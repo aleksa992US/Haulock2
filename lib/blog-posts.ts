@@ -49,7 +49,7 @@ export const BLOG_POSTS: BlogPost[] = [
       creditUrl: 'https://haulock.com/verify',
     },
     haulockHelps: true,
-    haulockHelpsCopy: 'Upload the rate con PDF to Haulock\'s PDF check. It rebuilds every saved version of the file, shows the exact text that changed (like $1,400.00 to $1,100.00), finds white-out boxes, typed-on-top and hidden text, and marks each spot on a preview of the page. It also tells you what is normal. No AI, and the file is never stored on our servers. Try 1 PDF scan free; after that it is $2.99 a scan (less when you buy 5 or more), or unlimited on paid plans.',
+    haulockHelpsCopy: 'Upload the rate con PDF to Haulock\'s PDF check. It rebuilds every saved version of the file, shows the exact text that changed (like $1,400.00 to $1,100.00), finds white-out boxes, typed-on-top and hidden text, and marks each spot on a preview of the page. It also tells you what is normal. No AI, and the file is never stored on our servers. Try 1 PDF scan free; after that it is $2.99 a scan (less when you buy 5 or more), each with a broker lookup included, or unlimited on paid plans.',
     keywords: ['percentage pay trucking', 'edited rate con', 'company driver rate con', 'owner operator percentage pay', 'check rate confirmation PDF', 'PDF forensics', '49 CFR 376.12'],
     bodyHtml: `
 <p>Most drivers paid by the load never see the broker's rate con. They see the copy their company passes along, or a load sheet with a number on it. If you are paid 25% of the line haul, or 88% as a leased owner-operator, that number is your paycheck.</p>
@@ -173,7 +173,7 @@ export const BLOG_POSTS: BlogPost[] = [
       creditUrl: 'https://haulock.com/watchlist',
     },
     haulockHelps: true,
-    haulockHelpsCopy: 'Every Haulock lookup reads FMCSA\'s insurance filings and flags a pending cancellation with its date and how many days are left. Add the carriers and brokers you work with to your Haulock watchlist and we check them every day, then email you when a cancellation is filed, and again if it is withdrawn. The free plan includes 1 watchlist entry; paid plans watch 25 or more.',
+    haulockHelpsCopy: 'Every Haulock lookup reads FMCSA\'s insurance filings and flags a pending cancellation with its date and how many days are left. Add the carriers and brokers you work with to your Haulock watchlist and we check them every day, then email you when a cancellation is filed, and again if it is withdrawn. The watchlist is included on paid plans, from 25 companies on Carrier.',
     keywords: ['insurance cancellation FMCSA', 'carrier insurance cancelled', 'pending cancellation trucking', 'broker bond cancellation', 'monitor carrier insurance', 'FMCSA insurance filings'],
     bodyHtml: `
 <p>Insurance rarely disappears overnight. When an insurer cancels a trucking policy, usually because the premium was not paid, it has to tell FMCSA first, typically 30 days before the cancellation takes effect. For those weeks the carrier is still insured, and the cancellation is sitting in public data for anyone who looks.</p>
@@ -221,7 +221,7 @@ export const BLOG_POSTS: BlogPost[] = [
       creditUrl: 'https://haulock.com/verify',
     },
     haulockHelps: true,
-    haulockHelpsCopy: 'Look up any broker or carrier by MC number, DOT number or name. Haulock pulls FMCSA\'s registry, insurance filings, authority history and safety data, checks the address, website and phone, and shows every finding with its points, its source and what to do about it. The free plan includes 3 lookups a month; paid plans are unlimited.',
+    haulockHelpsCopy: 'Look up any broker or carrier by MC number, DOT number or name. Haulock pulls FMCSA\'s registry, insurance filings, authority history and safety data, checks the address, website and phone, and shows every finding with its points, its source and what to do about it. Try 1 lookup free; after that, every $2.99 PDF scan includes a lookup, or paid plans are unlimited.',
     keywords: ['broker risk score', 'carrier risk score', 'is this broker safe', 'freight fraud check', 'FMCSA carrier check', 'how to vet a broker'],
     bodyHtml: `
 <p>When Haulock says a broker is Safe to book, or that you should Proceed with caution, that is not a feeling or a model's guess. Every lookup produces a list of findings. Each finding has a number of points, a plain explanation and the public source it came from. The score is the sum of those points, from 0 to 100. Lower is better.</p>
@@ -751,7 +751,7 @@ export const BLOG_POSTS: BlogPost[] = [
       'https://unsplash.com/photos/man-driving-tractor-trailer-close-up-photography-AeC60RYthVM',
     ),
     haulockHelps: true,
-    haulockHelpsCopy: 'Haulock runs all five of these checks in parallel, usually in under half a minute, and gives you a single risk score with a verdict. The free plan gives you three lookups a month, which is enough to vet anyone you have a doubt about. Paid plans cover everyone.',
+    haulockHelpsCopy: 'Haulock runs all five of these checks in parallel, usually in under half a minute, and gives you a single risk score with a verdict. You can try a lookup free, and after that every $2.99 PDF scan includes one. Paid plans cover everyone.',
     keywords: ['broker verification', 'vet a freight broker', 'FMCSA SAFER lookup', 'carrier due diligence', 'how to verify a broker'],
     bodyHtml: `
 <p>Most carriers have a vetting process for new brokers. Almost none run it on every load. The reason is simple: it takes too long. Here is a five-minute version that fits inside the call where you accept the load. Run it once, save it as a checklist, never haul for a ghost again.</p>

@@ -8,6 +8,7 @@ import { checkAddress } from '@/lib/places';
 import { isAdmin } from '@/lib/admin';
 import { resolveTeamContext } from '@/lib/teams';
 import { countMonthlyLookups } from '@/lib/usage';
+import { creditBalance, trialStatus } from '@/lib/pdf-credits';
 import { getServiceSupabase } from '@/lib/supabase/service';
 import { findCarrierWebsite, assessWebsiteOwnership } from '@/lib/website-finder';
 import { checkDomain } from '@/lib/domain';
@@ -144,6 +145,11 @@ export async function GET(req: Request) {
   }
 
   // Enforce plan limit on FMCSA calls (admins bypass all limits).
+  // Pay as you go (limit 0): the account's one free lookup in its first 30
+  // days, then a lookup credit (one comes with every PDF scan bought,
+  // lib/pdf-credits.ts). The credit is taken only once the lookup is saved,
+  // so a lookup that finds nothing costs nothing.
+  let chargeLookupCredit = false;
   if (supabase && user && !(await isAdmin(user.email))) {
     const ctx = await resolveTeamContext(user.id, enforcedPlanId(user));
     const plan = ctx.effectivePlan;
@@ -151,12 +157,22 @@ export async function GET(req: Request) {
     if (cap != null) {
       // Service-role count: RLS hides teammates' rows from the user's
       // client, which gave every team member the full team quota.
-      const count = await countMonthlyLookups(user.id, ctx, 'quick');
-      if ((count ?? 0) >= cap) {
-        return NextResponse.json({
-          error: `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} lookups on the ${plan.label} plan this month.`,
-          code: 'limit_reached', plan: plan.id, limit: cap, used: count ?? 0,
-        }, { status: 402 });
+      const count = cap > 0 ? await countMonthlyLookups(user.id, ctx, 'quick') : 0;
+      if (cap === 0 || (count ?? 0) >= cap) {
+        const svcPay = getServiceSupabase();
+        const trial = svcPay ? await trialStatus(svcPay, user, 'quick') : null;
+        if (!trial?.available) {
+          const credits = svcPay ? await creditBalance(svcPay, user.id, 'lookup') : 0;
+          if (credits <= 0) {
+            return NextResponse.json({
+              error: cap === 0
+                ? `Lookups on ${plan.label} come with PDF scans: every PDF scan you buy includes 1 broker / carrier lookup. Or upgrade for unlimited lookups.`
+                : `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} lookups on the ${plan.label} plan this month.`,
+              code: cap === 0 ? 'lookup_credits_needed' : 'limit_reached', plan: plan.id, limit: cap, used: count ?? 0,
+            }, { status: 402 });
+          }
+          chargeLookupCredit = true;
+        }
       }
     }
   }
@@ -1054,6 +1070,10 @@ export async function GET(req: Request) {
     }).select('id').single();
     if (saveErr) console.error('[verify] could not record lookup', saveErr.message);
     else scored.lookupId = saved.id;
+    if (chargeLookupCredit) {
+      const svcPay = getServiceSupabase();
+      if (svcPay) await svcPay.from('pdf_credits').insert({ user_id: user.id, delta: -1, reason: 'use', kind: 'lookup' }).then(({ error }) => { if (error) console.error('[verify] lookup credit not taken', error.message); });
+    }
   }
   return NextResponse.json(scored);
 }

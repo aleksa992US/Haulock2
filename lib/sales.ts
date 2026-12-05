@@ -142,7 +142,9 @@ export async function loadSalesLeads(svc: SupabaseClient): Promise<{ leads: Sale
       let segment: SalesSegment;
       if (plan.id !== 'free') segment = 'paying';
       else if (checkout) segment = 'checkout';
-      else if (freeLimit != null && l.month >= freeLimit) segment = 'limit';
+      // Pay as you go has no monthly lookups (limit 0): 'limit' means they
+      // used Haulock and their 30-day free trial is over.
+      else if (freeLimit === 0 ? l.total > 0 && ageDays > 30 : freeLimit != null && l.month >= freeLimit) segment = 'limit';
       else if (!u.email_confirmed_at) segment = 'unconfirmed';
       else if (l.total === 0 && ageDays <= 7) segment = 'new';
       else if (l.lastAt && now - new Date(l.lastAt).getTime() <= 30 * DAY) segment = 'active';
@@ -379,7 +381,7 @@ export function mergeVars(lead: Pick<SalesLead, 'name' | 'email' | 'company' | '
     name: lead.name || first || 'there',
     company: lead.company || 'your company',
     mc: lead.mc || '',
-    plan: lead.planLabel || 'Free',
+    plan: lead.planLabel || 'Pay as you go',
     lookups_this_month: String(lead.lookupsThisMonth ?? 0),
     lookups_total: String(lead.lookupsTotal ?? 0),
     free_limit: lead.freeLimit == null ? 'unlimited' : String(lead.freeLimit),

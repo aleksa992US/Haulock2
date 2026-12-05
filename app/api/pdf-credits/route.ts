@@ -4,7 +4,7 @@ import { getServiceSupabase } from '@/lib/supabase/service';
 import { enforcedPlanId } from '@/lib/plans';
 import { resolveTeamContext } from '@/lib/teams';
 import { isAdmin } from '@/lib/admin';
-import { PDF_MAX_QUANTITY, PDF_PRICE_TIERS, creditBalance, pdfTrialStatus } from '@/lib/pdf-credits';
+import { PDF_MAX_QUANTITY, PDF_PRICE_TIERS, creditBalance, trialStatus } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,6 +22,9 @@ export async function GET() {
 
   const ctx = await resolveTeamContext(user.id, enforcedPlanId(user));
   const payPerUse = ctx.effectivePlan.limits.pdfForensics === 0 && !(await isAdmin(user.email));
-  const [credits, trial] = await Promise.all([creditBalance(svc, user.id), pdfTrialStatus(svc, user)]);
-  return NextResponse.json({ payPerUse, credits, trial, tiers: PDF_PRICE_TIERS, maxQuantity: PDF_MAX_QUANTITY });
+  const [credits, lookupCredits, trial, lookupTrial] = await Promise.all([
+    creditBalance(svc, user.id, 'pdf'), creditBalance(svc, user.id, 'lookup'),
+    trialStatus(svc, user, 'forensics'), trialStatus(svc, user, 'quick'),
+  ]);
+  return NextResponse.json({ payPerUse, credits, lookupCredits, trial, lookupTrial, tiers: PDF_PRICE_TIERS, maxQuantity: PDF_MAX_QUANTITY });
 }

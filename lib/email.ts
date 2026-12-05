@@ -1050,7 +1050,7 @@ ${divider()}
   };
 }
 
-// Free-user nurture sequence — sent weekly to users still on Free who
+// Pay-as-you-go nurture sequence (plan id 'free') — sent weekly to users who
 // haven't unsubscribed. Three rotating angles keep the inbox from feeling
 // like a copy/paste loop: value-prop, proof-led, and limited-time-pitch.
 // Always carries the same NEW20 promo code so a single affiliate code
@@ -1065,14 +1065,14 @@ export function nurtureFreeUserTemplate(args: {
   const greeting = args.firstName ? `${args.firstName}, ` : '';
   const angles = [
     {
-      subject: `${args.firstName ? `${args.firstName}, ` : ''}your free Haulock has 3 lookups. ${args.promoCode} unlocks unlimited.`,
+      subject: `${args.firstName ? `${args.firstName}, ` : ''}check every load, not just some. ${args.promoCode} unlocks unlimited.`,
       preview: `Carrier plan + your unlimited lookups for 20% off the first month.`,
-      pill: 'You\'re on Free',
+      pill: 'You\'re on Pay as you go',
       pillBg: 'rgba(11,30,63,0.08)', pillColor: '#0B1E3F',
-      headline: `${greeting}3 lookups isn&rsquo;t enough when ${italicAccent('one bad load')} costs $4,200.`,
+      headline: `${greeting}paying per check adds up when ${italicAccent('one bad load')} costs $4,200.`,
       body: [
-        'We built Haulock for the moment you&rsquo;re staring at a rate con and your gut says <em style="color:#0B1E3F;">something\'s off</em>. The free plan gives you 3 lookups a month — fine for the curious, not enough for the operator who runs five trucks a day.',
-        'Carrier plan unlocks <strong>unlimited verifications, the rate-con PDF analyzer, and 25 watchlist slots</strong> for $49/month. With <strong>'+ args.promoCode +'</strong> it&rsquo;s $39.20 the first month.',
+        'We built Haulock for the moment you&rsquo;re staring at a rate con and your gut says <em style="color:#0B1E3F;">something\'s off</em>. On Pay as you go, a PDF scan is $2.99 and comes with a broker lookup — fine now and then, not for the operator who books five loads a day.',
+        'Carrier plan unlocks <strong>unlimited lookups and PDF scans, the load planner, and 25 watchlist slots</strong> for $49/month. With <strong>'+ args.promoCode +'</strong> it&rsquo;s $39.20 the first month.',
       ],
     },
     {
@@ -1083,7 +1083,7 @@ export function nurtureFreeUserTemplate(args: {
       headline: `${greeting}a Haulock user dodged a $${italicAccent('5,400')} double-broker last week.`,
       body: [
         'Real story: a carrier ran a broker through Haulock before tendering a rate. Surety bond cancelled three weeks ago, FMCSA address was a UPS Store, and two trade-press hits flagged the same operator under a different MC last year. Three signals, scanned in 2 seconds, and they walked away from a load they would have eaten.',
-        'You&rsquo;re on Free with 3 lookups a month. Carrier plan is unlimited. <strong>'+ args.promoCode +'</strong> takes 20% off your first month — and the kind of catch above is exactly what you start running into when verification stops being rationed.',
+        'You&rsquo;re on Pay as you go, paying per check. Carrier plan is unlimited. <strong>'+ args.promoCode +'</strong> takes 20% off your first month — and the kind of catch above is exactly what you start running into when verification stops being rationed.',
       ],
     },
     {
@@ -1174,40 +1174,49 @@ ${button(`${site}/checkout/carrier?billing=annual`, 'Get the year for $245 →')
   return { subject: s.subject, html: baseLayout({ preview: s.preview, body: s.body, unsubEmail: args.recipientEmail }) };
 }
 
-// Free-plan change notice: PDF checks become pay per use (lib/pdf-credits.ts).
-// Sent once, by hand, to Free users by /api/cron/pricing-email.
+// Notice to existing Free accounts: the plan is now Pay as you go
+// (lib/pdf-credits.ts). Sent once, by hand, by /api/cron/pricing-email.
 export function pricingUpdateEmailTemplate(args: { firstName?: string; recipientEmail: string; siteUrl: string }): { subject: string; html: string } {
   const site = args.siteUrl.replace(/\/$/, '');
   const mono = "font-family:'SF Mono',Menlo,Consolas,monospace;";
   const hi = args.firstName ? `${escapeHtml(args.firstName)}, ` : '';
-  const row = (n: string, price: string, each: string) => `
+  const row = (n: string, price: string) => `
 <tr>
   <td style="padding:12px 0;border-top:1px solid rgba(255,255,255,0.12);font-size:16px;color:#ffffff;">${n}</td>
-  <td style="padding:12px 0;border-top:1px solid rgba(255,255,255,0.12);font-size:16px;color:#ffffff;font-weight:700;text-align:right;">${price}</td>
-  <td style="padding:12px 0 12px 14px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;${mono}color:rgba(255,255,255,0.55);text-align:right;white-space:nowrap;">${each}</td>
+  <td style="padding:12px 0;border-top:1px solid rgba(255,255,255,0.12);font-size:16px;color:#ffffff;font-weight:700;text-align:right;">${price} <span style="font-size:12px;${mono}font-weight:400;color:rgba(255,255,255,0.55);">each</span></td>
 </tr>`;
+  const li = (html: string) => `<li style="margin:0 0 10px 0;">${html}</li>`;
   const body = `
-<div style="display:inline-block;padding:4px 10px;background:rgba(11,30,63,0.06);color:#0B1E3F;border-radius:999px;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;margin-bottom:16px;">Free plan update</div>
-${h1(`${hi}PDF scans are now ${italicAccent('pay as you go')}.`)}
-${p('Starting today, PDF tamper scans on the Free plan are pay as you go instead of 3 free a month. Everything else on your Free plan stays the same: 3 broker and carrier lookups a month, 10 load plans and your watchlist.')}
+<div style="display:inline-block;padding:4px 10px;background:rgba(11,30,63,0.06);color:#0B1E3F;border-radius:999px;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;margin-bottom:16px;">Plan update</div>
+${h1(`${hi}your Free plan is now ${italicAccent('Pay as you go')}.`)}
+${p('Starting today, the Free plan no longer includes monthly lookups or PDF scans. There is still no subscription and no monthly charge: you pay only for the checks you run.')}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 24px 0;background:#0B1E3F;border-radius:14px;border-collapse:separate;">
   <tr><td style="padding:22px 24px 10px;">
     <div style="font-size:11px;${mono}letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px;">PDF scans</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-      ${row('1 to 4 scans', '$2.99', 'each')}
-      ${row('5 to 9 scans', '$2.60', 'each')}
-      ${row('10 or more', '$2.30', 'each')}
+      ${row('1 to 4 scans', '$2.99')}
+      ${row('5 to 9 scans', '$2.60')}
+      ${row('10 or more', '$2.30')}
     </table>
-    <div style="font-size:13px;color:rgba(255,255,255,0.7);padding:12px 0 8px;">Buy as many as you need, and use them whenever you like. Credits never expire.</div>
+    <div style="font-size:14px;color:#ffffff;padding:12px 0 4px;"><strong>Every PDF scan includes 1 broker / carrier lookup.</strong></div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.7);padding:0 0 10px;">Buy as many as you need. Credits never expire.</div>
   </td></tr>
 </table>
-${p('If you check rate cons often, <strong>Carrier is $49 a month</strong> and includes unlimited PDF scans, unlimited broker and carrier lookups, and 15 rate con scans a month.')}
-${button(`${site}/verify`, 'Scan a PDF &rarr;')}
+<div style="margin:0 0 8px 0;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;color:rgba(11,30,63,0.55);">What changes for you</div>
+<ul style="margin:0 0 22px 0;padding-left:20px;font-size:15px;line-height:1.6;color:rgba(11,30,63,0.8);">
+  ${li('<strong style="color:#0B1E3F;">Broker / carrier lookups:</strong> no longer 3 free a month. You get 1 with every PDF scan you buy.')}
+  ${li('<strong style="color:#0B1E3F;">Load planner:</strong> now on paid plans.')}
+  ${li('<strong style="color:#DC2626;">Watchlist:</strong> now on paid plans. Companies on your watchlist are <strong style="color:#0B1E3F;">no longer checked</strong>, and you won&rsquo;t get an email if their authority or insurance changes. If you rely on those alerts, upgrade or check those companies yourself before you book.')}
+  ${li('<strong style="color:#0B1E3F;">Your lookup history</strong> stays in your account.')}
+</ul>
+${p('If you check loads every week, <strong>Carrier is $49 a month</strong>: unlimited lookups and PDF scans, the load planner, a 25-company watchlist and 15 rate con scans a month.')}
+${button(`${site}/verify`, 'Buy PDF scans &rarr;')}
+<div style="margin:-8px 0 8px 0;font-size:14px;"><a href="${site}/pricing" style="color:#0B1E3F;text-decoration:underline;">Compare plans</a></div>
 ${divider()}
 <div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Questions about this change? Write to <a href="mailto:contact@haulock.com" style="color:#0B1E3F;text-decoration:underline;">contact@haulock.com</a>.</div>`;
   return {
-    subject: 'A change to PDF scans on your Haulock Free plan',
-    html: baseLayout({ preview: 'Lookups stay free. PDF scans are now $2.99 each, down to $2.30 when you buy 10 or more.', body, unsubEmail: args.recipientEmail }),
+    subject: 'Your Haulock Free plan is now Pay as you go',
+    html: baseLayout({ preview: 'No more monthly free checks. PDF scans are $2.99 and each includes a broker lookup. Your watchlist is now on paid plans.', body, unsubEmail: args.recipientEmail }),
   };
 }
 
@@ -1340,7 +1349,7 @@ export function whatsNewTemplate(args: {
     {
       img: 'pdf-edits',
       alt: 'Haulock PDF check: the line haul changed from $1,400.00 to $1,100.00',
-      tag: tag('Try 1 scan free'),
+      tag: tag('Try 1 free · then $2.99'),
       title: 'See exactly what changed on a rate con',
       text: 'Upload the PDF. Haulock looks at every saved version of the file and shows each changed value before and after, plus white-out, hidden or moved text, removed pages and edits made after signing, boxed on the page.',
       link: link('/verify', 'Check a PDF'),
@@ -1348,7 +1357,7 @@ export function whatsNewTemplate(args: {
     {
       img: 'inspections',
       alt: 'Inspections per month and the latest roadside inspections',
-      tag: tag('Free · alerts on paid plans'),
+      tag: tag('In every lookup · alerts on paid plans'),
       title: 'Every roadside inspection and crash',
       text: 'Reports now list the last 24 months of inspections and crashes: when, where and what the officer found. For your own company, we email you as soon as FMCSA posts a new inspection or crash on your DOT.',
       link: link('/verify', 'Look up a carrier'),
@@ -1363,10 +1372,10 @@ export function whatsNewTemplate(args: {
     },
   ];
   const rows = [
-    { tag: tag('Free · 10 a month'), title: 'Load planner', text: 'Enter pickup and delivery to get the truck route, empty and loaded miles, drive time with 10-hour breaks, what&rsquo;s left after fuel and driver pay, and your break-even rate per mile.', link: link('/planner', 'Plan a load') },
-    { tag: tag('Free'), title: 'Officers, phone and email on record', text: 'Reports show the officers on the company&rsquo;s FMCSA filing and the phone and email on record. Call that number and ask for them by name.', link: '' },
-    { tag: tag('Free'), title: 'Authority history', text: 'We read the full authority history and flag an MC that was reactivated after a long gap, a common fraud pattern.', link: '' },
-    { tag: tag('Free'), title: 'Share a report as a PDF', text: 'Export any report as a clean PDF, or email it straight to dispatch (up to 10 people) with a note.', link: '' },
+    { tag: tag('Try 1 free · paid plans', true), title: 'Load planner', text: 'Enter pickup and delivery to get the truck route, empty and loaded miles, drive time with 10-hour breaks, what&rsquo;s left after fuel and driver pay, and your break-even rate per mile.', link: link('/planner', 'Plan a load') },
+    { tag: tag('Every plan'), title: 'Officers, phone and email on record', text: 'Reports show the officers on the company&rsquo;s FMCSA filing and the phone and email on record. Call that number and ask for them by name.', link: '' },
+    { tag: tag('Every plan'), title: 'Authority history', text: 'We read the full authority history and flag an MC that was reactivated after a long gap, a common fraud pattern.', link: '' },
+    { tag: tag('Every plan'), title: 'Share a report as a PDF', text: 'Export any report as a clean PDF, or email it straight to dispatch (up to 10 people) with a note.', link: '' },
     { tag: tag('Paid plans', true), title: 'See how often you&rsquo;re checked', text: 'Claim your company to see how many times your MC was checked on Haulock, week by week (counts only, never who), plus a daily watch on your own FMCSA record.', link: link('/dashboard', 'Open your company') },
   ];
 
@@ -1400,19 +1409,19 @@ export function whatsNewTemplate(args: {
   const body = `
 <div style="display:inline-block;padding:4px 10px;background:rgba(11,30,63,0.06);color:#0B1E3F;border-radius:999px;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;margin-bottom:16px;">What&rsquo;s new · October 2026</div>
 ${h1(`Eight new ways to check a load ${italicAccent('before you haul it.')}`)}
-${p(`${hello} what&rsquo;s new on Haulock. Most of it works on the free plan.`)}
+${p(`${hello} what&rsquo;s new on Haulock. You can try most of it free.`)}
 ${featuredHtml}
 <div style="margin:8px 0 4px 0;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;color:rgba(11,30,63,0.55);">Also new</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">${rowsHtml}
 </table>
 ${button(`${site}/dashboard`, 'Open Haulock →')}
 ${divider()}
-<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Free plan: 3 lookups and 10 load plans a month, and 1 free PDF scan, no credit card. Paid plans start at $49/month.</div>`;
+<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Try 1 lookup, 1 PDF scan and 1 load plan free, no credit card. Then $2.99 a PDF scan with a lookup included, or paid plans from $49/month.</div>`;
 
   return {
     subject: 'New on Haulock: see exactly what changed on a rate con, and 7 more',
     html: baseLayout({
-      preview: 'PDF edit check, inspection alerts, COI check, a load planner and more. Most of it works on the free plan.',
+      preview: 'PDF edit check, inspection alerts, COI check, a load planner and more. You can try most of it free.',
       body,
       unsubEmail: args.recipientEmail,
     }),

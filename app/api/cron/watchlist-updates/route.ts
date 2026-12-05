@@ -249,14 +249,14 @@ async function run(req: Request) {
     if (batch.length < 1000) break;
   }
 
-  // Own-company monitoring is a paid feature, checked when it's turned on.
-  // Re-check here so it stops after a downgrade to Free.
-  const ownUserIds = Array.from(new Set(rows.filter((r: any) => r.data?.own === true).map((r: any) => r.user_id as string)));
-  const ownPlans = await currentPlansFor(ownUserIds);
-  const ownAllowed = new Set<string>();
-  for (const id of ownUserIds) {
-    const plan = ownPlans.get(id) || 'free';
-    if (plan !== 'free' || (await isAdmin(userMap.get(id)?.email))) ownAllowed.add(id);
+  // The watchlist and own-company monitoring are paid features (Pay as you
+  // go has neither). Checked here every run, so they stop after a downgrade.
+  const rowUserIds = Array.from(new Set(rows.map((r: any) => r.user_id as string)));
+  const rowPlans = await currentPlansFor(rowUserIds);
+  const paidAllowed = new Set<string>();
+  for (const id of rowUserIds) {
+    const plan = rowPlans.get(id) || 'free';
+    if (plan !== 'free' || (await isAdmin(userMap.get(id)?.email))) paidAllowed.add(id);
   }
 
   let processed = 0;
@@ -272,8 +272,8 @@ async function run(req: Request) {
     processed += 1;
     const u = userMap.get(row.user_id);
     if (!u?.email) { skipped += 1; continue; }
-    if (row.data?.own === true && !ownAllowed.has(row.user_id)) {
-      results.push({ id: row.id, status: 'own-not-in-plan' });
+    if (!paidAllowed.has(row.user_id)) {
+      results.push({ id: row.id, status: row.data?.own === true ? 'own-not-in-plan' : 'not-in-plan' });
       if (!dryRun) await svc.from('watchlist').update({ last_checked: checkedAt }).eq('id', row.id);
       skipped += 1;
       continue;
