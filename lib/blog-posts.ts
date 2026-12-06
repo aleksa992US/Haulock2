@@ -36,6 +36,81 @@ const unsplashHero = (id: string, alt: string, credit: string, creditUrl: string
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'check-rate-con-for-2-99-in-seconds',
+    title: 'How to Check Your Rate Con for $2.99 in a Few Seconds',
+    description: 'No subscription needed. Upload the rate con PDF, and in a few seconds Haulock shows whether it was edited, what changed and where. Your first check is free, then $2.99 a check.',
+    topic: 'PDF forensics',
+    publishedAt: '2026-12-05',
+    readingMinutes: 4,
+    hero: {
+      src: '/blog/check-rate-con-for-2-99.jpg',
+      alt: 'Haulock PDF forensics check showing a rate con line haul changed from $3,100.00 to $2,500.00, a $600 cut, for $2.99',
+      credit: 'Haulock',
+      creditUrl: 'https://haulock.com/verify',
+    },
+    haulockHelps: true,
+    haulockHelpsCopy: 'Sign up free and try 1 PDF forensics check in your first 30 days. After that it is $2.99 a check with no subscription ($2.60 each for 5 or more, $2.30 each for 10 or more), every check comes with a broker / carrier lookup, and credits never expire. No AI reads your document, and the file is never stored on our servers.',
+    keywords: ['check rate con', 'rate confirmation check', 'edited rate con', 'PDF forensics', 'pay as you go', 'no subscription', 'owner operator rate con', 'rate con fraud'],
+    bodyHtml: `
+<p>You do not need a monthly plan to find out if your rate con was changed. With Haulock's Pay as you go, one PDF forensics check costs $2.99, takes a few seconds, and your first one is free.</p>
+<p>Here is exactly how it works, from the PDF in your email to the answer on your screen.</p>
+
+<h2>What you need</h2>
+<ul>
+  <li><strong>The rate con as a PDF</strong>, the file the broker or your company sent you. Not a screenshot or a photo: a picture has no history inside it to check.</li>
+  <li><strong>A Haulock account.</strong> Signing up is free and there is no subscription.</li>
+</ul>
+
+<h2>Step by step</h2>
+<ol>
+  <li><strong>Sign up at haulock.com.</strong> A new account can try 1 PDF forensics check free in its first 30 days, along with 1 broker / carrier lookup and 1 load plan.</li>
+  <li><strong>Open Verify and pick PDF forensics.</strong></li>
+  <li><strong>Drop in the PDF</strong>, up to 15 MB.</li>
+  <li><strong>Read the answer.</strong> In a few seconds you get a tamper score from 0 to 100 (0 to 19 clean, 20 to 49 worth a look, 50 or more likely edited) and a plain-English summary.</li>
+  <li><strong>See what changed.</strong> Haulock rebuilds every saved version inside the file and compares them line by line, so you see the exact before and after. For example: <em>Line haul: $3,100.00</em> became <em>Line haul: $2,500.00</em>.</li>
+  <li><strong>See where.</strong> Every finding is boxed on a preview of your page.</li>
+</ol>
+
+<h2>What $2.99 gets you</h2>
+<ul>
+  <li><strong>One PDF forensics check</strong> on one rate con.</li>
+  <li><strong>One broker / carrier lookup</strong> with every check you buy, so you can also check who sent it.</li>
+  <li><strong>No subscription and no monthly bill.</strong> Credits never expire.</li>
+  <li><strong>Your check back if the PDF cannot be read,</strong> for example when it is password-protected.</li>
+</ul>
+<p>Buying more at once costs less per check:</p>
+<ul>
+  <li><strong>1 to 4 checks:</strong> $2.99 each</li>
+  <li><strong>5 to 9 checks:</strong> $2.60 each</li>
+  <li><strong>10 or more:</strong> $2.30 each</li>
+</ul>
+<p>You pay by card through Stripe. When you run out, Haulock asks how many checks you want, and you can buy more anytime under Plan &amp; billing.</p>
+
+<h2>What the check looks for</h2>
+<ul>
+  <li><strong>Text changed in a later save.</strong> The strongest sign: the earlier version is still inside the file.</li>
+  <li><strong>White-out boxes</strong> drawn over the original text, with new text on top.</li>
+  <li><strong>Text boxes typed on top</strong> of the page, and hidden or invisible text.</li>
+  <li><strong>Changes made after a digital signature,</strong> and pages removed in a later save.</li>
+  <li><strong>Online editors</strong> written into the file's history, and dates that do not add up.</li>
+</ul>
+<p>It also tells you what is normal, like filled-in form fields, signatures and the text layer on a scan, so an honest rate con is not flagged. No AI reads your document, and the file is not stored on our servers.</p>
+
+<h2>Is $2.99 worth it?</h2>
+<p>In the example above, the rate was cut by $600. A leased owner-operator paid 88% of the load loses $528 on that one load. A company driver at 25% loses $150. The check costs $2.99.</p>
+<p>If you check loads every week, the Carrier plan ($49 a month) includes unlimited PDF forensics and broker / carrier lookups, the load planner and 15 full rate con checks a month. If you only haul a few loads a month, pay as you go.</p>
+
+<h2>If the check finds an edit</h2>
+<ol>
+  <li><strong>Keep both versions.</strong> The earlier version inside the PDF is your evidence.</li>
+  <li><strong>Get the rate con straight from the broker,</strong> and confirm the rate on the phone number FMCSA has for them, not the number on the PDF.</li>
+  <li><strong>Ask before you accuse.</strong> A broker can send a corrected rate con, and rates do get renegotiated. A changed number shows what changed, not who changed it or why.</li>
+</ol>
+<p>A few seconds and $2.99. Check the rate con before you haul the load.</p>
+`,
+  },
+
+  {
     slug: 'do-you-trust-your-company-check-rate-con-percentage-pay',
     title: 'Do You Trust Your Company? How to Check the Rate Con Behind Your Percentage Pay',
     description: 'If you are paid a percentage of the load, your pay is only as honest as the rate con you are shown. Here is how a PDF forensics check finds an edited rate, step by step, and what it cannot tell you.',
