@@ -1031,7 +1031,7 @@ const HERO_SCENARIOS: Array<{
   communityAlert: string;
 }> = [
   {
-    name: 'Nationwide Cargo Solutions Inc',
+    name: 'Dravenport Cargo Solutions Inc',
     mc: 'MC-612•••', dot: 'DOT-2184•••', score: 84,
     entity: 'BROKER',
     badgeLabel: 'HIGH RISK', badgeColor: '#DC2626',
@@ -1059,7 +1059,7 @@ const HERO_SCENARIOS: Array<{
     communityAlert: 'Web reputation: 6 trade-press hits · linked to 4 flagged MCs',
   },
   {
-    name: 'Redline Transport Brokerage',
+    name: 'Tavrenna Transport Brokerage',
     mc: 'MC-508•••', dot: 'DOT-1884•••', score: 52,
     entity: 'BROKER',
     badgeLabel: 'CAUTION', badgeColor: '#F59E0B',
@@ -1073,7 +1073,7 @@ const HERO_SCENARIOS: Array<{
     communityAlert: 'Web reputation: 1 trade-press mention · clean enforcement record',
   },
   {
-    name: 'Crossroads Brokerage Partners',
+    name: 'Oskelund Brokerage Partners',
     mc: 'MC-704•••', dot: 'DOT-2961•••', score: 44,
     entity: 'BROKER',
     badgeLabel: 'CAUTION', badgeColor: '#F59E0B',
@@ -1087,7 +1087,7 @@ const HERO_SCENARIOS: Array<{
     communityAlert: 'No web reputation hits · limited public footprint',
   },
   {
-    name: 'Keystone Freight Network',
+    name: 'Corvalith Freight Network',
     mc: 'MC-128•••', dot: 'DOT-0891•••', score: 18,
     entity: 'BROKER+CARRIER',
     badgeLabel: 'VERIFIED', badgeColor: '#16A34A',
@@ -1115,7 +1115,7 @@ const HERO_SCENARIOS: Array<{
     communityAlert: 'Officer linked to 3 revoked authorities (FMCSA archive)',
   },
   {
-    name: 'Eastline Cargo Services',
+    name: 'Quarnell Cargo Services',
     mc: 'MC-339•••', dot: 'DOT-1547•••', score: 62,
     entity: 'CARRIER',
     badgeLabel: 'CAUTION', badgeColor: '#F59E0B',
@@ -1129,7 +1129,7 @@ const HERO_SCENARIOS: Array<{
     communityAlert: 'Web reputation: 1 mention · 24-month inspection record reviewed',
   },
   {
-    name: 'Atlas Carrier Group LLC',
+    name: 'Ostravane Carrier Group LLC',
     mc: 'MC-672•••', dot: 'DOT-2438•••', score: 48,
     entity: 'CARRIER',
     badgeLabel: 'CAUTION', badgeColor: '#F59E0B',
@@ -1143,7 +1143,7 @@ const HERO_SCENARIOS: Array<{
     communityAlert: 'No web reputation hits · short operating history',
   },
   {
-    name: 'Ironvale Freight Lines LLC',
+    name: 'Ferrowind Freight Lines LLC',
     mc: 'MC-441•••', dot: 'DOT-1226•••', score: 88,
     entity: 'BROKER+CARRIER',
     badgeLabel: 'HIGH RISK', badgeColor: '#DC2626',
@@ -2231,7 +2231,7 @@ function RateConScanProgress({ fileName }: { fileName?: string }) {
 // fallback — so the section is never empty before the first scan lands.
 function InTheWildCard({ featured }: { featured?: LandingFeaturedScan }) {
   const FALLBACK = {
-    name: 'Westport Logistics Group LLC',
+    name: 'Marrowick Logistics Group LLC',
     mc: 'MC-637•••',
     dot: 'DOT-3019•••',
     score: 78,
@@ -2348,11 +2348,11 @@ const RATE_CON_TEMPLATES: Array<{
   emailDomainTld: string; // .net / .com / .co / etc — preserves shape without leaking name
   phone: string;
 }> = [
-  { brand: 'WESTPORT LOGISTICS',     tagline: 'Professional Logistics Solutions', mc: 'MC-637•••', dot: 'DOT-3019•••', loadId: 'RC-2026-0481', date: '04/23/2026',
+  { brand: 'MARROWICK LOGISTICS',    tagline: 'Professional Logistics Solutions', mc: 'MC-637•••', dot: 'DOT-3019•••', loadId: 'RC-2026-0481', date: '04/23/2026',
     pickup:   { name: 'Thompson Distribution Center', line: 'Dallas, TX 75201 · 04/24 08:00' },
     delivery: { name: 'Atlanta Warehouse Co.',        line: 'Atlanta, GA 30303 · 04/26 14:00' },
     miles: 790,  rate: '$2,450.00', emailDomainTld: '.net', phone: '(305) 555-0183' },
-  { brand: 'NIGHTHAWK FREIGHT',      tagline: 'Premium Carrier Network',          mc: 'MC-498•••', dot: 'DOT-2851•••', loadId: 'RC-2026-1147', date: '04/19/2026',
+  { brand: 'VESPERLY FREIGHT',       tagline: 'Premium Carrier Network',          mc: 'MC-498•••', dot: 'DOT-2851•••', loadId: 'RC-2026-1147', date: '04/19/2026',
     pickup:   { name: 'Riverside Foods Cold Storage', line: 'Fresno, CA 93706 · 04/20 06:30' },
     delivery: { name: 'Pacific Grocer DC',            line: 'Seattle, WA 98108 · 04/22 16:00' },
     miles: 950,  rate: '$3,180.00', emailDomainTld: '.com', phone: '(702) 555-0427' },
@@ -2360,19 +2360,19 @@ const RATE_CON_TEMPLATES: Array<{
     pickup:   { name: 'Midwest Steel Yard #4',        line: 'Gary, IN 46402 · 04/16 09:00' },
     delivery: { name: 'East Coast Fabricators',       line: 'Newark, NJ 07105 · 04/18 12:00' },
     miles: 740,  rate: '$1,925.00', emailDomainTld: '.net', phone: '(908) 555-0316' },
-  { brand: 'SUMMIT TRANSPORT GROUP', tagline: 'Trusted Since 2014',               mc: 'MC-552•••', dot: 'DOT-2614•••', loadId: 'RC-2026-2041', date: '04/11/2026',
+  { brand: 'HALDREN TRANSPORT GROUP', tagline: 'Trusted Since 2014',               mc: 'MC-552•••', dot: 'DOT-2614•••', loadId: 'RC-2026-2041', date: '04/11/2026',
     pickup:   { name: 'Sunbelt Building Supply',      line: 'Phoenix, AZ 85007 · 04/12 07:15' },
     delivery: { name: 'Front Range Construction',     line: 'Denver, CO 80216 · 04/13 18:00' },
     miles: 860,  rate: '$2,290.00', emailDomainTld: '.co',  phone: '(480) 555-0291' },
-  { brand: 'IRONSIDE LOGISTICS',     tagline: 'Reliable. Fast. Insured.',         mc: 'MC-104•••', dot: 'DOT-1772•••', loadId: 'RC-2026-0359', date: '04/22/2026',
+  { brand: 'ORVENTA LOGISTICS',      tagline: 'Reliable. Fast. Insured.',         mc: 'MC-104•••', dot: 'DOT-1772•••', loadId: 'RC-2026-0359', date: '04/22/2026',
     pickup:   { name: 'Gulf Coast Polymers Inc.',     line: 'Houston, TX 77002 · 04/23 11:00' },
     delivery: { name: 'Lakeside Manufacturing',       line: 'Chicago, IL 60607 · 04/25 09:30' },
     miles: 1080, rate: '$3,420.00', emailDomainTld: '.com', phone: '(346) 555-0654' },
-  { brand: 'CRESCENT FREIGHT LINE',  tagline: 'Specialized Heavy Haul',           mc: 'MC-826•••', dot: 'DOT-3927•••', loadId: 'RC-2026-1763', date: '04/17/2026',
+  { brand: 'LUMARETH FREIGHT LINE',  tagline: 'Specialized Heavy Haul',           mc: 'MC-826•••', dot: 'DOT-3927•••', loadId: 'RC-2026-1763', date: '04/17/2026',
     pickup:   { name: 'Cypress Plant Equipment',      line: 'Baton Rouge, LA 70802 · 04/18 05:00' },
     delivery: { name: 'Highland Energy Services',     line: 'Tulsa, OK 74103 · 04/19 22:00' },
     miles: 660,  rate: '$2,150.00', emailDomainTld: '.io',  phone: '(225) 555-0148' },
-  { brand: 'KEYSTONE FREIGHTWAYS',   tagline: 'East Coast Specialists',           mc: 'MC-329•••', dot: 'DOT-1184•••', loadId: 'RC-2026-0912', date: '04/14/2026',
+  { brand: 'VALMORA FREIGHTWAYS',    tagline: 'East Coast Specialists',           mc: 'MC-329•••', dot: 'DOT-1184•••', loadId: 'RC-2026-0912', date: '04/14/2026',
     pickup:   { name: 'Beacon Industrial Parts',      line: 'Pittsburgh, PA 15203 · 04/15 08:45' },
     delivery: { name: 'Riverbend Assembly Plant',     line: 'Detroit, MI 48207 · 04/15 19:30' },
     miles: 290,  rate: '$1,180.00', emailDomainTld: '.us',  phone: '(412) 555-0780' },
@@ -2380,7 +2380,7 @@ const RATE_CON_TEMPLATES: Array<{
     pickup:   { name: 'Long Beach Port Terminal 7',   line: 'Long Beach, CA 90802 · 04/21 04:00' },
     delivery: { name: 'High Desert Distribution',     line: 'Las Vegas, NV 89030 · 04/21 21:00' },
     miles: 270,  rate: '$1,640.00', emailDomainTld: '.net', phone: '(562) 555-0974' },
-  { brand: 'CARDINAL LANE EXPRESS',  tagline: 'Premium Dry Van Carrier',          mc: 'MC-847•••', dot: 'DOT-3461•••', loadId: 'RC-2026-2208', date: '04/13/2026',
+  { brand: 'SELVANTE EXPRESS',       tagline: 'Premium Dry Van Carrier',          mc: 'MC-847•••', dot: 'DOT-3461•••', loadId: 'RC-2026-2208', date: '04/13/2026',
     pickup:   { name: 'Bluegrass Beverage Co.',       line: 'Louisville, KY 40202 · 04/14 06:00' },
     delivery: { name: 'Carolina Wholesale Foods',     line: 'Charlotte, NC 28208 · 04/14 21:00' },
     miles: 525,  rate: '$1,775.00', emailDomainTld: '.com', phone: '(502) 555-0231' },
