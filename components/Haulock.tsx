@@ -6163,8 +6163,9 @@ function FmcsaStatsCard() {
   );
 }
 
-// Money collected for Haulock subscriptions (paid Stripe invoices, net of
-// refunds and Stripe fees), all-time and by month.
+// Money collected by Haulock: subscriptions (paid Stripe invoices) and Pay as
+// you go purchases (one-time Checkout payments), net of refunds and Stripe
+// fees, all-time and by month, plus the newest orders.
 function RevenueCard() {
   const [data, setData] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -6193,13 +6194,13 @@ function RevenueCard() {
     <div className="p-4 bg-[#0B1E3F]/[0.04] rounded-xl">
       <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">{label}</div>
       <div className="text-2xl font-semibold mt-1">{data ? money(val(t)) : '—'}</div>
-      <div className="text-[11px] text-[#0B1E3F]/50 mt-0.5">{data ? `${t?.invoices || 0} payment${t?.invoices === 1 ? '' : 's'}${sub ? ` · ${sub}` : ''}` : ''}</div>
+      <div className="text-[11px] text-[#0B1E3F]/50 mt-0.5">{data ? `${t?.invoices || 0} payment${t?.invoices === 1 ? '' : 's'}${t?.payg ? ` · ${t.payg} pay as you go` : ''}${sub ? ` · ${sub}` : ''}` : ''}</div>
     </div>
   );
   return (
     <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-5 card-shadow text-[#0B1E3F]">
       <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-        <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/55">Revenue · subscriptions</div>
+        <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/55">Revenue · subscriptions & pay as you go</div>
         <div className="flex items-center gap-3">
           {/* Collected = paid minus refunds; Net also takes off Stripe's fees. */}
           <div className="flex p-0.5 bg-[#0B1E3F]/5 rounded-full text-xs">
@@ -6246,9 +6247,31 @@ function RevenueCard() {
             </table>
           </details>
           <div className="mt-3 text-[11px] text-[#0B1E3F]/45">
-            Paid Stripe invoices for Haulock plans only (the Stripe account&apos;s other products are excluded). Months are UTC.{data?.truncated ? ' Showing the newest 5,000 invoices.' : ''}{data?.cached ? ' Cached up to 10 minutes; Refresh pulls live.' : ''}
+            Paid Stripe invoices for Haulock plans, plus Pay as you go purchases (PDF forensics checks); the Stripe account&apos;s other products are excluded. Months are UTC.{data?.truncated ? ' Showing the newest 5,000 payments.' : ''}{data?.cached ? ' Cached up to 10 minutes; Refresh pulls live.' : ''}
           </div>
         </>
+      )}
+      {data?.paygNote && <div className="mt-2 text-[11px] text-[#B45309]">{data.paygNote}</div>}
+      {(data?.recentOrders || []).length > 0 && (
+        <div className="mt-5">
+          <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55 mb-2">Recent orders</div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead><tr className="text-left text-[#0B1E3F]/55 mono uppercase tracking-wider"><th className="py-1.5">Date</th><th>Type</th><th>Customer</th><th>What</th><th className="text-right">Paid</th></tr></thead>
+              <tbody>
+                {data.recentOrders.map((o: any, i: number) => (
+                  <tr key={i} className="border-t border-[#0B1E3F]/5">
+                    <td className="py-1.5 whitespace-nowrap">{new Date(o.at * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</td>
+                    <td><span className={`px-2 py-0.5 rounded-full text-[10px] mono ${o.kind === 'payg' ? 'bg-[#FF6B35]/10 text-[#C2410C]' : 'bg-[#0B1E3F]/5 text-[#0B1E3F]/70'}`}>{o.kind === 'payg' ? 'Pay as you go' : 'Subscription'}</span></td>
+                    <td className="truncate max-w-[180px]">{o.email || '—'}</td>
+                    <td className="truncate max-w-[220px] text-[#0B1E3F]/70">{o.detail}</td>
+                    <td className="text-right mono">{money(o.amount)}{o.refunded ? <span className="text-[#DC2626]"> (−{money(o.refunded)})</span> : null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
     </div>
   );
