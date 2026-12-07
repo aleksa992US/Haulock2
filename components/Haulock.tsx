@@ -7852,7 +7852,7 @@ function SalesPage() {
   const [pipelineReady, setPipelineReady] = useState(true);
   const [adminEmail, setAdminEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<'people' | 'campaigns'>('people');
+  const [view, setView] = useState<'people' | 'campaigns' | 'payg'>('people');
   const [filter, setFilter] = useState<SalesFilter>('hot');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -7991,14 +7991,16 @@ function SalesPage() {
           <h1 className="text-4xl serif italic text-[#0B1E3F]">Turn free users into customers.</h1>
           <p className="text-[#0B1E3F]/60 mt-2 text-sm max-w-2xl">Everyone who signed up, sorted by how close they are to paying. Email one person or a whole group, personalized with their own lookups.</p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={exportCsv} disabled={!shown.length} className="px-4 py-2 border border-[#0B1E3F]/15 bg-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/5 flex items-center gap-1.5 disabled:opacity-50"><Download className="w-3.5 h-3.5" /> Export CSV</button>
-          <button onClick={load} className="px-4 py-2 border border-[#0B1E3F]/15 bg-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/5">Refresh</button>
-        </div>
+        {view === 'people' && (
+          <div className="flex gap-2">
+            <button onClick={exportCsv} disabled={!shown.length} className="px-4 py-2 border border-[#0B1E3F]/15 bg-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/5 flex items-center gap-1.5 disabled:opacity-50"><Download className="w-3.5 h-3.5" /> Export CSV</button>
+            <button onClick={load} className="px-4 py-2 border border-[#0B1E3F]/15 bg-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/5">Refresh</button>
+          </div>
+        )}
       </div>
 
       <div className="flex gap-1 p-1 bg-[#0B1E3F]/5 rounded-full w-fit">
-        {([{ id: 'people', label: 'People' }, { id: 'campaigns', label: 'Sent emails' }] as const).map((t) => (
+        {([{ id: 'people', label: 'People' }, { id: 'campaigns', label: 'Sent emails' }, { id: 'payg', label: 'PDF forensics payments' }] as const).map((t) => (
           <button key={t.id} onClick={() => setView(t.id)}
             className={`px-4 py-2 rounded-full text-sm font-medium transition ${view === t.id ? 'bg-[#0B1E3F] text-white' : 'text-[#0B1E3F]/60 hover:text-[#0B1E3F]'}`}>
             {t.label}
@@ -8014,6 +8016,7 @@ function SalesPage() {
       {error && <div className="text-sm text-[#DC2626]">{error}</div>}
 
       {view === 'campaigns' && <SalesCampaigns />}
+      {view === 'payg' && <SalesPaygPayments />}
 
       {view === 'people' && (<>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -8588,6 +8591,113 @@ function SalesComposer({ recipients, audience, adminEmail, onClose, onSent }: {
       </div>
     </div>,
     document.body,
+  );
+}
+
+// Sales → "PDF forensics payments": every Pay as you go purchase, one row
+// per payment (from /api/admin/payg-payments).
+function SalesPaygPayments() {
+  const [data, setData] = useState<any | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const load = async () => {
+    setLoading(true); setError(null);
+    try {
+      const r = await fetch('/api/admin/payg-payments');
+      const d = await r.json();
+      if (!r.ok) throw new Error(d?.error || `Failed (${r.status})`);
+      setData(d);
+    } catch (e: any) {
+      setError(e?.message || 'Failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { load(); }, []);
+  const money = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format((cents || 0) / 100);
+  const all: any[] = data?.payments || [];
+  const q = search.trim().toLowerCase();
+  const shown = q ? all.filter((p) => `${p.email || ''} ${p.name || ''}`.toLowerCase().includes(q)) : all;
+  const t = data?.totals;
+  const exportCsv = () => {
+    const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const cols = ['date', 'email', 'name', 'checks', 'price_per_check', 'paid', 'refunded', 'stripe_fee', 'net', 'credited', 'stripe_payment'];
+    const rows = shown.map((p) => [p.at, p.email, p.name, p.quantity, p.quantity ? (p.amount / p.quantity / 100).toFixed(2) : '', (p.amount / 100).toFixed(2), (p.refunded / 100).toFixed(2), p.fee == null ? '' : (p.fee / 100).toFixed(2), p.fee == null ? '' : ((p.amount - p.refunded - p.fee) / 100).toFixed(2), p.credited ? 'yes' : 'no', p.paymentId || p.sessionId || '']);
+    const csv = [cols.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `haulock-pdf-forensics-payments-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  };
+  const tile = (label: string, value: string, sub?: string) => (
+    <div className="p-4 bg-white border border-[#0B1E3F]/10 rounded-xl">
+      <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">{label}</div>
+      <div className="text-2xl font-semibold mt-1">{value}</div>
+      {sub && <div className="text-[11px] text-[#0B1E3F]/50 mt-0.5">{sub}</div>}
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {tile('Collected', t ? money(t.collected) : '—', t ? `${t.payments} payment${t.payments === 1 ? '' : 's'}${t.refunded ? ` · ${money(t.refunded)} refunded` : ''}` : undefined)}
+        {tile('Net after Stripe fees', t ? money(t.collected - t.fees) : '—', t?.fees ? `${money(t.fees)} in fees` : undefined)}
+        {tile('PDF checks sold', t ? String(t.checksSold) : '—', t ? `${t.buyers} buyer${t.buyers === 1 ? '' : 's'}` : undefined)}
+        {tile('Checks used', t ? String(t.checksUsed) : '—', t ? `${Math.max(0, t.checksSold - t.checksUsed)} still unused` : undefined)}
+      </div>
+      {t?.notCredited > 0 && (
+        <div className="p-3 bg-[#DC2626]/10 border border-[#DC2626]/30 rounded-xl text-sm text-[#991B1B]">
+          <strong>{t.notCredited} paid order{t.notCredited === 1 ? '' : 's'} never got credits.</strong> The customer paid in Stripe but no PDF checks were added to their account. They&apos;re marked &quot;Not credited&quot; below.
+        </div>
+      )}
+      {data?.stripeNote && <div className="text-[11px] text-[#B45309]">{data.stripeNote}</div>}
+      {error && <div className="text-sm text-[#DC2626]">{error}</div>}
+      <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 card-shadow">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-b border-[#0B1E3F]/10">
+          <div className="relative w-full sm:w-72">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#0B1E3F]/40" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by email or name" className="w-full pl-8 pr-3 py-2 text-sm border border-[#0B1E3F]/15 rounded-full focus:outline-none focus:border-[#0B1E3F]/40" />
+          </div>
+          <div className="flex gap-2">
+            <button onClick={exportCsv} disabled={!shown.length} className="px-4 py-2 border border-[#0B1E3F]/15 bg-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/5 flex items-center gap-1.5 disabled:opacity-50"><Download className="w-3.5 h-3.5" /> Export CSV</button>
+            <button onClick={load} disabled={loading} className="px-4 py-2 border border-[#0B1E3F]/15 bg-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/5 disabled:opacity-50">{loading ? 'Loading…' : 'Refresh'}</button>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[10px] text-[#0B1E3F]/55 mono uppercase tracking-wider">
+                <th className="px-4 py-2.5">Date</th><th className="px-2">Customer</th><th className="px-2 text-right">Checks</th><th className="px-2 text-right">Per check</th><th className="px-2 text-right">Paid</th><th className="px-2 text-right">Stripe fee</th><th className="px-2 text-right">Net</th><th className="px-2">Buyer has used</th><th className="px-4">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((p, i) => (
+                <tr key={p.sessionId || i} className="border-t border-[#0B1E3F]/5 align-top">
+                  <td className="px-4 py-2.5 whitespace-nowrap">{new Date(p.at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</td>
+                  <td className="px-2 py-2.5 max-w-[240px]"><div className="truncate">{p.email || '—'}</div>{p.name && <div className="text-[11px] text-[#0B1E3F]/50 truncate">{p.name}</div>}</td>
+                  <td className="px-2 py-2.5 text-right mono">{p.quantity}</td>
+                  <td className="px-2 py-2.5 text-right mono text-[#0B1E3F]/70">{p.quantity ? money(p.amount / p.quantity) : '—'}</td>
+                  <td className="px-2 py-2.5 text-right mono font-semibold">{money(p.amount)}{p.refunded ? <div className="text-[11px] font-normal text-[#DC2626]">−{money(p.refunded)} refunded</div> : null}</td>
+                  <td className="px-2 py-2.5 text-right mono text-[#0B1E3F]/60">{p.fee == null ? '—' : `−${money(p.fee)}`}</td>
+                  <td className="px-2 py-2.5 text-right mono">{p.fee == null ? '—' : money(p.amount - p.refunded - p.fee)}</td>
+                  <td className="px-2 py-2.5 text-[#0B1E3F]/70 whitespace-nowrap">{p.buyerBought ? `${Math.min(p.buyerUsed, p.buyerBought)} of ${p.buyerBought}` : '—'}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] mono ${!p.credited ? 'bg-[#DC2626]/10 text-[#B91C1C]' : p.refunded >= p.amount && p.amount > 0 ? 'bg-[#0B1E3F]/5 text-[#0B1E3F]/60' : 'bg-[#16A34A]/10 text-[#15803D]'}`}>{!p.credited ? 'Not credited' : p.refunded >= p.amount && p.amount > 0 ? 'Refunded' : 'Paid'}</span>
+                    {p.paymentId && <a href={`https://dashboard.stripe.com/payments/${p.paymentId}`} target="_blank" rel="noopener noreferrer" className="ml-2 text-[11px] text-[#0B1E3F]/50 hover:text-[#FF6B35] underline">Stripe</a>}
+                  </td>
+                </tr>
+              ))}
+              {!loading && !shown.length && (
+                <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-[#0B1E3F]/50">{q ? 'No payments match that search.' : 'No PDF forensics payments yet.'}</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-4 py-3 border-t border-[#0B1E3F]/10 text-[11px] text-[#0B1E3F]/45">
+          One row per Pay as you go purchase, newest first. &quot;Buyer has used&quot; counts paid checks the customer has run so far, across all their purchases; the free trial check isn&apos;t included.{data?.truncated ? ' Showing the newest 5,000 payments.' : ''}
+        </div>
+      </div>
+    </div>
   );
 }
 
