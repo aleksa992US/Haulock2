@@ -1,12 +1,17 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import './globals.css';
+import MetaPixel from '@/components/MetaPixel';
 
 // Google Analytics measurement ID. Default is the live GA4 stream so the
 // site reports analytics without requiring an env var, but you can
 // override per-environment by setting NEXT_PUBLIC_GA_ID — set it to an
 // empty string in dev/staging to disable tracking entirely.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? 'G-3CEQEXTJZW';
+
+// Meta (Facebook) Pixel ID. Set NEXT_PUBLIC_META_PIXEL_ID to an empty
+// string to turn it off in an environment.
+const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? '1639348094172044';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://haulock.com';
 
@@ -290,7 +295,10 @@ export default function RootLayout({
           </>
         )}
       </head>
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        {META_PIXEL_ID && <MetaPixel id={META_PIXEL_ID} />}
+      </body>
     </html>
   );
 }
