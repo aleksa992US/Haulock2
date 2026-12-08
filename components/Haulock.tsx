@@ -20,7 +20,7 @@ import { useCachedFetch, invalidateCache } from '@/lib/data-cache';
 import { COI_CHECK_ON, DRIVER_REPORTS_ON, REPORTS_ON, SCAN_EMAIL_ON } from '@/lib/features';
 import { campaignFor, checkoutPath, liveCampaigns, salePrice, type Campaign } from '@/lib/promo';
 import { BLOG_POSTS, type BlogPost } from '@/lib/blog-posts';
-import { track, identify, trackPurchase } from '@/lib/analytics';
+import { track, identify, trackPurchase, metaTrack } from '@/lib/analytics';
 import { recommendationFor, carrierAuthorityLabel } from '@/lib/recommendation';
 import { ReportsPage, CompanyReportsSection, ReportsAdminPanel, WhatsNewButton, WhatsNewModal } from './Reports';
 
@@ -13899,6 +13899,7 @@ function BuyScansModal({ info, reason, onClose }: { info: PaygInfo; reason: Payg
       if (r.status === 401) { window.location.href = '/login'; return; }
       if (!r.ok || !j?.url) throw new Error(j?.error || 'Checkout could not start');
       track('pdf_credits_checkout', { quantity: n, product });
+      metaTrack('InitiateCheckout', { value: total, currency: 'USD', num_items: n, content_name: product === 'load' ? 'Full load' : 'PDF forensics check' });
       window.location.href = j.url;
     } catch (err: any) {
       setError(err?.message || 'Checkout could not start');
@@ -14014,6 +14015,7 @@ function PdfForensicsPanel() {
       fetch('/api/pdf-credits/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) })
         .then((r) => r.json())
         .then((j) => {
+          if (j?.ok) metaTrack('Purchase', { value: (Number(j.amountCents) || 0) / 100, currency: 'USD', num_items: Number(j.added) || 0, content_name: j.product === 'load' ? 'Full load' : 'PDF forensics check' }, sessionId);
           if (j?.ok) setNotice(j.product === 'load'
             ? `${j.added} full load${j.added === 1 ? '' : 's'} added: ${j.added} lookup${j.added === 1 ? '' : 's'}, PDF forensics check${j.added === 1 ? '' : 's'}, full rate con check${j.added === 1 ? '' : 's'} and load plan${j.added === 1 ? '' : 's'}. See your balance in Plan & billing.`
             : `${j.added} PDF forensics check${j.added === 1 ? '' : 's'} and ${j.added} lookup${j.added === 1 ? '' : 's'} added. You have ${j.credits} PDF forensics check${j.credits === 1 ? '' : 's'} and ${j.lookupCredits} lookup${j.lookupCredits === 1 ? '' : 's'}.`);

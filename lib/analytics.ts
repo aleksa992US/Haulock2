@@ -13,6 +13,7 @@
 declare global {
   interface Window {
     gtag?: (command: string, ...args: any[]) => void;
+    fbq?: (...args: any[]) => void;
     dataLayer?: any[];
   }
 }
@@ -54,6 +55,18 @@ function gtag(...args: any[]): void {
   }
 }
 
+// Meta (Facebook) Pixel standard events, for ads that optimize for signups
+// and sales. Only a few of our events map to one (see META_EVENTS). eventId
+// lets Meta drop a repeat of the same purchase.
+export type MetaEvent = 'CompleteRegistration' | 'InitiateCheckout' | 'Purchase';
+export function metaTrack(event: MetaEvent, params: Record<string, string | number> = {}, eventId?: string): void {
+  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return;
+  try {
+    if (eventId) window.fbq('track', event, params, { eventID: eventId });
+    else window.fbq('track', event, params);
+  } catch { /* analytics never throws */ }
+}
+
 // Track a logical event. Properties are flattened into GA4 event params —
 // keep keys snake_case (GA convention) and values primitive.
 export function track(event: EventName, properties: Record<string, string | number | boolean | undefined | null> = {}): void {
@@ -65,6 +78,7 @@ export function track(event: EventName, properties: Record<string, string | numb
     clean[k] = v as any;
   }
   try { gtag('event', event, clean); } catch { /* analytics never throws */ }
+  if (event === 'signup_complete') metaTrack('CompleteRegistration', { status: 'signed_up' });
 }
 
 // Set the User-ID on the current GA4 session. Call this on login so cross-
@@ -96,4 +110,5 @@ export function trackPurchase(args: {
     plan: args.plan,
     billing: args.billing || 'monthly',
   });
+  metaTrack('Purchase', { value: args.value, currency: args.currency, content_name: args.plan }, args.transaction_id);
 }
