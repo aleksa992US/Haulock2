@@ -4075,7 +4075,7 @@ function Pricing({ navigate, user }: any) {
 
 function LegalPage({ page, navigate, user }: { page: 'terms' | 'privacy'; navigate: any; user?: any }) {
   const isTerms = page === 'terms';
-  const lastUpdated = 'December 5, 2026';
+  const lastUpdated = 'December 8, 2026';
   return (
     <div className="min-h-screen bg-[#F5F3EE] text-[#0B1E3F]">
       <Nav navigate={navigate} user={user} />
@@ -4157,6 +4157,10 @@ function TermsContent() {
       </LegalUl>
       <LegalP>
         You agree that you will not represent Haulock&rsquo;s output as a finding of fraud, illegality, or wrongdoing about any specific company or person. You are responsible for any decision you make based on the report.
+      </LegalP>
+
+      <LegalP>
+        <strong>PDF forensics results are based only on the file you upload.</strong> A PDF forensics check describes how that copy of the file was built and saved: its saved versions, the text that changed between them, and other signs of editing. It does not establish who made a change, when the file left the broker or any other party, or whether a change was made by the broker, a dispatcher, a carrier, a driver or anyone else who had the file before it was uploaded. A change can also be legitimate, such as a corrected or renegotiated rate confirmation. A result that shows an edit is not a finding that any company or person committed fraud or acted wrongly, and a result that shows no edit does not prove the document or its content is genuine. Confirm the terms of a load with the broker through independent channels before you rely on a result.
       </LegalP>
 
       <LegalH2>5. Your responsibility for business decisions</LegalH2>
@@ -4378,8 +4382,118 @@ function PrivacyContent() {
 // ---------------------------------------------------------------------------
 
 // /pdf-forensics: a short landing page for PDF forensics and Pay as you go.
-// Same look as the home page (dark hero, the example check, the packages),
-// one product, one call to action.
+// Same look as the home page, one product, one call to action. The hero
+// plays an animated check (PdfScanAnimation); sections fade in on scroll.
+
+// Fades its children up the first time they scroll into view.
+function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setShown(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); io.disconnect(); } }, { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={`reveal ${shown ? 'reveal-in' : ''} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+      {children}
+    </div>
+  );
+}
+
+// The hero visual: a made-up rate con being checked, step by step, then
+// the change it finds. Loops; holds on the result with reduced motion.
+const SCAN_STEPS = ['Reading the file structure', 'Rebuilding 3 saved versions', 'Comparing every line', 'Found 1 change'];
+function PdfScanAnimation() {
+  const [step, setStep] = useState(0); // 0..3 working, 4..5 showing the result
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setStep(5); return; }
+    const t = setInterval(() => setStep((s) => (s + 1) % 7), 1500);
+    return () => clearInterval(t);
+  }, []);
+  const found = step >= 3 && step <= 6;
+  const scanning = step < 3;
+  const rows = [
+    { k: 'Pickup', v: 'Dallas, TX' },
+    { k: 'Delivery', v: 'Atlanta, GA' },
+    { k: 'Equipment', v: "53' dry van" },
+  ];
+  return (
+    <div className="relative max-w-lg mx-auto lg:mr-0">
+      <div className="flex items-center justify-between gap-3 mb-8 pr-8">
+        <span className="text-[10px] mono uppercase tracking-[0.18em] text-white/55 flex items-center gap-2">
+          <span className={`w-1.5 h-1.5 rounded-full ${scanning ? 'bg-[#4ADE80] animate-pulse' : 'bg-[#DC2626]'}`} />
+          {scanning ? 'Checking…' : 'Check complete'}
+        </span>
+        <span className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] mono uppercase tracking-wider text-white/60">Example</span>
+      </div>
+
+      {/* The saved versions fan out behind the page while they're rebuilt. */}
+      <div className="relative">
+        {[2, 1].map((n) => (
+          <div key={n} aria-hidden="true"
+            className="absolute inset-0 rounded-2xl bg-white/90 border border-white/40 transition-all duration-700 ease-out"
+            style={{ transform: step >= 1 ? `translate(${n * 12}px, ${-n * 10}px) rotate(${n * 2}deg)` : 'none', opacity: step >= 1 ? 0.18 + (2 - n) * 0.12 : 0 }} />
+        ))}
+
+        <div className="relative bg-white rounded-2xl card-shadow-lg overflow-hidden text-[#0B1E3F]">
+          <div className="px-5 py-4 bg-[#F5F3EE] border-b border-[#0B1E3F]/10 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#FF6B35]/10 flex items-center justify-center shrink-0"><FileText className="w-5 h-5 text-[#FF6B35]" /></div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold truncate">rate-con-load-4821.pdf</div>
+              <div className="text-[11px] mono text-[#0B1E3F]/55 truncate">{step >= 1 ? '3 saved versions' : 'Reading…'} · 1 page</div>
+            </div>
+            <span className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] mono uppercase tracking-wider font-semibold transition-all duration-500 ${found ? 'bg-[#DC2626]/10 text-[#DC2626] opacity-100 scale-100' : 'opacity-0 scale-90'}`}>Likely edited · 85</span>
+          </div>
+
+          <div className="relative p-5">
+            {scanning && (
+              <div className="pdf-beam pointer-events-none absolute left-0 right-0 h-16 -mt-8 z-10" aria-hidden="true">
+                <div className="absolute inset-x-0 top-1/2 h-px bg-[#FF6B35] shadow-[0_0_12px_2px_rgba(255,107,53,0.7)]" />
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#FF6B35]/10 to-transparent" />
+              </div>
+            )}
+            <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/45 mb-2">Rate confirmation · Load #4821</div>
+            {rows.map((r) => (
+              <div key={r.k} className="flex justify-between text-sm py-2 border-b border-dashed border-[#0B1E3F]/10">
+                <span className="text-[#0B1E3F]/60">{r.k}</span><span className="font-medium">{r.v}</span>
+              </div>
+            ))}
+            <div className={`relative flex items-center justify-between gap-3 text-sm py-2.5 px-3 -mx-3 mt-1 rounded-xl transition-all duration-500 ${found ? 'bg-[#DC2626]/[0.07] ring-2 ring-[#DC2626]' : step === 2 ? 'bg-[#FF6B35]/[0.08]' : ''}`}>
+              <span className="text-[#0B1E3F]/60">Line haul</span>
+              <span className="flex items-center gap-2 whitespace-nowrap">
+                <span className={`transition-all duration-500 ${found ? 'line-through text-[#0B1E3F]/40 text-xs' : 'max-w-0 opacity-0 overflow-hidden'}`}>$3,100.00</span>
+                <span className={`font-semibold ${found ? 'text-[#DC2626]' : ''}`}>$2,500.00</span>
+              </span>
+              <span className={`absolute -bottom-4 right-3 px-2.5 py-1 rounded-lg bg-[#DC2626] text-white text-sm font-semibold shadow-lg transition-all duration-500 whitespace-nowrap ${found ? 'opacity-100 -rotate-3 scale-100' : 'opacity-0 scale-50'}`}>&minus;$600</span>
+            </div>
+            <div className={`text-xs text-[#0B1E3F]/60 mt-5 pr-16 transition-opacity duration-500 ${found ? 'opacity-100' : 'opacity-0'}`}>
+              The original $3,100.00 is still inside the file, in version 1. Changed in version 3 with an online editor.
+            </div>
+          </div>
+
+          {/* The steps, ticked off as they finish. */}
+          <div className="px-5 py-3.5 bg-[#0B1E3F] text-white grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
+            {SCAN_STEPS.map((s, i) => {
+              const done = step > i || (i === 3 && found);
+              const active = step === i && i < 3;
+              return (
+                <div key={s} className={`flex items-center gap-2 text-[11px] mono transition-opacity duration-300 ${done || active ? 'opacity-100' : 'opacity-35'}`}>
+                  {done ? (i === 3 ? <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />)
+                    : <span className={`w-3.5 h-3.5 rounded-full border border-white/40 shrink-0 ${active ? 'border-t-[#FF6B35] animate-spin' : ''}`} />}
+                  <span className="truncate">{s}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) {
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -4390,10 +4504,16 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
   }, []);
   const start = () => (user ? navigate('verify', { tab: 'forensics' }) : navigate('signup'));
   const cta = user ? 'Check a PDF' : 'Check a PDF free';
+  const stats = [
+    { v: 'Seconds', k: 'from upload to answer' },
+    { v: '0', k: 'files stored on our servers' },
+    { v: '1 free', k: 'check for every new account' },
+    { v: '$2.99', k: 'a check after that' },
+  ];
   const steps = [
-    { icon: Upload, t: 'Drop the PDF', d: 'The rate con as the broker or your company sent it, up to 15 MB.' },
-    { icon: ScanLine, t: 'We look inside the file', d: 'Every saved version is rebuilt and compared line by line.' },
-    { icon: Eye, t: 'See what changed and where', d: 'The before and after, boxed on a preview of your page.' },
+    { icon: Upload, t: 'Drop the PDF', d: 'The rate con as the broker or your company sent it, up to 15 MB. Not a screenshot: a picture has no history inside it.' },
+    { icon: ScanLine, t: 'We look inside the file', d: 'Every saved version is rebuilt and compared line by line, and the page is checked for cover-ups.' },
+    { icon: Eye, t: 'See what changed and where', d: 'The before and after in plain English, with every finding boxed on a preview of your page.' },
   ];
   const finds = [
     'Text changed in a later save',
@@ -4401,36 +4521,49 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
     'Text boxes typed over the page',
     'Hidden or invisible text',
     'Changes made after signing',
+    'Pages removed in a later save',
     'Online editors in the file history',
+    'Dates that don’t add up',
+    'What’s normal, so a clean file reads clean',
+  ];
+  const who = [
+    { icon: Truck, t: 'Drivers on percentage pay', d: 'If you’re paid 25% of the load, or 88% as a leased owner-operator, the rate con you’re shown is your paycheck. Make sure it’s the one the broker sent.' },
+    { icon: UserCheck, t: 'Owner-operators', d: 'Booking your own freight? Check the rate con before you sign, and look up the broker that sent it. The lookup comes with every check.' },
+    { icon: Building2, t: 'Dispatchers and small carriers', d: 'Check every rate con before it goes to a driver, so nobody can say the number was changed on your end.' },
   ];
   const faq = [
-    { q: 'Is my file stored?', a: 'No. The PDF is checked and not stored on our servers. No AI reads it.' },
+    { q: 'Is my file stored?', a: 'No. The PDF is checked and not stored on our servers. No AI reads it: the check looks at how the file itself was built and saved.' },
     { q: 'Do I need a subscription?', a: 'No. Try 1 check free, then buy checks only when you need them. Credits never expire.' },
-    { q: 'What if my PDF can’t be read?', a: 'If it is password-protected or broken, you get the credit back.' },
-    { q: 'Will it flag an honest rate con?', a: 'It tells you what is normal too, like filled-in form fields, signatures and scans, so a clean file reads clean.' },
+    { q: 'What if my PDF can’t be read?', a: 'If it’s password-protected or broken, you get the credit back.' },
+    { q: 'Will it flag an honest rate con?', a: 'It tells you what’s normal too, like filled-in form fields, signatures and scans, so a clean file reads clean.' },
+    { q: 'Can it tell who made the edit?', a: 'No. It checks only the file you upload, so it can\u2019t say whether a change was made by the broker, a dispatcher or anyone else who had the file before you. It shows what changed and where.' },
+    { q: 'What if it finds an edit?', a: 'Keep both versions and get the rate con straight from the broker. Confirm the rate on the phone number FMCSA has for them. Rates do get renegotiated, so ask before you accuse.' },
   ];
   return (
     <div className="min-h-screen bg-[#F5F3EE] text-[#0B1E3F]">
       <Nav navigate={navigate} user={user} />
 
-      <section className="px-4 sm:px-6 pt-6 pb-16">
+      <section className="px-4 sm:px-6 pt-6 pb-10">
         <div className="relative max-w-7xl mx-auto rounded-[2rem] overflow-hidden bg-[#0B1E3F] card-shadow-lg">
           <div className="absolute inset-0 grid-bg-dark opacity-50 pointer-events-none" />
-          <div className="absolute -top-32 -left-24 w-[26rem] h-[26rem] rounded-full bg-[#FF6B35]/30 blur-[120px] pointer-events-none" />
-          <div className="absolute -bottom-40 right-0 w-[28rem] h-[28rem] rounded-full bg-[#2563EB]/25 blur-[130px] pointer-events-none" />
+          <div className="aurora-a absolute -top-32 -left-24 w-[26rem] h-[26rem] rounded-full bg-[#FF6B35]/30 blur-[120px] pointer-events-none" />
+          <div className="aurora-b absolute -bottom-40 right-0 w-[28rem] h-[28rem] rounded-full bg-[#2563EB]/25 blur-[130px] pointer-events-none" />
           <div className="relative grid lg:grid-cols-12 gap-10 lg:gap-12 items-center px-6 sm:px-10 lg:px-14 py-14 lg:py-20">
-            <div className="lg:col-span-6 min-w-0">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FF6B35] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
-                <ScanLine className="w-3.5 h-3.5" /> PDF forensics · Pay as you go
+            <div className="lg:col-span-6 min-w-0 fade-up fade-up-1">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 border border-white/15 backdrop-blur text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
+                <Sparkles className="w-3.5 h-3.5 text-[#FF6B35]" /> PDF forensics · Pay as you go
               </div>
               <h1 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5">
-                Was your rate con <span className="serif italic text-[#FFD9C7]">edited?</span>
+                Was your rate con <span className="serif italic bg-gradient-to-r from-[#FFD9C7] to-[#FF6B35] bg-clip-text text-transparent pr-1">edited?</span>
               </h1>
-              <p className="text-lg text-white/70 max-w-xl mb-8 leading-relaxed">
-                Upload the PDF. In a few seconds Haulock shows if it was changed, what changed and where. A changed number looks real. The file remembers.
+              <p className="text-lg text-white/70 max-w-xl mb-4 leading-relaxed">
+                A changed number looks exactly like the real one. You can&apos;t tell by reading it. You can tell by looking inside the file.
+              </p>
+              <p className="text-base text-white/55 max-w-xl mb-8 leading-relaxed">
+                Upload the PDF and in a few seconds Haulock shows if it was changed, what changed and where, with the before and after.
               </p>
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                <button onClick={start} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition inline-flex items-center justify-center gap-2 shadow-lg whitespace-nowrap">
+                <button onClick={start} className="group relative px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition inline-flex items-center justify-center gap-2 shadow-[0_10px_40px_-8px_rgba(255,107,53,0.7)] whitespace-nowrap">
                   {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
                 </button>
                 <div className="text-sm text-white/60 leading-snug">
@@ -4438,79 +4571,165 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
                 </div>
               </div>
             </div>
-            <div className="lg:col-span-6 min-w-0">
-              <HeroForensicsVisual />
+            <div className="lg:col-span-6 min-w-0 fade-up fade-up-3">
+              <PdfScanAnimation />
             </div>
           </div>
         </div>
       </section>
 
+      <section className="px-6 pb-16">
+        <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-3">
+          {stats.map((s, i) => (
+            <Reveal key={s.k} delay={i * 80}>
+              <div className="h-full bg-white rounded-2xl border border-[#0B1E3F]/10 px-5 py-4">
+                <div className="serif italic text-3xl">{s.v}</div>
+                <div className="text-xs text-[#0B1E3F]/55 mt-1">{s.k}</div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
       <section className="px-6 pb-20">
         <div className="max-w-5xl mx-auto">
-          <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3 text-center">How it works</div>
-          <h2 className="text-3xl md:text-4xl text-center mb-10">Three steps. <span className="serif italic">A few seconds.</span></h2>
+          <Reveal className="text-center mb-10">
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">How it works</div>
+            <h2 className="text-3xl md:text-4xl mb-4">Three steps. <span className="serif italic">A few seconds.</span></h2>
+            <p className="text-[#0B1E3F]/60 max-w-2xl mx-auto leading-relaxed">
+              When most programs save changes to a PDF, they add them to the end and keep the original underneath. So the earlier version of your rate con is often still inside the file, word for word. Haulock finds it.
+            </p>
+          </Reveal>
           <div className="grid md:grid-cols-3 gap-4">
             {steps.map((s, i) => {
               const Icon = s.icon;
               return (
-                <div key={s.t} className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-6 card-shadow">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-[#FF6B35]/10 flex items-center justify-center"><Icon className="w-5 h-5 text-[#FF6B35]" /></div>
-                    <span className="text-xs mono text-[#0B1E3F]/35">0{i + 1}</span>
+                <Reveal key={s.t} delay={i * 120}>
+                  <div className="h-full bg-white rounded-2xl border border-[#0B1E3F]/10 p-6 card-shadow hover:-translate-y-1 hover:shadow-xl transition duration-300">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF6B35]/20 to-[#FF6B35]/5 flex items-center justify-center"><Icon className="w-5 h-5 text-[#FF6B35]" /></div>
+                      <span className="text-xs mono text-[#0B1E3F]/35">0{i + 1}</span>
+                    </div>
+                    <div className="font-semibold mb-1">{s.t}</div>
+                    <div className="text-sm text-[#0B1E3F]/60 leading-relaxed">{s.d}</div>
                   </div>
-                  <div className="font-semibold mb-1">{s.t}</div>
-                  <div className="text-sm text-[#0B1E3F]/60 leading-relaxed">{s.d}</div>
-                </div>
+                </Reveal>
               );
             })}
           </div>
-          <div className="mt-6 bg-white rounded-2xl border border-[#0B1E3F]/10 p-6 card-shadow">
-            <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/50 mb-3">What it catches</div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2.5">
-              {finds.map((f) => (
-                <div key={f} className="flex items-start gap-2.5 text-sm"><CheckCircle2 className="w-4 h-4 text-[#16A34A] mt-0.5 shrink-0" /><span>{f}</span></div>
-              ))}
+          <Reveal delay={150}>
+            <div className="mt-6 bg-white rounded-2xl border border-[#0B1E3F]/10 p-6 card-shadow">
+              <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/50 mb-3">What it catches</div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2.5">
+                {finds.map((f) => (
+                  <div key={f} className="flex items-start gap-2.5 text-sm"><CheckCircle2 className="w-4 h-4 text-[#16A34A] mt-0.5 shrink-0" /><span>{f}</span></div>
+                ))}
+              </div>
+              <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 text-xs text-[#0B1E3F]/55 leading-relaxed">
+                The check is based only on the file you upload. It shows what changed in that file, not who changed it or whether it happened before or after the broker sent it.
+              </div>
             </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="relative px-6 py-20 bg-[#0B1E3F] text-white overflow-hidden">
+        <div className="absolute inset-0 grid-bg-dark opacity-40 pointer-events-none" />
+        <div className="aurora-a absolute top-0 right-1/4 w-[24rem] h-[24rem] rounded-full bg-[#FF6B35]/20 blur-[120px] pointer-events-none" />
+        <div className="relative max-w-5xl mx-auto grid lg:grid-cols-2 gap-10 items-center">
+          <Reveal>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">Why it matters</div>
+            <h2 className="text-3xl md:text-4xl mb-5">One number. <span className="serif italic text-[#FFD9C7]">Hundreds of dollars.</span></h2>
+            <p className="text-white/65 leading-relaxed mb-4">
+              A rate con is a PDF, and a PDF takes about thirty seconds to change in a free online editor. Most companies are honest. But if you never see the broker&apos;s copy, you have no way to know.
+            </p>
+            <p className="text-white/65 leading-relaxed">
+              Say the broker pays $3,100 and the rate con you&apos;re shown says $2,500. Here is what that one load costs you.
+            </p>
+          </Reveal>
+          <Reveal delay={150}>
+            <div className="bg-white/[0.06] border border-white/10 rounded-2xl p-6 backdrop-blur">
+              {[
+                { k: 'Line haul cut', v: '$600' },
+                { k: 'Leased owner-operator at 88%', v: '$528 less' },
+                { k: 'Company driver at 25%', v: '$150 less' },
+              ].map((r) => (
+                <div key={r.k} className="flex items-center justify-between py-3 border-b border-white/10">
+                  <span className="text-white/70 text-sm">{r.k}</span><span className="text-lg font-semibold text-[#FCA5A5]">{r.v}</span>
+                </div>
+              ))}
+              <div className="flex items-center justify-between pt-4">
+                <span className="text-white text-sm font-semibold">The check</span><span className="serif italic text-4xl text-[#4ADE80]">$2.99</span>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="px-6 py-20">
+        <div className="max-w-5xl mx-auto">
+          <Reveal className="text-center mb-10">
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">Who it&apos;s for</div>
+            <h2 className="text-3xl md:text-4xl">Anyone paid by <span className="serif italic">the number on the page.</span></h2>
+          </Reveal>
+          <div className="grid md:grid-cols-3 gap-4">
+            {who.map((w, i) => {
+              const Icon = w.icon;
+              return (
+                <Reveal key={w.t} delay={i * 120}>
+                  <div className="h-full bg-white rounded-2xl border border-[#0B1E3F]/10 p-6 card-shadow hover:-translate-y-1 hover:shadow-xl transition duration-300">
+                    <div className="w-10 h-10 rounded-xl bg-[#0B1E3F] flex items-center justify-center mb-4"><Icon className="w-5 h-5 text-white" /></div>
+                    <div className="font-semibold mb-1.5">{w.t}</div>
+                    <div className="text-sm text-[#0B1E3F]/60 leading-relaxed">{w.d}</div>
+                  </div>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
 
       <section className="px-6 py-20 bg-white border-y border-[#0B1E3F]/10">
         <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-10">
+          <Reveal className="text-center mb-10">
             <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">Pay as you go</div>
             <h2 className="text-3xl md:text-4xl mb-3">Buy just what you need.</h2>
-            <p className="text-[#0B1E3F]/60">Try it free first. Credits never expire.</p>
-          </div>
-          <PaygPackages navigate={navigate} user={user} />
+            <p className="text-[#0B1E3F]/60">Try it free first. Credits never expire. Booking a load from a broker you don&apos;t know? The full load adds a full rate con check and a load plan.</p>
+          </Reveal>
+          <Reveal delay={100}><PaygPackages navigate={navigate} user={user} /></Reveal>
         </div>
       </section>
 
       <section className="px-6 py-20">
-        <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl md:text-4xl text-center mb-8">Questions</h2>
+        <div className="max-w-4xl mx-auto">
+          <Reveal><h2 className="text-3xl md:text-4xl text-center mb-8">Questions</h2></Reveal>
           <div className="grid sm:grid-cols-2 gap-4">
-            {faq.map((x) => (
-              <div key={x.q} className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-5">
-                <div className="font-semibold mb-1.5">{x.q}</div>
-                <div className="text-sm text-[#0B1E3F]/65 leading-relaxed">{x.a}</div>
-              </div>
+            {faq.map((x, i) => (
+              <Reveal key={x.q} delay={(i % 2) * 100}>
+                <div className="h-full bg-white rounded-2xl border border-[#0B1E3F]/10 p-5">
+                  <div className="font-semibold mb-1.5">{x.q}</div>
+                  <div className="text-sm text-[#0B1E3F]/65 leading-relaxed">{x.a}</div>
+                </div>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
       <section className="px-4 sm:px-6 pb-20">
-        <div className="relative max-w-5xl mx-auto rounded-[2rem] overflow-hidden bg-[#0B1E3F] px-6 py-14 text-center">
-          <div className="absolute inset-0 grid-bg-dark opacity-50 pointer-events-none" />
-          <div className="relative">
-            <h2 className="text-3xl md:text-5xl text-white mb-4">Check the rate con <span className="serif italic text-[#FFD9C7]">before you haul.</span></h2>
-            <p className="text-white/60 mb-8">A few seconds and $2.99. Your first check is free.</p>
-            <button onClick={start} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition inline-flex items-center justify-center gap-2 shadow-lg">
-              {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
-            </button>
+        <Reveal>
+          <div className="relative max-w-5xl mx-auto rounded-[2rem] overflow-hidden bg-[#0B1E3F] px-6 py-14 text-center">
+            <div className="absolute inset-0 grid-bg-dark opacity-50 pointer-events-none" />
+            <div className="aurora-b absolute -bottom-32 left-1/3 w-[24rem] h-[24rem] rounded-full bg-[#FF6B35]/25 blur-[120px] pointer-events-none" />
+            <div className="relative">
+              <h2 className="text-3xl md:text-5xl text-white mb-4">Check the rate con <span className="serif italic text-[#FFD9C7]">before you haul.</span></h2>
+              <p className="text-white/60 mb-8">A few seconds and $2.99. Your first check is free.</p>
+              <button onClick={start} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition inline-flex items-center justify-center gap-2 shadow-[0_10px_40px_-8px_rgba(255,107,53,0.7)]">
+                {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+              </button>
+            </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <Footer navigate={navigate} />
@@ -14436,6 +14655,20 @@ function ForensicsResultBody({ result, file }: { result: any; file?: File | null
           </div>
         )}
       </div>
+
+      <ForensicsScopeNote />
+    </div>
+  );
+}
+
+// Shown with every PDF forensics result: what the check can and can't say.
+function ForensicsScopeNote({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={`flex items-start gap-2.5 rounded-xl bg-[#0B1E3F]/[0.04] text-[#0B1E3F]/65 leading-relaxed ${compact ? 'p-3 text-xs' : 'p-4 text-sm mt-4'}`}>
+      <Info className="w-4 h-4 mt-0.5 shrink-0 text-[#0B1E3F]/45" />
+      <div>
+        <strong className="text-[#0B1E3F]">Based only on the file you uploaded.</strong> This result shows how this copy of the PDF was built and saved. It can&apos;t tell who made a change, or whether it was made by the broker, by a dispatcher, or by anyone else who had the file before you uploaded it. A broker can also send a corrected rate con. Before you act on a finding, get the rate con straight from the broker and confirm the rate on the phone number FMCSA has for them.
+      </div>
     </div>
   );
 }
@@ -14508,6 +14741,7 @@ function RateConEditCheck({ result }: { result: any }) {
       )}
       <button onClick={() => setOpen((x) => !x)} className="text-sm font-semibold underline">{open ? 'Hide the full PDF forensics report' : 'See the full PDF forensics report'}</button>
       {open && <div className="mt-6"><ForensicsResultBody result={result} /></div>}
+      {!open && <div className="mt-4"><ForensicsScopeNote compact /></div>}
     </div>
   );
 }

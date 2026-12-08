@@ -104,6 +104,7 @@ export const BLOG_POSTS: BlogPost[] = [
 </ol>
 
 <h2>If the check finds an edit</h2>
+<p>Remember what the check is based on: the file you uploaded, and only that file. It shows what changed in that copy, not who changed it, and not whether it happened at the broker, at your dispatcher or anywhere else along the way.</p>
 <p>Keep both versions: the earlier one inside the PDF is your evidence. Get the rate con straight from the broker and confirm the rate on the phone number FMCSA has for them, not the one on the PDF. Then ask before you accuse. Rates do get renegotiated, and a changed number shows what changed, not who changed it or why.</p>
 <p>$2.99 to know the rate con is real. $4.99 to know the whole load is. Check it before you haul it.</p>
 `,

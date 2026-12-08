@@ -178,3 +178,29 @@ body {
 .prose-haulock strong {
   color: #0B1E3F;
 }
+
+/* /pdf-forensics: the scan beam over the example rate con, slow drifting
+   glows, and sections that fade up when scrolled into view. */
+@keyframes pdfBeam {
+  0% { top: 0; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+.pdf-beam { animation: pdfBeam 1.5s ease-in-out infinite; }
+@keyframes auroraA {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(60px, 40px) scale(1.15); }
+}
+@keyframes auroraB {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-70px, -30px) scale(1.1); }
+}
+.aurora-a { animation: auroraA 14s ease-in-out infinite; }
+.aurora-b { animation: auroraB 18s ease-in-out infinite; }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+.reveal-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pdf-beam, .aurora-a, .aurora-b { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
