@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import './globals.css';
-import MetaPixel from '@/components/MetaPixel';
+import MetaPixelRouteTracker from '@/components/MetaPixel';
+import { metaPixelSnippet } from '@/lib/meta-pixel';
 
 // Google Analytics measurement ID. Default is the live GA4 stream so the
 // site reports analytics without requiring an env var, but you can
@@ -294,10 +295,15 @@ export default function RootLayout({
             `}</Script>
           </>
         )}
+        {/* Meta Pixel base code, in the page HTML like Meta's snippet so
+            Meta's tools and the Pixel Helper find it. */}
+        {META_PIXEL_ID && (
+          <script id="meta-pixel" dangerouslySetInnerHTML={{ __html: metaPixelSnippet(META_PIXEL_ID) }} />
+        )}
       </head>
       <body suppressHydrationWarning>
         {children}
-        {META_PIXEL_ID && <MetaPixel id={META_PIXEL_ID} />}
+        {META_PIXEL_ID && <MetaPixelRouteTracker />}
       </body>
     </html>
   );

@@ -35,8 +35,8 @@ const csp = [
   // checkout) + Resend (transactional) + FMCSA + Brave + Google.
   // tiles.openfreemap.org: free map tiles, styles and fonts for the load planner map.
   `connect-src 'self' https://${SUPABASE} wss://${SUPABASE} https://tiles.openfreemap.org https://api.stripe.com https://checkout.stripe.com https://api.resend.com https://api.search.brave.com https://places.googleapis.com https://safebrowsing.googleapis.com https://*.fmcsa.dot.gov https://*.dot.gov https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net`,
-  // iframes: only Stripe Checkout / 3DS.
-  "frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
+  // iframes: Stripe Checkout / 3DS, and Facebook for Meta's Event Setup Tool.
+  "frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://www.facebook.com",
   // Worker / WASM: self only.
   "worker-src 'self' blob:",
   // Disable Flash / Java applets — irrelevant in 2026 but explicit blocks
