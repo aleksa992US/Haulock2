@@ -23,6 +23,10 @@ const PAGES: Record<string, { title: string; description: string }> = {
   login: { title: 'Log in', description: 'Log in to Haulock.' },
   terms: { title: 'Terms of Service', description: 'Haulock terms of service.' },
   privacy: { title: 'Privacy Policy', description: 'How Haulock handles your data.' },
+  'pdf-forensics': {
+    title: 'PDF forensics: check if your rate con was edited',
+    description: 'Upload a rate con PDF and see in seconds if it was edited, what changed and where. Try it free, then $2.99 a check with a broker lookup. No subscription.',
+  },
   affiliate: { title: 'Affiliate partners', description: 'Become a Haulock affiliate partner and earn recurring commission for every subscription you refer.' },
 };
 

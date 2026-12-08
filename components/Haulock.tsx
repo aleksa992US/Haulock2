@@ -26,7 +26,7 @@ import { ReportsPage, CompanyReportsSection, ReportsAdminPanel, WhatsNewButton, 
 
 const APP_ROUTES = ['dashboard', 'verify', 'planner', 'history', 'watchlist', ...(REPORTS_ON ? ['reports'] : []), 'alerts', 'plan', 'settings', 'report', 'admin', 'sales', 'support', 'earnings'];
 const AUTH_ROUTES = ['login', 'signup', 'pricing'];
-const PUBLIC_ROUTES = ['terms', 'privacy', 'blog', 'about', 'affiliate'];
+const PUBLIC_ROUTES = ['terms', 'privacy', 'blog', 'about', 'affiliate', 'pdf-forensics'];
 const ALL_ROUTES = [...APP_ROUTES, ...AUTH_ROUTES, ...PUBLIC_ROUTES, 'landing'];
 
 function pathToRoute(pathname: string): string {
@@ -405,6 +405,7 @@ export default function Haulock() {
       {route === 'blog' && <BlogPage slug={blogSlug} navigate={navigate} user={user} />}
       {route === 'about' && <AboutPage navigate={navigate} user={user} />}
       {route === 'affiliate' && <AffiliatePage navigate={navigate} user={user} />}
+      {route === 'pdf-forensics' && <PdfForensicsLanding navigate={navigate} user={user} />}
       {!user && APP_ROUTES.includes(route) && (
         <RequireAuth navigate={navigate} />
       )}
@@ -1818,7 +1819,7 @@ function HeroForensicsVisual() {
                 <div className="text-[10px] mono uppercase tracking-wider text-[#16A34A] mb-1">After</div>
                 <div className="text-base font-semibold">Line haul: $1,100.00</div>
               </div>
-              <span className="px-3 py-1.5 rounded-lg bg-[#DC2626] text-white text-lg font-semibold -rotate-2 shadow-lg">&minus;$300</span>
+              <span className="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#DC2626] text-white text-base sm:text-lg font-semibold -rotate-2 shadow-lg">&minus;$300</span>
             </div>
           </div>
           <div className="mt-3 flex items-start gap-2 text-xs text-[#0B1E3F]/65">
@@ -3467,6 +3468,7 @@ function Footer({ navigate }: any) {
     { t: 'Product', items: [
       { label: 'Verify broker / carrier', route: 'verify', data: { tab: 'quick' } },
       { label: 'Full rate con check',  route: 'verify',  data: { tab: 'ratecon' } },
+      { label: 'PDF forensics',      route: 'pdf-forensics' },
       ...(REPORTS_ON ? [{ label: 'Broker & carrier directory', href: '/directory' }] : []),
       { label: 'API',                href: '/docs/api' },
     ] },
@@ -4374,6 +4376,147 @@ function PrivacyContent() {
 // ---------------------------------------------------------------------------
 // About
 // ---------------------------------------------------------------------------
+
+// /pdf-forensics: a short landing page for PDF forensics and Pay as you go.
+// Same look as the home page (dark hero, the example check, the packages),
+// one product, one call to action.
+function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) {
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const original = document.title;
+    document.title = 'PDF forensics: check if your rate con was edited · Haulock';
+    setMeta('description', 'Upload a rate con PDF and see in seconds if it was edited, what changed and where. Try it free, then $2.99 a check with a broker lookup. No subscription.');
+    return () => { document.title = original; };
+  }, []);
+  const start = () => (user ? navigate('verify', { tab: 'forensics' }) : navigate('signup'));
+  const cta = user ? 'Check a PDF' : 'Check a PDF free';
+  const steps = [
+    { icon: Upload, t: 'Drop the PDF', d: 'The rate con as the broker or your company sent it, up to 15 MB.' },
+    { icon: ScanLine, t: 'We look inside the file', d: 'Every saved version is rebuilt and compared line by line.' },
+    { icon: Eye, t: 'See what changed and where', d: 'The before and after, boxed on a preview of your page.' },
+  ];
+  const finds = [
+    'Text changed in a later save',
+    'White-out boxes with new text on top',
+    'Text boxes typed over the page',
+    'Hidden or invisible text',
+    'Changes made after signing',
+    'Online editors in the file history',
+  ];
+  const faq = [
+    { q: 'Is my file stored?', a: 'No. The PDF is checked and not stored on our servers. No AI reads it.' },
+    { q: 'Do I need a subscription?', a: 'No. Try 1 check free, then buy checks only when you need them. Credits never expire.' },
+    { q: 'What if my PDF can’t be read?', a: 'If it is password-protected or broken, you get the credit back.' },
+    { q: 'Will it flag an honest rate con?', a: 'It tells you what is normal too, like filled-in form fields, signatures and scans, so a clean file reads clean.' },
+  ];
+  return (
+    <div className="min-h-screen bg-[#F5F3EE] text-[#0B1E3F]">
+      <Nav navigate={navigate} user={user} />
+
+      <section className="px-4 sm:px-6 pt-6 pb-16">
+        <div className="relative max-w-7xl mx-auto rounded-[2rem] overflow-hidden bg-[#0B1E3F] card-shadow-lg">
+          <div className="absolute inset-0 grid-bg-dark opacity-50 pointer-events-none" />
+          <div className="absolute -top-32 -left-24 w-[26rem] h-[26rem] rounded-full bg-[#FF6B35]/30 blur-[120px] pointer-events-none" />
+          <div className="absolute -bottom-40 right-0 w-[28rem] h-[28rem] rounded-full bg-[#2563EB]/25 blur-[130px] pointer-events-none" />
+          <div className="relative grid lg:grid-cols-12 gap-10 lg:gap-12 items-center px-6 sm:px-10 lg:px-14 py-14 lg:py-20">
+            <div className="lg:col-span-6 min-w-0">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FF6B35] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
+                <ScanLine className="w-3.5 h-3.5" /> PDF forensics · Pay as you go
+              </div>
+              <h1 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5">
+                Was your rate con <span className="serif italic text-[#FFD9C7]">edited?</span>
+              </h1>
+              <p className="text-lg text-white/70 max-w-xl mb-8 leading-relaxed">
+                Upload the PDF. In a few seconds Haulock shows if it was changed, what changed and where. A changed number looks real. The file remembers.
+              </p>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                <button onClick={start} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition inline-flex items-center justify-center gap-2 shadow-lg whitespace-nowrap">
+                  {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                </button>
+                <div className="text-sm text-white/60 leading-snug">
+                  Then <strong className="text-white">$2.99 a check</strong>, broker lookup included.<br className="hidden sm:block" /> No subscription.
+                </div>
+              </div>
+            </div>
+            <div className="lg:col-span-6 min-w-0">
+              <HeroForensicsVisual />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-6 pb-20">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3 text-center">How it works</div>
+          <h2 className="text-3xl md:text-4xl text-center mb-10">Three steps. <span className="serif italic">A few seconds.</span></h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            {steps.map((s, i) => {
+              const Icon = s.icon;
+              return (
+                <div key={s.t} className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-6 card-shadow">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-10 h-10 rounded-xl bg-[#FF6B35]/10 flex items-center justify-center"><Icon className="w-5 h-5 text-[#FF6B35]" /></div>
+                    <span className="text-xs mono text-[#0B1E3F]/35">0{i + 1}</span>
+                  </div>
+                  <div className="font-semibold mb-1">{s.t}</div>
+                  <div className="text-sm text-[#0B1E3F]/60 leading-relaxed">{s.d}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-6 bg-white rounded-2xl border border-[#0B1E3F]/10 p-6 card-shadow">
+            <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/50 mb-3">What it catches</div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2.5">
+              {finds.map((f) => (
+                <div key={f} className="flex items-start gap-2.5 text-sm"><CheckCircle2 className="w-4 h-4 text-[#16A34A] mt-0.5 shrink-0" /><span>{f}</span></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-6 py-20 bg-white border-y border-[#0B1E3F]/10">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-10">
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">Pay as you go</div>
+            <h2 className="text-3xl md:text-4xl mb-3">Buy just what you need.</h2>
+            <p className="text-[#0B1E3F]/60">Try it free first. Credits never expire.</p>
+          </div>
+          <PaygPackages navigate={navigate} user={user} />
+        </div>
+      </section>
+
+      <section className="px-6 py-20">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="text-3xl md:text-4xl text-center mb-8">Questions</h2>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {faq.map((x) => (
+              <div key={x.q} className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-5">
+                <div className="font-semibold mb-1.5">{x.q}</div>
+                <div className="text-sm text-[#0B1E3F]/65 leading-relaxed">{x.a}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 sm:px-6 pb-20">
+        <div className="relative max-w-5xl mx-auto rounded-[2rem] overflow-hidden bg-[#0B1E3F] px-6 py-14 text-center">
+          <div className="absolute inset-0 grid-bg-dark opacity-50 pointer-events-none" />
+          <div className="relative">
+            <h2 className="text-3xl md:text-5xl text-white mb-4">Check the rate con <span className="serif italic text-[#FFD9C7]">before you haul.</span></h2>
+            <p className="text-white/60 mb-8">A few seconds and $2.99. Your first check is free.</p>
+            <button onClick={start} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition inline-flex items-center justify-center gap-2 shadow-lg">
+              {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <Footer navigate={navigate} />
+    </div>
+  );
+}
 
 function AboutPage({ navigate, user }: { navigate: any; user?: any }) {
   useEffect(() => {
