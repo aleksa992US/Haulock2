@@ -7,10 +7,25 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Light only: see colorScheme in app/layout.tsx. Form fields get explicit
+   colors too, so a dark system theme can't turn them dark with dark text. */
+:root {
+  color-scheme: light only;
+}
+html {
+  background: #F5F3EE;
+}
 body {
   font-family: 'Instrument Sans', system-ui, sans-serif;
   background: #F5F3EE;
   color: #0B1E3F;
+}
+input, textarea, select {
+  color-scheme: light;
+  color: #0B1E3F;
+}
+input::placeholder, textarea::placeholder {
+  color: rgba(11, 30, 63, 0.4);
 }
 
 .serif {

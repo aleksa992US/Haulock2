@@ -116,6 +116,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#0B1E3F',
+  // The site is designed light only. Without this, phones in dark mode and
+  // in-app browsers (Facebook, Instagram) darken it on their own and the
+  // navy text ends up on a dark background.
+  colorScheme: 'only light',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
