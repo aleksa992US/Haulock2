@@ -69,7 +69,7 @@ export function addPaygSession(byMonth: Map<string, RevenueTotals>, allTime: Rev
   const at = Number(charge?.created) || Number(s.created);
   addTo(byMonth, allTime, at, paid, refunded, fee, true);
   const n = Number(s.metadata?.credits) || 0;
-  orders?.push({ at, kind: 'payg', email: s.customer_details?.email || s.customer_email || null, amount: paid, refunded, detail: `${n} PDF forensics check${n === 1 ? '' : 's'}` });
+  orders?.push({ at, kind: 'payg', email: s.customer_details?.email || s.customer_email || null, amount: paid, refunded, detail: s.metadata?.payg_product === 'load' ? `${n} full load${n === 1 ? '' : 's'}` : `${n} PDF forensics check${n === 1 ? '' : 's'}` });
   return true;
 }
 

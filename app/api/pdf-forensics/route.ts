@@ -5,7 +5,7 @@ import { analyzePdfForensics } from '@/lib/pdf-forensics';
 import { monthStart, enforcedPlanId } from '@/lib/plans';
 import { resolveTeamContext } from '@/lib/teams';
 import { isAdmin } from '@/lib/admin';
-import { PDF_CHECK_PRICE, pdfTrialStatus, returnCredit, takeCredit } from '@/lib/pdf-credits';
+import { LOAD_PRICE, PDF_PRICE, pdfTrialStatus, returnCredit, takeCredit } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
           if (!taken.ok) {
             return NextResponse.json(
               {
-                error: `PDF forensics checks are ${PDF_CHECK_PRICE} each on the ${plan.label} plan. Buy PDF forensics to continue, or upgrade for unlimited PDF forensics.`,
+                error: `On ${plan.label}, PDF forensics checks are ${PDF_PRICE} each with a broker lookup, or ${LOAD_PRICE} for a full load (lookup, PDF forensics check, full rate con check and load plan). Or upgrade for unlimited PDF forensics.`,
                 code: 'pdf_credits_needed', plan: plan.id, credits: 0,
               },
               { status: 402 },

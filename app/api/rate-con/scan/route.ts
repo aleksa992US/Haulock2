@@ -9,6 +9,7 @@ import { isAnthropicConfigured } from '@/lib/anthropic';
 import { analyzeRateConText, ocrForScan, PipelineError } from '@/lib/rate-con-pipeline';
 import { isAdmin } from '@/lib/admin';
 import { analyzePdfForensics } from '@/lib/pdf-forensics';
+import { LOAD_PRICE, creditBalance, trialStatus } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,21 +25,39 @@ export async function POST(req: Request) {
   const user = userData?.user;
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
-  // Enforce plan limit (admins bypass; team plan + team-wide usage)
+  // Enforce plan limit (admins bypass; team plan + team-wide usage).
+  // Pay as you go (limit 0): the account's one free check in its first 30
+  // days, then a 'ratecon' credit (one comes with every load bought,
+  // lib/pdf-credits.ts). The credit is taken only once the check is saved,
+  // so a scan that fails costs nothing.
   const ctx = await resolveTeamContext(user.id, enforcedPlanId(user));
   const plan = ctx.effectivePlan;
   const cap = plan.limits.rateConScans;
+  let chargeCredit = false;
   if (cap != null && !(await isAdmin(user.email))) {
-    // Service-role count: RLS hides teammates' rows from the user's
-    // client, which gave every team member the full team quota.
-    const count = await countMonthlyLookups(user.id, ctx, 'ratecon');
-    if ((count ?? 0) >= cap) {
-      return NextResponse.json({
-        error: cap === 0
-          ? 'Full rate con checks are included on paid plans. The Carrier plan includes 15 a month.'
-          : `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} full rate con checks on the ${plan.label} plan this month.`,
-        code: 'limit_reached', plan: plan.id, limit: cap, used: count ?? 0,
-      }, { status: 402 });
+    if (cap === 0) {
+      const svcPay = getServiceSupabase();
+      const trial = svcPay ? await trialStatus(svcPay, user, 'ratecon') : null;
+      if (!trial?.available) {
+        const credits = svcPay ? await creditBalance(svcPay, user.id, 'ratecon') : 0;
+        if (credits <= 0) {
+          return NextResponse.json({
+            error: `On ${plan.label}, a full rate con check comes with every full load you buy: ${LOAD_PRICE} a load, with a broker lookup, PDF forensics check and load plan. Or upgrade to Carrier for 15 a month.`,
+            code: 'load_credits_needed', plan: plan.id, limit: 0, used: 0,
+          }, { status: 402 });
+        }
+        chargeCredit = true;
+      }
+    } else {
+      // Service-role count: RLS hides teammates' rows from the user's
+      // client, which gave every team member the full team quota.
+      const count = await countMonthlyLookups(user.id, ctx, 'ratecon');
+      if ((count ?? 0) >= cap) {
+        return NextResponse.json({
+          error: `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} full rate con checks on the ${plan.label} plan this month.`,
+          code: 'limit_reached', plan: plan.id, limit: cap, used: count ?? 0,
+        }, { status: 402 });
+      }
     }
   }
 
@@ -90,6 +109,10 @@ export async function POST(req: Request) {
     data: merged,
   };
   try { await (getServiceSupabase() || supabase).from('lookups').insert(row); } catch {}
+  if (chargeCredit) {
+    const svcPay = getServiceSupabase();
+    if (svcPay) await svcPay.from('pdf_credits').insert({ user_id: user.id, delta: -1, reason: 'use', kind: 'ratecon' }).then(({ error }) => { if (error) console.error('[rate-con scan] credit not taken', error.message); });
+  }
 
   return NextResponse.json(merged);
 }

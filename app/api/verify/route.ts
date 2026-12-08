@@ -8,7 +8,7 @@ import { checkAddress } from '@/lib/places';
 import { isAdmin } from '@/lib/admin';
 import { resolveTeamContext } from '@/lib/teams';
 import { countMonthlyLookups } from '@/lib/usage';
-import { creditBalance, trialStatus } from '@/lib/pdf-credits';
+import { LOAD_PRICE, PDF_PRICE, creditBalance, trialStatus } from '@/lib/pdf-credits';
 import { getServiceSupabase } from '@/lib/supabase/service';
 import { findCarrierWebsite, assessWebsiteOwnership } from '@/lib/website-finder';
 import { checkDomain } from '@/lib/domain';
@@ -166,7 +166,7 @@ export async function GET(req: Request) {
           if (credits <= 0) {
             return NextResponse.json({
               error: cap === 0
-                ? `Lookups on ${plan.label} come with PDF forensics checks: every PDF forensics check you buy includes 1 broker / carrier lookup. Or upgrade for unlimited lookups.`
+                ? `On ${plan.label}, a broker / carrier lookup comes with every ${PDF_PRICE} PDF forensics check and every ${LOAD_PRICE} full load. Or upgrade for unlimited lookups.`
                 : `Your ${ctx.team ? 'team' : 'account'} has used all ${cap} lookups on the ${plan.label} plan this month.`,
               code: cap === 0 ? 'lookup_credits_needed' : 'limit_reached', plan: plan.id, limit: cap, used: count ?? 0,
             }, { status: 402 });

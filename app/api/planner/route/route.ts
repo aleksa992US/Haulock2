@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { trialWindow } from '@/lib/pdf-credits';
+import { LOAD_PRICE, creditBalance, trialWindow } from '@/lib/pdf-credits';
 import { enforcedPlanId } from '@/lib/plans';
 import { createHash } from 'crypto';
 import { getServerSupabase } from '@/lib/supabase/server';
@@ -96,6 +96,7 @@ export async function POST(req: Request) {
   for (const [k, at] of Object.entries(meta.l || {})) if (now - at < SAME_LOAD_MS) loads[k] = at;
   const loadKey = loadKeyOf(b.pickup, b.delivery);
   const isNewLoad = !(loadKey in loads);
+  let chargeCredit = false;
   if (!admin) {
     const wait = cooldownLeft(times, now);
     if (wait > 0) {
@@ -103,11 +104,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `You’ve planned a lot in the last few minutes. Wait ${secs} seconds so everyone gets fast routes.`, code: 'cooldown', retryAfter: secs }, { status: 429, headers: { 'Retry-After': String(secs) } });
     }
     // Pay as you go (limit 0): one free load plan in the account's first
-    // 30 days (lib/pdf-credits.ts), then paid plans only.
+    // 30 days, then a 'plan' credit for each new load (one comes with every
+    // load bought, lib/pdf-credits.ts). Re-planning the same load within 24
+    // hours is free. The credit is taken once the route is found.
     if (limit === 0 && isNewLoad) {
       const trialLeft = trialWindow(user || {}).open && (meta.all ?? meta.n ?? 0) < 1;
       if (!trialLeft) {
-        return NextResponse.json({ error: 'The load planner is included on paid plans. Upgrade to Carrier for unlimited load planning.', code: 'paid_plans_only', limit: 0, used: meta.all ?? meta.n ?? 0 }, { status: 402 });
+        const svcPay = getServiceSupabase();
+        const credits = user && svcPay ? await creditBalance(svcPay, user.id, 'plan') : 0;
+        if (credits <= 0) {
+          return NextResponse.json({ error: `On Pay as you go, a load plan comes with every full load you buy: ${LOAD_PRICE} a load, with a broker lookup, PDF forensics check and full rate con check. Or upgrade to Carrier for unlimited load planning.`, code: 'load_credits_needed', limit: 0, used: meta.all ?? meta.n ?? 0 }, { status: 402 });
+        }
+        chargeCredit = true;
       }
     } else if (limit != null && isNewLoad && plansUsed >= limit) {
       return NextResponse.json({ error: `You’ve planned ${limit} loads this month on your plan. Upgrade for unlimited load planning, or plan again next month.`, code: 'limit_reached', limit, used: plansUsed }, { status: 402 });
@@ -159,6 +167,11 @@ export async function POST(req: Request) {
   const suggested = used.length
     ? { price: Math.round((used.reduce((s, d) => s + d.price, 0) / used.length) * 1000) / 1000, regions: used.map((d) => d.region), week: used[0].week, source: used[0].source }
     : null;
+
+  if (chargeCredit && user) {
+    const svcPay = getServiceSupabase();
+    if (svcPay) await svcPay.from('pdf_credits').insert({ user_id: user.id, delta: -1, reason: 'use', kind: 'plan' }).then(({ error }) => { if (error) console.error('[planner] credit not taken', error.message); });
+  }
 
   return NextResponse.json({
     ...route,

@@ -514,46 +514,175 @@ function Landing({ navigate, user }: any) {
     <div className="min-h-screen bg-[#F5F3EE] text-[#0B1E3F]">
       <Nav navigate={navigate} user={user} />
 
-      <section className="relative overflow-hidden pt-12 pb-24 text-[#0B1E3F]">
+      <section className="relative overflow-hidden pt-6 pb-20 text-[#0B1E3F]">
         <div className="absolute inset-0 radial-glow pointer-events-none" />
         <div className="absolute inset-0 grid-bg opacity-40" />
-        <div className="relative max-w-7xl mx-auto px-6 grid lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-6 pt-8">
-            <div className="fade-up fade-up-1 inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#0B1E3F]/10 rounded-full text-xs mono uppercase tracking-wider text-[#0B1E3F] mb-8 card-shadow">
-              <span className="relative flex w-2 h-2">
-                <span className="absolute inline-flex w-full h-full bg-[#FF6B35] rounded-full opacity-75 animate-ping" />
-                <span className="relative inline-flex w-2 h-2 bg-[#FF6B35] rounded-full" />
-              </span>
-              Cargo theft hit a record in 2024 · up 27%
-            </div>
-            <h1 className="fade-up fade-up-2 text-5xl md:text-6xl lg:text-7xl leading-[0.95] tracking-tight text-[#0B1E3F] mb-6">
-              Know who&apos;s on the <span className="serif italic">other end</span> of the rate con.
-            </h1>
-            <p className="fade-up fade-up-3 text-lg md:text-xl text-[#0B1E3F]/70 max-w-xl mb-10 leading-relaxed">
-              Verify any broker or carrier in seconds. Cross-checks FMCSA (including the officer names on file), the company website, social presence, and Google Business listing — catching double-brokers, ghost MCs, and spoofed identities before you hook the trailer or hand off the load.
-            </p>
-            <div className="fade-up fade-up-4 flex flex-col sm:flex-row gap-3 mb-12">
-              <button onClick={() => navigate('signup')} className="group px-7 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg">
-                Check any broker or carrier free <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
-              </button>
-              <button onClick={() => { setDemoOpen(true); track('demo_opened'); }} className="group px-7 py-4 border border-[#0B1E3F]/20 bg-white text-[#0B1E3F] text-base font-medium rounded-full hover:bg-[#0B1E3F]/5 transition flex items-center justify-center gap-2">
-                <PlayCircle className="w-4 h-4" /> Watch 60-sec demo
-              </button>
-              {demoOpen && <DemoModal onClose={() => setDemoOpen(false)} />}
-            </div>
-            <div className="fade-up fade-up-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-[#0B1E3F]/60">
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Official FMCSA data</div>
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> 14 data sources per lookup</div>
-              <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> No credit card</div>
-            </div>
-          </div>
-          <div className="lg:col-span-6 fade-up fade-up-3 relative">
-            <HeroDashboardMockup />
-          </div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
+          <HeroSlider slides={[
+            {
+              // 1. What Haulock has always done: check a broker or carrier.
+              key: 'verify',
+              label: 'Verify a company',
+              short: 'Verify',
+              content: (
+                <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  <div className="lg:col-span-6 min-w-0">
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#F5F3EE] border border-[#0B1E3F]/10 rounded-full text-xs mono uppercase tracking-wider text-[#0B1E3F] mb-6">
+                      <span className="relative flex w-2 h-2">
+                        <span className="absolute inline-flex w-full h-full bg-[#FF6B35] rounded-full opacity-75 animate-ping" />
+                        <span className="relative inline-flex w-2 h-2 bg-[#FF6B35] rounded-full" />
+                      </span>
+                      Cargo theft hit a record in 2024 · up 27%
+                    </div>
+                    <h1 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-[#0B1E3F] mb-5">
+                      Know who&apos;s on the <span className="serif italic">other end</span> of the rate con.
+                    </h1>
+                    <p className="text-lg text-[#0B1E3F]/70 max-w-xl mb-8 leading-relaxed">
+                      Verify any broker or carrier in seconds. Cross-checks FMCSA (including the officer names on file), the company website, social presence, and Google Business listing — catching double-brokers, ghost MCs, and spoofed identities before you hook the trailer or hand off the load.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-3 mb-8">
+                      <button onClick={() => navigate('signup')} className="group px-6 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg whitespace-nowrap">
+                        Check any broker or carrier free <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      </button>
+                      <button onClick={() => { setDemoOpen(true); track('demo_opened'); }} className="group px-6 py-4 border border-[#0B1E3F]/20 bg-white text-[#0B1E3F] text-base font-medium rounded-full hover:bg-[#0B1E3F]/5 transition flex items-center justify-center gap-2 whitespace-nowrap">
+                        <PlayCircle className="w-4 h-4" /> Watch 60-sec demo
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-[#0B1E3F]/60">
+                      <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Official FMCSA data</div>
+                      <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> 14 data sources per lookup</div>
+                      <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> No credit card</div>
+                    </div>
+                  </div>
+                  <div className="lg:col-span-6 min-w-0 relative"><HeroDashboardMockup /></div>
+                </div>
+              ),
+            },
+            {
+              // 2. PDF forensics: was the rate con changed?
+              key: 'forensics',
+              label: 'PDF forensics',
+              short: 'PDF',
+              dark: true,
+              content: (
+                <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  <div className="lg:col-span-6 min-w-0">
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FF6B35] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
+                      <ScanLine className="w-3.5 h-3.5" /> For drivers · PDF forensics
+                    </div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5">
+                      Was the rate con <span className="serif italic text-[#FFD9C7]">changed</span> before it got to you?
+                    </h2>
+                    <p className="text-lg text-white/70 max-w-xl mb-6 leading-relaxed">
+                      Drop the PDF. In a few seconds Haulock rebuilds every saved version inside the file and shows what changed, where, and with what tool.
+                    </p>
+                    <ul className="space-y-2.5 mb-8 text-white/80">
+                      {['Text changed in a later save, with the before and after', 'White-out boxes and text typed on top', 'Changes made after the rate con was signed'].map((t) => (
+                        <li key={t} className="flex items-start gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#4ADE80] mt-1 shrink-0" /><span>{t}</span></li>
+                      ))}
+                    </ul>
+                    <div className="flex flex-col sm:flex-row gap-3 mb-6">
+                      <button onClick={() => (user ? navigate('verify', { tab: 'forensics' }) : navigate('signup'))} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition flex items-center justify-center gap-2 shadow-lg">
+                        Check a PDF free <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      </button>
+                      <button onClick={() => document.getElementById('pdf-forensics')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-white/25 text-white text-base font-medium rounded-full hover:bg-white/10 transition">
+                        How it works
+                      </button>
+                    </div>
+                    <div className="text-[13px] text-white/55">No AI reads your document, and it&apos;s never stored on our servers.</div>
+                  </div>
+                  <div className="lg:col-span-6 min-w-0"><HeroForensicsVisual /></div>
+                </div>
+              ),
+            },
+            {
+              // 3. Load planner: what's left of the rate.
+              key: 'planner',
+              label: 'Load planner',
+              short: 'Planner',
+              content: (
+                <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  <div className="lg:col-span-6 min-w-0">
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#0B1E3F] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
+                      <RouteIcon className="w-3.5 h-3.5 text-[#FF6B35]" /> Load planner
+                    </div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-[#0B1E3F] mb-5">
+                      See what&apos;s left of the rate <span className="serif italic">before you book.</span>
+                    </h2>
+                    <p className="text-lg text-[#0B1E3F]/70 max-w-xl mb-6 leading-relaxed">
+                      Drop the rate con and add where the truck is. Haulock maps the truck route and works out the rest.
+                    </p>
+                    <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5 max-w-xl mb-8 text-[#0B1E3F]/80">
+                      {[
+                        { icon: Truck, text: 'Empty and loaded miles' },
+                        { icon: Clock, text: 'Drive time with required breaks' },
+                        { icon: Fuel, text: 'Fuel at this week’s diesel price' },
+                        { icon: BarChart3, text: 'What’s left, and your break-even' },
+                      ].map((x) => {
+                        const Icon = x.icon;
+                        return (
+                          <li key={x.text} className="flex items-start gap-2.5">
+                            <span className="w-7 h-7 rounded-lg bg-[#0B1E3F]/[0.06] flex items-center justify-center shrink-0"><Icon className="w-3.5 h-3.5 text-[#0B1E3F]" /></span>
+                            <span className="pt-0.5">{x.text}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <button onClick={() => navigate(user ? 'planner' : 'signup')} className="group px-7 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg">
+                        Plan a load free <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      </button>
+                      <button onClick={() => document.getElementById('load-planner')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-[#0B1E3F]/20 bg-white text-[#0B1E3F] text-base font-medium rounded-full hover:bg-[#0B1E3F]/5 transition">
+                        See an example
+                      </button>
+                    </div>
+                  </div>
+                  <div className="lg:col-span-6 min-w-0"><HeroPlannerVisual /></div>
+                </div>
+              ),
+            },
+            {
+              // 4. Pay as you go: a $2.99 PDF forensics check or a $4.99 full load.
+              key: 'payg',
+              label: 'Pay as you go',
+              short: 'Pay/use',
+              dark: true,
+              content: (
+                <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  <div className="lg:col-span-6 min-w-0">
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 border border-white/15 text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
+                      <Sparkles className="w-3.5 h-3.5 text-[#FF6B35]" /> Pay as you go · no subscription
+                    </div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5">
+                      No subscription. <span className="serif italic text-[#FFD9C7]">Pay per load.</span>
+                    </h2>
+                    <p className="text-lg text-white/70 max-w-xl mb-8 leading-relaxed">
+                      Only haul a few loads a month? Check the rate con for $2.99, or the whole load for $4.99: the broker, the rate con and the trip. Buy more at once and each costs less.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-3 mb-6">
+                      <button onClick={() => navigate(user ? 'plan' : 'signup')} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition flex items-center justify-center gap-2 shadow-lg">
+                        {user ? 'Buy credits' : 'Try it free'} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      </button>
+                      <button onClick={() => navigate('pricing')} className="px-7 py-4 border border-white/25 text-white text-base font-medium rounded-full hover:bg-white/10 transition">
+                        See all plans
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-white/60">
+                      <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#4ADE80]" /> First check free</span>
+                      <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#4ADE80]" /> Credits never expire</span>
+                      <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#4ADE80]" /> No credit card to start</span>
+                    </div>
+                  </div>
+                  <div className="lg:col-span-6 min-w-0"><PaygPackages compact /></div>
+                </div>
+              ),
+            },
+          ]} />
+          {demoOpen && <DemoModal onClose={() => setDemoOpen(false)} />}
         </div>
       </section>
 
-      <section className="py-24 px-6 bg-[#F5F3EE] border-t border-[#0B1E3F]/10 text-[#0B1E3F]">
+      <section id="pdf-forensics" className="py-24 px-6 bg-[#F5F3EE] border-t border-[#0B1E3F]/10 text-[#0B1E3F] scroll-mt-20">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-16 items-start">
             <div className="lg:sticky lg:top-24">
@@ -961,6 +1090,14 @@ function Landing({ navigate, user }: any) {
             ))}
           </div>
           <div className="text-center mt-6 text-white/55 text-xs mono">All paid plans: monthly or annual (save 2 months). Cancel anytime.</div>
+          <div className="mt-16 max-w-4xl mx-auto">
+            <div className="text-center mb-8">
+              <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">— Pay as you go packages</div>
+              <h3 className="text-3xl md:text-4xl text-white">No subscription? <span className="serif italic">Buy just what you need.</span></h3>
+              <p className="text-white/60 mt-3 text-sm">Try it free first. Credits never expire.</p>
+            </div>
+            <PaygPackages />
+          </div>
         </div>
       </section>
 
@@ -975,7 +1112,7 @@ function Landing({ navigate, user }: any) {
               { q: 'Where does Haulock get its data?', a: 'Live from the official FMCSA SAFER, L&I, and SMS systems for authority, insurance, surety bond, safety rating, BASIC scores, 24-month inspections, and crash history. FMCSA’s new Motus system, where changes to authority, insurance, contact details, process agents and suspension notices show up first. FMCSA’s insurance filings for every policy’s start date and any pending cancellation. FMCSA’s public Company Census for the officer names, phone, and email on the company’s MCS-150 filing, and the date of the last FMCSA audit. Plus WHOIS and DNS for domain age, MX provider, and DMARC. Google Places for physical address verification. Google Safe Browsing for known threat domains. Brave Search for web reputation across 50+ trusted news outlets. And our own historical snapshot archive going back five years.' },
               { q: 'How is this different from Carrier411 or DAT CarrierWatch?', a: 'Most tools vet in one direction: brokers checking carriers. Haulock works both ways. Carriers verify brokers, brokers verify carriers, and either side can verify shippers. We also catch things those tools do not, like lookalike domains, chameleon-network shared phone numbers, AI-driven rate confirmation analysis, and identity-history snapshots that show when a carrier quietly changed their address or phone.' },
               { q: 'Can I drop a rate confirmation PDF and have it analyzed?', a: 'Yes. Upload any rate con PDF and Haulock runs it through OCR, then through Claude AI to extract the broker, carrier, load, and rate. The same scan checks the broker email domain against their FMCSA-registered website, looks for spoofed lookalike domains, scores the document for fraud language patterns, pulls a full broker risk report, and checks the PDF itself for edits (a changed rate, white-out boxes, text typed on top). Full rate con checks are included on paid plans. Most rate cons are scanned in under a minute.' },
-              { q: 'How does PDF forensics work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Try 1 PDF forensics check free, then $2.99 each with a broker lookup included. Paid plans: unlimited.' },
+              { q: 'How does PDF forensics work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Try 1 PDF forensics check free, then $2.99 each with a broker lookup included, or $4.99 for a full load (lookup, PDF forensics check, full rate con check and load plan). Paid plans: unlimited.' },
               { q: 'What about my existing TMS?', a: 'Haulock plugs into your workflow without replacing anything. On the Fleet plan, use our API to bring verification directly into your TMS, your dispatch software, your onboarding, or your factor approval flow.' },
               { q: 'How fresh is the FMCSA data?', a: 'For lookups you trigger, we pull live FMCSA in real time, and FMCSA’s Motus records and insurance filings as of FMCSA’s latest daily update (the report shows that date). Repeat lookups within 24 hours are served from cache so we do not burn FMCSA quota or slow you down. We also keep an append-only snapshot history of every carrier we have ever scanned, so when an upstream system is down we can still show you the most recent record we have on file.' },
               { q: 'How accurate are the risk scores?', a: 'A risk score is a signal, not a verdict. It surfaces specific red flags from real public data: missing surety bond, expired insurance, address mismatch, lookalike email domain, BASIC violations, fraud or lawsuit mentions in trusted news sources, and so on. A high score should slow you down. A low score does not mean a load is risk-free. You still make the call. Always verify identity through an independent channel before you book.' },
@@ -1341,6 +1478,17 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const go = (i: number) => setActive((i + slides.length) % slides.length);
+  // Swipe left / right on a phone or tablet to change slides. Mostly
+  // vertical moves are left to the page so scrolling still works.
+  const touch = React.useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => { const t = e.touches[0]; touch.current = { x: t.clientX, y: t.clientY }; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touch.current; touch.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x, dy = t.clientY - start.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(active + (dx < 0 ? 1 : -1));
+  };
   const dark = Boolean(slides[active].dark);
   return (
     <div
@@ -1364,7 +1512,8 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         <div
           role="tablist"
           aria-label="Choose a slide"
-          className="flex-1 grid grid-cols-3 gap-2 sm:gap-4"
+          className="flex-1 grid gap-2 sm:gap-4"
+          style={{ gridTemplateColumns: `repeat(${slides.length}, minmax(0, 1fr))` }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowRight') { e.preventDefault(); go(active + 1); }
             if (e.key === 'ArrowLeft') { e.preventDefault(); go(active - 1); }
@@ -1419,7 +1568,7 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       </div>
 
       {/* slides */}
-      <div className="relative grid">
+      <div className="relative grid" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {slides.map((s, i) => (
           <div
             key={s.key}
@@ -1428,11 +1577,18 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             aria-roledescription="slide"
             aria-labelledby={`hero-tab-${s.key}`}
             aria-hidden={i !== active}
-            className={`[grid-area:1/1] min-w-0 px-5 sm:px-8 lg:px-12 py-8 sm:py-8 lg:py-8 lg:flex lg:flex-col lg:justify-center transition-[opacity,transform,visibility] duration-500 ease-out ${i === active ? 'opacity-100 translate-y-0 visible' : 'max-lg:hidden opacity-0 translate-y-3 invisible pointer-events-none'}`}
+            className={`[grid-area:1/1] min-w-0 px-6 sm:px-8 lg:px-12 py-9 sm:py-10 lg:py-12 lg:flex lg:flex-col lg:justify-center transition-[opacity,transform,visibility] duration-500 ease-out ${i === active ? 'opacity-100 translate-y-0 visible' : 'max-lg:hidden opacity-0 translate-y-3 invisible pointer-events-none'}`}
           >
             {s.content}
           </div>
         ))}
+      </div>
+      {/* phones: dots, and a hint that it swipes */}
+      <div className={`lg:hidden relative flex items-center justify-center gap-2 pb-5 ${dark ? 'text-white/50' : 'text-[#0B1E3F]/45'}`}>
+        {slides.map((s, i) => (
+          <button key={s.key} onClick={() => go(i)} aria-label={`Show ${s.label}`} className={`h-1.5 rounded-full transition-all ${i === active ? 'w-5 bg-[#FF6B35]' : `w-1.5 ${dark ? 'bg-white/30' : 'bg-[#0B1E3F]/20'}`}`} />
+        ))}
+        <span className="ml-2 text-[10px] mono uppercase tracking-wider">Swipe</span>
       </div>
     </div>
   );
@@ -1571,6 +1727,153 @@ function HeroMotusVisual() {
           <div className="text-sm text-[#0B1E3F]"><span className="font-semibold">Compliance review</span> · Mar 2021 · Satisfactory</div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// Slide 2 visual: one saved version of a rate con, with the line haul
+// before and after. Made-up file and numbers, marked "Example".
+function HeroForensicsVisual() {
+  return (
+    <div className="relative max-w-lg mx-auto lg:mr-0">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <span className="text-[10px] mono uppercase tracking-[0.18em] text-white/55">What a check finds</span>
+        <span className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] mono uppercase tracking-wider text-white/60">Example</span>
+      </div>
+      <div className="bg-white rounded-2xl card-shadow-lg overflow-hidden text-[#0B1E3F]">
+        <div className="px-5 py-4 bg-[#F5F3EE] border-b border-[#0B1E3F]/10 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#DC2626]/10 flex items-center justify-center shrink-0"><FileText className="w-5 h-5 text-[#DC2626]" /></div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold truncate">rate-con-load-4821.pdf</div>
+            <div className="text-[11px] mono text-[#0B1E3F]/55 truncate">3 saved versions · 2 pages</div>
+          </div>
+          <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#DC2626]/10 text-[#DC2626] text-[10px] mono uppercase tracking-wider font-semibold">Likely edited · 85</span>
+        </div>
+        <div className="p-5">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" />
+            <span className="text-sm font-semibold">Version 3</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#DC2626]/10 text-[#DC2626] text-[10px] mono uppercase tracking-wider">Text changed</span>
+          </div>
+          <div className="text-[11px] mono text-[#0B1E3F]/50 mb-4">Apr 14, 2026, 10:18 PM · iLovePDF</div>
+          <div className="rounded-xl border border-[#0B1E3F]/10 overflow-hidden">
+            <div className="px-4 py-3 bg-[#DC2626]/[0.06]">
+              <div className="text-[10px] mono uppercase tracking-wider text-[#DC2626] mb-1">Before</div>
+              <div className="text-base line-through decoration-[#DC2626]/70">Line haul: $1,400.00</div>
+            </div>
+            <div className="px-4 py-3 bg-[#16A34A]/[0.06] flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] mono uppercase tracking-wider text-[#16A34A] mb-1">After</div>
+                <div className="text-base font-semibold">Line haul: $1,100.00</div>
+              </div>
+              <span className="px-3 py-1.5 rounded-lg bg-[#DC2626] text-white text-lg font-semibold -rotate-2 shadow-lg">&minus;$300</span>
+            </div>
+          </div>
+          <div className="mt-3 flex items-start gap-2 text-xs text-[#0B1E3F]/65">
+            <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B] mt-0.5 shrink-0" />
+            <span>A white box was drawn over the old rate and new text typed on top. Page 1, boxed on the preview.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Slide 3 visual: one load, its miles and what's left of the rate.
+// Made-up load and numbers, marked "Example".
+function HeroPlannerVisual() {
+  const costs = [
+    { k: 'Fuel', v: 369, c: '#F59E0B', s: '95 gal' },
+    { k: 'Driver pay', v: 400, c: '#64748B', s: '$0.65/mi' },
+  ];
+  return (
+    <div className="relative max-w-lg mx-auto lg:mr-0">
+      <div className="absolute -inset-6 bg-[#FF6B35]/10 blur-3xl rounded-full pointer-events-none" />
+      <div className="relative bg-white rounded-2xl border border-[#0B1E3F]/10 card-shadow-lg overflow-hidden text-[#0B1E3F]">
+        <div className="px-5 py-3 border-b border-[#0B1E3F]/10 bg-[#F5F3EE]/60 flex items-center justify-between gap-3">
+          <span className="text-sm font-semibold">Memphis, TN → Columbus, OH</span>
+          <span className="px-2 py-0.5 rounded-full bg-white text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60">Example</span>
+        </div>
+        <div className="p-5">
+          {/* the trip as one bar: empty miles, then loaded */}
+          <div className="flex h-3 rounded-full overflow-hidden" style={{ gap: 2 }}>
+            <div style={{ flexGrow: 36 }} className="bg-[#2563EB]" />
+            <div style={{ flexGrow: 580 }} className="bg-[#FF6B35]" />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#0B1E3F]/65">
+            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#2563EB]" /> 36 mi empty</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#FF6B35]" /> 580 mi loaded</span>
+            <span className="inline-flex items-center gap-1.5"><Clock className="w-3 h-3" /> 11h 10m driving · 1 required break</span>
+          </div>
+          <div className="mt-4 divide-y divide-[#0B1E3F]/[0.07] text-sm">
+            <div className="flex items-center justify-between py-2"><span className="text-[#0B1E3F]/65">Rate</span><span className="font-semibold">$1,850</span></div>
+            {costs.map((c) => (
+              <div key={c.k} className="flex items-center justify-between py-2">
+                <span className="flex items-center gap-2 text-[#0B1E3F]/65"><span className="w-2 h-2 rounded-full" style={{ background: c.c }} />{c.k} <span className="text-[11px] mono text-[#0B1E3F]/40">{c.s}</span></span>
+                <span className="font-semibold">&minus;${c.v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="px-5 py-4 text-white" style={{ background: 'linear-gradient(135deg, #0B1E3F 0%, #14305F 100%)' }}>
+          <div className="text-[10px] mono uppercase tracking-wider text-white/60">What&apos;s left after costs</div>
+          <div className="flex items-end justify-between gap-3">
+            <div className="text-4xl font-semibold">$1,081</div>
+            <div className="text-right text-xs text-white/70 leading-relaxed">$1.75/mi after costs<br />break-even $1.25/mi</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Pay as you go, both things you can buy and their packages (prices as in
+// lib/pdf-credits.ts PAYG_PRODUCTS). Used in hero slide 4 (compact), under
+// the plan cards on the home page and on the pricing page.
+const PAYG_PACKAGES: { id: 'pdf' | 'load'; name: string; tag?: string; includes: { icon: any; t: string }[]; tiers: { range: string; cents: number }[] }[] = [
+  {
+    id: 'pdf', name: 'PDF forensics check',
+    includes: [{ icon: ScanLine, t: 'PDF forensics check' }, { icon: Search, t: 'Broker / carrier lookup' }],
+    tiers: [{ range: '1–4', cents: 299 }, { range: '5–9', cents: 260 }, { range: '10+', cents: 230 }],
+  },
+  {
+    id: 'load', name: 'Full load', tag: 'Everything',
+    includes: [{ icon: Search, t: 'Broker / carrier lookup' }, { icon: ScanLine, t: 'PDF forensics check' }, { icon: FileText, t: 'Full rate con check' }, { icon: RouteIcon, t: 'Load plan' }],
+    tiers: [{ range: '1–9', cents: 499 }, { range: '10+', cents: 399 }],
+  },
+];
+function PaygPackages({ compact = false }: { compact?: boolean }) {
+  const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  return (
+    <div className={`grid gap-4 ${compact ? 'sm:grid-cols-2 max-w-lg mx-auto lg:mr-0' : 'md:grid-cols-2'}`}>
+      {PAYG_PACKAGES.map((pk) => (
+        <div key={pk.id} className={`relative bg-white rounded-2xl card-shadow-lg text-[#0B1E3F] flex flex-col ${compact ? 'p-4' : 'p-6'} ${pk.tag ? 'ring-2 ring-[#FF6B35]' : 'border border-[#0B1E3F]/10'}`}>
+          {pk.tag && <span className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-[#FF6B35] text-white text-[9px] mono uppercase tracking-wider">{pk.tag}</span>}
+          <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/55">{pk.name}</div>
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className={`serif italic leading-none ${compact ? 'text-4xl' : 'text-5xl'}`}>{money(pk.tiers[0].cents)}</span>
+            <span className="text-sm text-[#0B1E3F]/55">{pk.id === 'load' ? 'a load' : 'a check'}</span>
+          </div>
+          <ul className={`mt-3 space-y-1.5 ${compact ? 'text-xs' : 'text-sm'}`}>
+            {pk.includes.map((x) => {
+              const Icon = x.icon;
+              return <li key={x.t} className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-[#FF6B35] shrink-0" />{x.t}</li>;
+            })}
+          </ul>
+          <div className="mt-auto pt-4">
+            <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/45 mb-1.5">Packages</div>
+            <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${pk.tiers.length}, minmax(0, 1fr))` }}>
+              {pk.tiers.map((t) => (
+                <div key={t.range} className="rounded-lg bg-[#0B1E3F]/[0.05] px-2 py-1.5 text-center">
+                  <div className="text-[10px] mono text-[#0B1E3F]/55">{t.range}</div>
+                  <div className={`font-semibold ${compact ? 'text-xs' : 'text-sm'}`}>{money(t.cents)}</div>
+                </div>
+              ))}
+            </div>
+            <div className="text-[10px] text-[#0B1E3F]/45 mt-1.5">Price each, by how many you buy at once.</div>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -3530,6 +3833,14 @@ function Pricing({ navigate, user }: any) {
             ))}
           </div>
           <div className="text-center mt-6 text-[#0B1E3F]/60 text-xs mono">All paid plans: monthly or annual (save 2 months). Cancel anytime. No card required for Free.</div>
+          <div className="mt-16 max-w-4xl mx-auto">
+            <div className="text-center mb-8">
+              <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">— Pay as you go packages</div>
+              <h3 className="text-3xl md:text-4xl">No subscription? <span className="serif italic">Buy just what you need.</span></h3>
+              <p className="text-[#0B1E3F]/60 mt-3 text-sm">Try it free first. Credits never expire.</p>
+            </div>
+            <PaygPackages />
+          </div>
         </div>
       </section>
       <Footer navigate={navigate} />
@@ -3684,7 +3995,7 @@ function TermsContent() {
         <strong>Canceling.</strong> You can cancel at any time from Plan &amp; billing in your account. Canceling stops future renewals; you keep your paid plan until the end of the billing period you already paid for, and then your account moves to Pay as you go.
       </LegalP>
       <LegalP>
-        <strong>Pay as you go.</strong> Without a paid plan, a new account can try 1 broker / carrier lookup, 1 PDF forensics check and 1 load plan free in its first 30 days. After that, PDF forensics checks are bought in advance, priced per check by how many you buy at once, and every PDF forensics check bought includes 1 broker / carrier lookup. Each scan or lookup uses one credit. The load planner, watchlist, full rate con checks and COI checks require a paid plan. If a check can&rsquo;t run because the file can&rsquo;t be read, the credit is returned. Credits don&rsquo;t expire and can&rsquo;t be transferred or exchanged for cash. They are payments under the no-refunds rule below.
+        <strong>Pay as you go.</strong> Without a paid plan, a new account can try 1 broker / carrier lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan free in its first 30 days. After that, credits are bought in advance as PDF forensics checks (each with 1 broker / carrier lookup) or full loads (each with 1 broker / carrier lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan), priced per unit by how many you buy at once. Each check, lookup or new load plan uses one credit of its kind. The watchlist and COI checks require a paid plan. If a check can&rsquo;t run because the file can&rsquo;t be read, the credit is returned. Credits don&rsquo;t expire and can&rsquo;t be transferred or exchanged for cash. They are payments under the no-refunds rule below.
       </LegalP>
       <LegalP>
         <strong>No refunds.</strong> Payments are non-refundable. We do not refund past billing periods, or the unused part of the current one when you cancel, except where the law requires it. Any exception is at our sole discretion.
@@ -3890,7 +4201,7 @@ function AboutPage({ navigate, user }: { navigate: any; user?: any }) {
 
           <LegalH2>What we believe</LegalH2>
           <LegalUl>
-            <li><strong>Verification should be affordable for the small operator.</strong> Anyone can try Haulock free and then pay $2.99 a check, with no subscription and no credit card to start. The plan structure scales with fleet size, not vetting volume.</li>
+            <li><strong>Verification should be affordable for the small operator.</strong> Anyone can try Haulock free and then pay $2.99 a PDF forensics check or $4.99 a full load, with no subscription and no credit card to start. The plan structure scales with fleet size, not vetting volume.</li>
             <li><strong>Public data should be presented honestly.</strong> The data inside a Haulock report comes from FMCSA, public WHOIS, public search, and other public sources. We display it. We do not invent it. We do not pretend a high score is a verdict of fraud.</li>
             <li><strong>Both sides need protection.</strong> Carriers need to verify brokers. Brokers need to verify carriers. Same engine, same scoring, same playbook.</li>
             <li><strong>Speed beats perfection.</strong> A scan that takes 30 minutes is a scan that does not get run. We made it fast enough to run on every load, not just the ones that smell wrong.</li>
@@ -5537,7 +5848,14 @@ function PaygCreditsCard() {
   useEffect(() => { fetchPaygInfo().then(setInfo); }, []);
   if (!info?.payPerUse) return null;
   const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const trialOpen = info.trial.available || info.lookupTrial?.available;
+  const trialOpen = info.trial.available || info.lookupTrial?.available || info.rateConTrial?.available;
+  const balances = [
+    { label: 'Lookups left', n: info.lookupCredits, free: info.lookupTrial?.available },
+    { label: 'PDF forensics left', n: info.credits, free: info.trial.available },
+    { label: 'Full rate con checks left', n: info.rateConCredits ?? 0, free: info.rateConTrial?.available },
+    { label: 'Load plans left', n: info.planCredits ?? 0, free: false },
+  ];
+  const useLabel: Record<PaygKind, string> = { pdf: 'PDF forensics', lookup: 'Broker / carrier lookup', ratecon: 'Full rate con check', plan: 'Load plan' };
   const purchases = info.history?.purchases || [];
   const uses = info.history?.uses || [];
   return (
@@ -5546,25 +5864,22 @@ function PaygCreditsCard() {
         <div>
           <div className="text-xs mono uppercase tracking-wider text-[#FF6B35] mb-1">Pay as you go</div>
           <h2 className="text-2xl serif italic">Your credits</h2>
-          <p className="text-sm text-[#0B1E3F]/60 mt-1">Every PDF forensics check you buy includes 1 broker / carrier lookup. Credits never expire.</p>
+          <p className="text-sm text-[#0B1E3F]/60 mt-1"><strong className="text-[#0B1E3F]">PDF forensics check $2.99</strong> with a broker lookup ($2.60 each from 5, $2.30 from 10), or a <strong className="text-[#0B1E3F]">full load $4.99</strong> with a lookup, PDF forensics check, full rate con check and load plan ($3.99 each from 10). Credits never expire.</p>
         </div>
-        <button onClick={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'pdf' } }))} className="px-5 py-2.5 bg-[#FF6B35] text-white rounded-full text-sm font-semibold hover:bg-[#FF6B35]/90 transition self-start whitespace-nowrap">Buy PDF forensics</button>
+        <button onClick={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'lookup' } }))} className="px-5 py-2.5 bg-[#FF6B35] text-white rounded-full text-sm font-semibold hover:bg-[#FF6B35]/90 transition self-start whitespace-nowrap">Buy credits</button>
       </div>
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <div className="p-4 rounded-xl bg-[#0B1E3F]/[0.04]">
-          <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">PDF forensics checks left</div>
-          <div className="text-3xl font-semibold mt-1">{info.credits}</div>
-          {info.trial.available && <div className="text-[11px] text-[#16A34A] mt-1">+ 1 free to try</div>}
-        </div>
-        <div className="p-4 rounded-xl bg-[#0B1E3F]/[0.04]">
-          <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">Lookups left</div>
-          <div className="text-3xl font-semibold mt-1">{info.lookupCredits}</div>
-          {info.lookupTrial?.available && <div className="text-[11px] text-[#16A34A] mt-1">+ 1 free to try</div>}
-        </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        {balances.map((b) => (
+          <div key={b.label} className="p-4 rounded-xl bg-[#0B1E3F]/[0.04]">
+            <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">{b.label}</div>
+            <div className="text-3xl font-semibold mt-1">{b.n}</div>
+            {b.free && <div className="text-[11px] text-[#16A34A] mt-1">+ 1 free to try</div>}
+          </div>
+        ))}
       </div>
       {trialOpen && (
         <div className="mb-6 px-4 py-3 rounded-xl bg-[#16A34A]/10 text-sm">
-          Your free trial runs until <strong>{fmt(info.trial.endsAt)}</strong>: 1 lookup, 1 PDF forensics check and 1 load plan.
+          Try it free until <strong>{fmt(info.trial.endsAt)}</strong>: 1 lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan.
         </div>
       )}
       <div className="grid md:grid-cols-2 gap-6">
@@ -5577,7 +5892,7 @@ function PaygCreditsCard() {
               {purchases.map((p, i) => (
                 <div key={i} className="flex items-center justify-between py-2">
                   <div>
-                    <div className="font-medium">{p.quantity} PDF forensics check{p.quantity === 1 ? '' : 's'} + {p.quantity} lookup{p.quantity === 1 ? '' : 's'}</div>
+                    <div className="font-medium">{p.product === 'load' ? `${p.quantity} full load${p.quantity === 1 ? '' : 's'}` : `${p.quantity} PDF forensics check${p.quantity === 1 ? '' : 's'}`}</div>
                     <div className="text-xs text-[#0B1E3F]/50">{fmt(p.at)}</div>
                   </div>
                   <div className="font-semibold tabular-nums">{p.amountCents != null ? `$${(p.amountCents / 100).toFixed(2)}` : ''}</div>
@@ -5596,8 +5911,8 @@ function PaygCreditsCard() {
               {uses.slice(0, 10).map((u, i) => (
                 <div key={i} className="flex items-center justify-between py-2">
                   <div className="inline-flex items-center gap-2">
-                    {u.kind === 'pdf' ? <ScanLine className="w-4 h-4 text-[#0B1E3F]/50" /> : <Search className="w-4 h-4 text-[#0B1E3F]/50" />}
-                    {u.kind === 'pdf' ? 'PDF forensics' : 'Broker / carrier lookup'}
+                    {u.kind === 'pdf' || u.kind === 'ratecon' ? <ScanLine className="w-4 h-4 text-[#0B1E3F]/50" /> : <Search className="w-4 h-4 text-[#0B1E3F]/50" />}
+                    {useLabel[u.kind] || 'Check'}
                   </div>
                   <div className="text-xs text-[#0B1E3F]/50">{fmt(u.at)}</div>
                 </div>
@@ -5780,7 +6095,7 @@ function LeaveAccountSection({ user, current, onSwitchToFree }: any) {
             <CheckCircle2 className="w-5 h-5 text-[#16A34A] mt-0.5 flex-shrink-0" />
             <div>
               <div className="text-lg font-semibold text-[#0B1E3F] mb-1">Switch to Pay as you go instead of leaving.</div>
-              <div className="text-sm text-[#0B1E3F]/70">No subscription and no monthly charge. Buy PDF forensics checks only when you need them ($2.99 each, every one with a broker / carrier lookup). Your lookup history stays. The watchlist and load planner need a paid plan. Come back to a paid plan anytime.</div>
+              <div className="text-sm text-[#0B1E3F]/70">No subscription and no monthly charge. Buy credits only when you need them: $2.99 a PDF forensics check with a broker lookup, or $4.99 a full load with a broker lookup, PDF forensics check, full rate con check and load plan. Your lookup history stays. The watchlist needs a paid plan. Come back to a paid plan anytime.</div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -7770,7 +8085,7 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
     action: 'Used Haulock and their free trial is over. Pitch the Carrier plan (or PDF forensics checks for occasional use).',
     template: {
       subject: '{{first_name}}, keep checking every load',
-      body: `Hi {{first_name}},\n\nYou've used Haulock to check your loads, and your free trial is over.\n\n{{lookups}}\n\nThe **Carrier plan** gives you unlimited lookups and PDF forensics, 15 full rate con checks a month, the load planner and alerts when a broker you watch changes. If you only check now and then, PDF forensics checks are $2.99 each and every one includes a broker lookup.\n\n${SALES_SIGNOFF}`,
+      body: `Hi {{first_name}},\n\nYou've used Haulock to check your loads, and your free trial is over.\n\n{{lookups}}\n\nThe **Carrier plan** gives you unlimited lookups and PDF forensics, 15 full rate con checks a month, the load planner and alerts when a broker you watch changes. If you only check now and then, a PDF forensics check is $2.99 with a broker lookup, or $4.99 for a full load with a broker lookup, PDF forensics check, full rate con check and load plan.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'See plans →', ctaUrl: 'https://haulock.com/pricing', showLookups: true,
     },
   },
@@ -7806,7 +8121,7 @@ const SALES_SEGMENTS: Record<SalesSegment, { label: string; tone: string; action
     action: 'Signed up a while ago and never ran a lookup. Re-introduce what it does with one example.',
     template: {
       subject: 'Still booking loads without checking the broker?',
-      body: `Hi {{first_name}},\n\nYou signed up for Haulock a while back but haven't run a lookup yet. Double-brokering and fake MCs are still everywhere.\n\n{{lookups}}\n\nType any MC number and you'll see in seconds if something's off. PDF forensics checks are $2.99 each and every one includes a broker lookup, or the Carrier plan is unlimited.\n\n${SALES_SIGNOFF}`,
+      body: `Hi {{first_name}},\n\nYou signed up for Haulock a while back but haven't run a lookup yet. Double-brokering and fake MCs are still everywhere.\n\n{{lookups}}\n\nType any MC number and you'll see in seconds if something's off. PDF forensics checks are $2.99 each with a broker lookup, a full load is $4.99, or the Carrier plan is unlimited.\n\n${SALES_SIGNOFF}`,
       ctaLabel: 'Check a broker now →', ctaUrl: 'https://haulock.com/verify', showLookups: true,
     },
   },
@@ -8000,7 +8315,7 @@ function SalesPage() {
       </div>
 
       <div className="flex gap-1 p-1 bg-[#0B1E3F]/5 rounded-full w-fit">
-        {([{ id: 'people', label: 'People' }, { id: 'campaigns', label: 'Sent emails' }, { id: 'payg', label: 'PDF forensics payments' }] as const).map((t) => (
+        {([{ id: 'people', label: 'People' }, { id: 'campaigns', label: 'Sent emails' }, { id: 'payg', label: 'Pay as you go payments' }] as const).map((t) => (
           <button key={t.id} onClick={() => setView(t.id)}
             className={`px-4 py-2 rounded-full text-sm font-medium transition ${view === t.id ? 'bg-[#0B1E3F] text-white' : 'text-[#0B1E3F]/60 hover:text-[#0B1E3F]'}`}>
             {t.label}
@@ -8594,7 +8909,7 @@ function SalesComposer({ recipients, audience, adminEmail, onClose, onSent }: {
   );
 }
 
-// Sales → "PDF forensics payments": every Pay as you go purchase, one row
+// Sales → "Pay as you go payments": every Pay as you go purchase, one row
 // per payment (from /api/admin/payg-payments).
 function SalesPaygPayments() {
   const [data, setData] = useState<any | null>(null);
@@ -8642,12 +8957,12 @@ function SalesPaygPayments() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {tile('Collected', t ? money(t.collected) : '—', t ? `${t.payments} payment${t.payments === 1 ? '' : 's'}${t.refunded ? ` · ${money(t.refunded)} refunded` : ''}` : undefined)}
         {tile('Net after Stripe fees', t ? money(t.collected - t.fees) : '—', t?.fees ? `${money(t.fees)} in fees` : undefined)}
-        {tile('PDF checks sold', t ? String(t.checksSold) : '—', t ? `${t.buyers} buyer${t.buyers === 1 ? '' : 's'}` : undefined)}
-        {tile('Checks used', t ? String(t.checksUsed) : '—', t ? `${Math.max(0, t.checksSold - t.checksUsed)} still unused` : undefined)}
+        {tile('Loads sold', t ? String(t.checksSold) : '—', t ? `${t.buyers} buyer${t.buyers === 1 ? '' : 's'}` : undefined)}
+        {tile('PDF checks used', t ? String(t.checksUsed) : '—', t ? `${Math.max(0, t.checksSold - t.checksUsed)} still unused` : undefined)}
       </div>
       {t?.notCredited > 0 && (
         <div className="p-3 bg-[#DC2626]/10 border border-[#DC2626]/30 rounded-xl text-sm text-[#991B1B]">
-          <strong>{t.notCredited} paid order{t.notCredited === 1 ? '' : 's'} never got credits.</strong> The customer paid in Stripe but no PDF checks were added to their account. They&apos;re marked &quot;Not credited&quot; below.
+          <strong>{t.notCredited} paid order{t.notCredited === 1 ? '' : 's'} never got credits.</strong> The customer paid in Stripe but no loads were added to their account. They&apos;re marked &quot;Not credited&quot; below.
         </div>
       )}
       {data?.stripeNote && <div className="text-[11px] text-[#B45309]">{data.stripeNote}</div>}
@@ -8667,7 +8982,7 @@ function SalesPaygPayments() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-[10px] text-[#0B1E3F]/55 mono uppercase tracking-wider">
-                <th className="px-4 py-2.5">Date</th><th className="px-2">Customer</th><th className="px-2 text-right">Checks</th><th className="px-2 text-right">Per check</th><th className="px-2 text-right">Paid</th><th className="px-2 text-right">Stripe fee</th><th className="px-2 text-right">Net</th><th className="px-2">Buyer has used</th><th className="px-4">Status</th>
+                <th className="px-4 py-2.5">Date</th><th className="px-2">Customer</th><th className="px-2 text-right">Loads</th><th className="px-2 text-right">Per load</th><th className="px-2 text-right">Paid</th><th className="px-2 text-right">Stripe fee</th><th className="px-2 text-right">Net</th><th className="px-2">Buyer has used</th><th className="px-4">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -8688,7 +9003,7 @@ function SalesPaygPayments() {
                 </tr>
               ))}
               {!loading && !shown.length && (
-                <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-[#0B1E3F]/50">{q ? 'No payments match that search.' : 'No PDF forensics payments yet.'}</td></tr>
+                <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-[#0B1E3F]/50">{q ? 'No payments match that search.' : 'No Pay as you go payments yet.'}</td></tr>
               )}
             </tbody>
           </table>
@@ -10384,7 +10699,7 @@ function AppShell({ user, route, navigate, logout, children }: any) {
   const navItems: any[] = [
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
     { id: 'verify', label: 'Verify broker / carrier', icon: Search },
-    { id: 'planner', label: 'Load planner', icon: RouteIcon, paid: paygLocked && !usageRes.data?.payg?.trial?.loadPlan },
+    { id: 'planner', label: 'Load planner', icon: RouteIcon },
     { id: 'history', label: 'History', icon: Clock },
     { id: 'watchlist', label: 'Watchlist', icon: Eye, paid: paygLocked },
     ...(REPORTS_ON ? [{ id: 'reports', label: 'Reports', icon: Flag, tag: 'New' }] : []),
@@ -10450,8 +10765,10 @@ function AppShell({ user, route, navigate, logout, children }: any) {
                   // Pay as you go: trial uses or credits left.
                   const pg = usageRes.data.payg;
                   const t = pg.trial || {};
-                  const free = [t.lookup && '1 lookup', t.pdf && '1 PDF forensics check', t.loadPlan && '1 load plan'].filter(Boolean);
-                  return free.length ? `Free to try: ${free.join(' · ')}` : `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} · ${pg.pdfCredits} PDF forensics check${pg.pdfCredits === 1 ? '' : 's'} left`;
+                  const free = [t.lookup && '1 lookup', t.pdf && '1 PDF forensics check', t.rateCon && '1 full rate con check', t.loadPlan && '1 load plan'].filter(Boolean);
+                  if (free.length) return `Free to try: ${free.join(' · ')}`;
+                  const loadsLeft = Math.max(pg.lookupCredits || 0, pg.pdfCredits || 0, pg.rateConCredits || 0, pg.planCredits || 0);
+                  return loadsLeft > 0 ? `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} · ${pg.pdfCredits} PDF · ${pg.rateConCredits ?? 0} rate con · ${pg.planCredits ?? 0} plan${pg.planCredits === 1 ? '' : 's'} left` : '$2.99 a PDF check · $4.99 a full load';
                 })()
               ) : (
                 <>
@@ -10781,7 +11098,9 @@ function LoadPlanner({ navigate }: { navigate: any }) {
 
   const usage = usageRes.data;
   const plnLimits = getPlan(usage?.plan?.id).limits;
-  const rateConLocked = Boolean(usage) && !usage?.isAdmin && plnLimits.rateConScans === 0;
+  // Pay as you go reads rate cons with a credit (a load includes one), so only
+  // other plans without rate con checks stay locked.
+  const rateConLocked = Boolean(usage) && !usage?.isAdmin && !usage?.payg?.active && plnLimits.rateConScans === 0;
   const rateCons = (lookupsRes.data?.lookups || [])
     .filter((l: any) => l.source === 'ratecon' && (l.data?.rateCon?.origin || l.data?.rateCon?.destination))
     .slice(0, 15);
@@ -10806,7 +11125,7 @@ function LoadPlanner({ navigate }: { navigate: any }) {
       const r = await fetch('/api/rate-con/scan', { method: 'POST', body: fd });
       const j = await uploadJson(r);
       if (!r.ok) {
-        if (r.status === 402) throw new Error(`${j?.error || 'You’ve used this month’s full rate con checks.'} You can still type the load in.`);
+        if (r.status === 402) { askToBuyScans(j, 'ratecon'); throw new Error(`${j?.error || 'You’ve used this month’s full rate con checks.'} You can still type the load in.`); }
         // Missing server keys only happens on a local copy (production has them).
         if (/not configured|is not set/i.test(String(j?.error || ''))) throw new Error('Reading rate cons isn’t set up on this copy of Haulock (local test). It works on haulock.com. Type the load in to test the planner here.');
         throw new Error(j?.error || `Couldn’t read the rate con (${r.status})`);
@@ -10861,7 +11180,7 @@ function LoadPlanner({ navigate }: { navigate: any }) {
         setCooldownUntil(Date.now() + (Number(j.retryAfter) || 30) * 1000);
         return;
       }
-      if (r.status === 402 && (j?.code === 'limit_reached' || j?.code === 'paid_plans_only')) { setLimitHit(j.error); setPlanUsage({ used: j.used, limit: j.limit }); return; }
+      if (r.status === 402 && (j?.code === 'limit_reached' || j?.code === 'paid_plans_only' || j?.code === 'load_credits_needed')) { setLimitHit(j.error); setPlanUsage({ used: j.used, limit: j.limit }); askToBuyScans(j, 'plan'); return; }
       if (!r.ok) throw new Error(j?.error || `Couldn’t plan the route (${r.status})`);
       if (j.usage) setPlanUsage({ used: j.usage.used, limit: j.usage.limit });
       setPlan(j);
@@ -10963,14 +11282,15 @@ function LoadPlanner({ navigate }: { navigate: any }) {
     { k: 'Left', v: Math.max(0, net), color: '#16A34A' },
   ].filter((x) => x.v > 0) : [];
 
-  // Pay as you go after the free load plan: say so before they fill the form.
-  const plannerLocked = Boolean(usage?.payg?.active) && !usage?.payg?.trial?.loadPlan && !usage?.isAdmin;
+  // Pay as you go after the free load plan and with no load plans left:
+  // say so before they fill the form.
+  const plannerLocked = Boolean(usage?.payg?.active) && !usage?.payg?.trial?.loadPlan && !((usage?.payg?.planCredits ?? 0) > 0) && !usage?.isAdmin;
   return (
     <div className="space-y-6 text-[#0B1E3F]">
       {plannerLocked && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl text-sm text-[#0B1E3F]">
-          <div><strong>The load planner is included on paid plans.</strong> Carrier gives you unlimited load plans: truck routes, empty miles, drive time, fuel and what&rsquo;s left of the rate.</div>
-          <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
+          <div><strong>Load plans come with a full load, $4.99:</strong> a load plan, broker lookup, PDF forensics check and full rate con check. Or get unlimited load plans on Carrier.</div>
+          <button onClick={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'plan' } }))} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">Buy a full load</button>
         </div>
       )}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
@@ -11565,15 +11885,17 @@ function Dashboard({ navigate, user }: any) {
   };
   const tools = [
     { tab: 'quick', title: 'Verify a company', desc: 'Broker or carrier, by MC, DOT or name.', icon: Search, q: pg
-        ? { text: pg.trial?.lookup ? '1 free lookup' : pg.lookupCredits > 0 ? `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} left` : 'Comes with PDF forensics checks', pct: null, locked: false }
+        ? { text: pg.trial?.lookup ? '1 free lookup' : pg.lookupCredits > 0 ? `${pg.lookupCredits} lookup${pg.lookupCredits === 1 ? '' : 's'} left` : 'Comes with PDF checks and loads', pct: null, locked: false }
         : quota(u.fmcsaLookups, plan.limits.fmcsaLookups) },
-    { tab: 'ratecon', title: 'Full rate con check', desc: 'Drop the rate con: we read it, check the broker and check it for edits.', icon: FileText, q: quota(u.rateConScans, plan.limits.rateConScans) },
+    { tab: 'ratecon', title: 'Full rate con check', desc: 'Drop the rate con: we read it, check the broker and check it for edits.', icon: FileText, q: pg
+        ? { text: pg.trial?.rateCon ? '1 free full rate con check' : (pg.rateConCredits ?? 0) > 0 ? `${pg.rateConCredits} full rate con check${pg.rateConCredits === 1 ? '' : 's'} left` : '$4.99 with a full load', pct: null, locked: false }
+        : quota(u.rateConScans, plan.limits.rateConScans) },
     { tab: 'forensics', title: 'PDF forensics', desc: 'See what changed and where, on the page.', icon: ScanLine, q: pg
         ? { text: pg.trial?.pdf ? '1 free PDF forensics check' : pg.pdfCredits > 0 ? `${pg.pdfCredits} PDF forensics check${pg.pdfCredits === 1 ? '' : 's'} left` : '$2.99 per check', pct: null, locked: false }
         : quota(u.pdfForensics ?? 0, plan.limits.pdfForensics) },
     ...(showCoi ? [{ tab: 'coi', title: 'Check a COI', desc: 'Certificate vs the carrier’s FMCSA filings.', icon: ShieldCheck, q: quota(u.coiChecks ?? 0, plan.limits.coiChecks) }] : []),
-    { tab: 'planner', title: 'Plan a load', desc: 'Empty miles, fuel and what’s left of the rate.', icon: RouteIcon, q: pg?.trial?.loadPlan
-        ? { text: '1 free load plan', pct: null, locked: false }
+    { tab: 'planner', title: 'Plan a load', desc: 'Empty miles, fuel and what’s left of the rate.', icon: RouteIcon, q: pg
+        ? { text: pg.trial?.loadPlan ? '1 free load plan' : (pg.planCredits ?? 0) > 0 ? `${pg.planCredits} load plan${pg.planCredits === 1 ? '' : 's'} left` : '$4.99 with a full load', pct: null, locked: false }
         : quota(u.loadPlans ?? 0, plan.limits.loadPlans) },
   ];
 
@@ -11619,7 +11941,7 @@ function Dashboard({ navigate, user }: any) {
       {plan.id === 'free' && !isAdmin && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl">
           <div className="text-sm">
-            You&rsquo;re on <strong>Pay as you go</strong>: {pg?.trial?.lookup || pg?.trial?.pdf || pg?.trial?.loadPlan ? 'try 1 lookup, 1 PDF forensics check and 1 load plan free in your first 30 days, then ' : ''}PDF forensics checks at $2.99 each, every one with a broker / carrier lookup. Carrier gets unlimited lookups and PDF forensics, the load planner, a watchlist and {PLANS.carrier.limits.rateConScans} full rate con checks a month.
+            You&rsquo;re on <strong>Pay as you go</strong>: {pg?.trial?.lookup || pg?.trial?.pdf || pg?.trial?.rateCon || pg?.trial?.loadPlan ? 'try 1 lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan free in your first 30 days, then ' : ''}<strong>$2.99 a PDF forensics check</strong> with a broker lookup, or <strong>$4.99 a full load</strong> with a broker lookup, PDF forensics check, full rate con check and load plan. Checking more than 10 loads a month? Carrier is $49 for unlimited lookups, PDF forensics and load plans, {PLANS.carrier.limits.rateConScans} full rate con checks, a watchlist and alerts.
           </div>
           <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
         </div>
@@ -11998,7 +12320,7 @@ function VerifyTool({ navigate }: any) {
       const res = await fetch('/api/rate-con/scan', { method: 'POST', body: fd });
       const data = await uploadJson(res);
       if (!res.ok) {
-        if (res.status === 402) throw new Error(data?.error || 'Monthly full rate con check limit reached. Upgrade your plan.');
+        if (res.status === 402) { askToBuyScans(data, 'ratecon'); throw new Error(data?.error || 'Monthly full rate con check limit reached. Upgrade your plan.'); }
         throw new Error(data?.error || `Scan failed (${res.status})`);
       }
       invalidateCache('lookups:200', 'usage', 'alerts');
@@ -12189,7 +12511,7 @@ function VerifyTool({ navigate }: any) {
                 ? <><strong>Try 1 lookup free</strong><span className="text-[#0B1E3F]/60"> until {new Date(payg.lookupTrial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.</span></>
                 : payg.lookupCredits > 0
                   ? <><strong>{payg.lookupCredits} lookup{payg.lookupCredits === 1 ? '' : 's'} left.</strong><span className="text-[#0B1E3F]/60"> Each lookup uses one.</span></>
-                  : <><strong>Lookups come with PDF forensics checks.</strong><span className="text-[#0B1E3F]/60"> Every PDF forensics check you buy ($2.99) includes 1 lookup. Unlimited on Carrier.</span></>}
+                  : <><strong>Lookups come with every $2.99 PDF forensics check</strong><span className="text-[#0B1E3F]/60"> and every $4.99 full load. Unlimited on Carrier.</span></>}
               onBuy={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'lookup' } }))}
             />
           )}
@@ -12323,11 +12645,22 @@ function VerifyTool({ navigate }: any) {
         </div>
         )
       )}
-      {payg?.payPerUse && (tab === 'ratecon' || tab === 'coi') && (
+      {payg?.payPerUse && tab === 'ratecon' && (
+        <PaygBar
+          info={payg}
+          text={payg.rateConTrial?.available
+            ? <><strong>Try 1 full rate con check free</strong><span className="text-[#0B1E3F]/60"> until {new Date(payg.rateConTrial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.</span></>
+            : (payg.rateConCredits ?? 0) > 0
+              ? <><strong>{payg.rateConCredits} full rate con check{payg.rateConCredits === 1 ? '' : 's'} left.</strong><span className="text-[#0B1E3F]/60"> Each check uses one.</span></>
+              : <><strong>Full rate con checks come with a full load, $4.99:</strong><span className="text-[#0B1E3F]/60"> a full rate con check, broker lookup, PDF forensics check and load plan. Carrier includes 15 full rate con checks a month.</span></>}
+          onBuy={() => window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'ratecon' } }))}
+        />
+      )}
+      {payg?.payPerUse && tab === 'coi' && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 p-4 bg-[#FF6B35]/10 border border-[#FF6B35]/30 rounded-2xl text-sm text-[#0B1E3F]">
           <div>
-            <strong>{tab === 'ratecon' ? 'Full rate con checks' : 'COI checks'} are included on paid plans.</strong>{' '}
-            Carrier includes {tab === 'ratecon' ? '15 full rate con checks' : '25 COI checks'} a month, plus unlimited lookups and PDF forensics. On Pay as you go you can still <button onClick={() => setTab('forensics')} className="underline font-medium">check the PDF for edits</button> and <button onClick={() => setTab('quick')} className="underline font-medium">look up the broker</button>.
+            <strong>COI checks are included on paid plans.</strong>{' '}
+            Carrier includes 25 COI checks a month, plus unlimited lookups and PDF forensics. On Pay as you go you can still <button onClick={() => setTab('forensics')} className="underline font-medium">check the PDF for edits</button> and <button onClick={() => setTab('quick')} className="underline font-medium">look up the broker</button>.
           </div>
           <button onClick={() => navigate('plan')} className="px-4 py-2 bg-[#0B1E3F] text-white rounded-full text-sm font-medium hover:bg-[#0B1E3F]/90 whitespace-nowrap self-start sm:self-auto">See plans</button>
         </div>
@@ -12689,37 +13022,54 @@ function CoiResultBody({ report }: { report: any }) {
 }
 
 // ---------- Pay as you go (lib/pdf-credits.ts) ----------
-// PDF forensics checks bought in any quantity, priced per scan by how many; every PDF
-// scan comes with 1 broker / carrier lookup. Shared by the PDF panel and
-// the lookup form.
+// Two things to buy, priced per unit by how many: a PDF forensics check
+// ($2.99, with 1 broker / carrier lookup) or a full load ($4.99: lookup,
+// PDF forensics check, full rate con check and load plan).
+type PaygKind = 'pdf' | 'lookup' | 'ratecon' | 'plan';
 type PaygInfo = {
   payPerUse: boolean;
   credits: number;            // PDF forensics checks left
   lookupCredits: number;      // lookups left
+  rateConCredits?: number;    // full rate con checks left
+  planCredits?: number;       // load plans left
   trial: { available: boolean; endsAt: string };        // free PDF forensics check
   lookupTrial: { available: boolean; endsAt: string };  // free lookup
-  tiers: { min: number; cents: number }[];
+  rateConTrial?: { available: boolean; endsAt: string }; // free full rate con check
+  tiers: { min: number; cents: number }[];      // PDF forensics check
+  loadTiers?: { min: number; cents: number }[];  // full load
   maxQuantity: number;
-  history?: { purchases: { at: string; quantity: number; amountCents: number | null }[]; uses: { at: string; kind: 'pdf' | 'lookup' }[] };
+  history?: { purchases: { at: string; quantity: number; amountCents: number | null; product?: PaygProduct }[]; uses: { at: string; kind: PaygKind }[] };
 };
+type PaygProduct = 'pdf' | 'load';
+// Same as PAYG_PRODUCTS in lib/pdf-credits.ts (the fallback if the API
+// doesn't send the load prices).
+const PAYG_LOAD_TIERS = [{ min: 1, cents: 499 }, { min: 10, cents: 399 }];
 async function fetchPaygInfo(): Promise<PaygInfo | null> {
   try { const r = await fetch('/api/pdf-credits'); return r.ok ? await r.json() : null; } catch { return null; }
 }
+// What each product includes, in the order it's shown everywhere.
+const PAYG_PRODUCT_LABEL: Record<PaygProduct, string> = { pdf: 'PDF forensics check', load: 'Full load' };
+const PAYG_PRODUCT_INCLUDES: Record<PaygProduct, string[]> = {
+  pdf: ['1 PDF forensics check', '1 broker / carrier lookup'],
+  load: ['1 broker / carrier lookup', '1 PDF forensics check', '1 full rate con check', '1 load plan'],
+};
+const PAYG_KIND_LABEL: Record<PaygKind, string> = { lookup: 'lookups', pdf: 'PDF forensics checks', ratecon: 'full rate con checks', plan: 'load plans' };
 
-// A lookup refused for lack of credits (402 lookup_credits_needed) opens the
-// purchase window wherever the lookup was started; BuyScansHost (in the
-// app shell) listens.
-function askToBuyScans(j: any) {
-  if (j?.code === 'lookup_credits_needed' && typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason: 'lookup' } }));
+// A check refused for lack of credits (402 lookup_credits_needed /
+// load_credits_needed) opens the purchase window wherever it was started;
+// BuyScansHost (in the app shell) listens.
+function askToBuyScans(j: any, reason: PaygKind = 'lookup') {
+  if ((j?.code === 'lookup_credits_needed' || j?.code === 'load_credits_needed') && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('haulock:buy-scans', { detail: { reason } }));
   }
 }
 function BuyScansHost() {
-  const [open, setOpen] = useState<null | 'pdf' | 'lookup'>(null);
+  const [open, setOpen] = useState<null | PaygKind>(null);
   const [info, setInfo] = useState<PaygInfo | null>(null);
   useEffect(() => {
     const on = (e: any) => {
-      const reason = e?.detail?.reason === 'pdf' ? 'pdf' : 'lookup';
+      const r = e?.detail?.reason;
+      const reason: PaygKind = r === 'pdf' || r === 'ratecon' || r === 'plan' ? r : 'lookup';
       fetchPaygInfo().then((i) => { if (i?.payPerUse) { setInfo(i); setOpen(reason); } });
     };
     window.addEventListener('haulock:buy-scans', on);
@@ -12734,89 +13084,124 @@ function PaygBar({ info, text, onBuy }: { info: PaygInfo; text: React.ReactNode;
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 px-4 py-3 rounded-xl border border-[#0B1E3F]/10 bg-[#0B1E3F]/[0.03] text-sm text-[#0B1E3F]">
       <div className="flex-1">{text}</div>
-      <button onClick={onBuy} className="px-4 py-2 rounded-full bg-[#0B1E3F] text-white text-xs font-semibold hover:bg-[#0B1E3F]/90 transition self-start sm:self-auto">Buy PDF forensics</button>
+      <button onClick={onBuy} className="px-4 py-2 rounded-full bg-[#0B1E3F] text-white text-xs font-semibold hover:bg-[#0B1E3F]/90 transition self-start sm:self-auto">Buy credits</button>
     </div>
   );
 }
 
-function BuyScansModal({ info, reason, onClose }: { info: PaygInfo; reason: 'pdf' | 'lookup'; onClose: () => void }) {
-  const [qty, setQty] = useState(5);
+function BuyScansModal({ info, reason, onClose }: { info: PaygInfo; reason: PaygKind; onClose: () => void }) {
+  // A full rate con check or a load plan only comes with a full load, so
+  // those open on it; a PDF forensics check or a lookup opens on the $2.99 check.
+  const [product, setProduct] = useState<PaygProduct>(reason === 'ratecon' || reason === 'plan' ? 'load' : 'pdf');
+  const [qty, setQty] = useState(1);
   const [buying, setBuying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const tiersOf = (p: PaygProduct) => (p === 'load' ? info.loadTiers || PAYG_LOAD_TIERS : info.tiers);
+  const tiers = tiersOf(product);
   const max = info.maxQuantity || 50;
   const n = Math.min(max, Math.max(1, qty));
-  const unitOf = (k: number) => info.tiers.reduce((c, t) => (k >= t.min ? t.cents : c), info.tiers[0]?.cents ?? 299);
+  const unitOf = (k: number) => tiers.reduce((c, t) => (k >= t.min ? t.cents : c), tiers[0]?.cents ?? 0);
   const unit = unitOf(n);
   const total = (n * unit) / 100;
-  const up = info.tiers.find((t) => t.min > n);
+  const up = tiers.find((t) => t.min > n);
   const cheaperUp = up && up.min * up.cents <= n * unit ? up : null;
   const buy = async () => {
     setBuying(true); setError(null);
     try {
-      const r = await fetch('/api/pdf-credits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quantity: n }) });
+      const r = await fetch('/api/pdf-credits/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quantity: n, product }) });
       const j = await r.json().catch(() => ({} as any));
       if (r.status === 401) { window.location.href = '/login'; return; }
       if (!r.ok || !j?.url) throw new Error(j?.error || 'Checkout could not start');
-      track('pdf_credits_checkout', { quantity: n });
+      track('pdf_credits_checkout', { quantity: n, product });
       window.location.href = j.url;
     } catch (err: any) {
       setError(err?.message || 'Checkout could not start');
       setBuying(false);
     }
   };
-  const outOf = reason === 'lookup' ? info.lookupCredits <= 0 : info.credits <= 0;
+  const left = reason === 'lookup' ? info.lookupCredits : reason === 'pdf' ? info.credits : reason === 'ratecon' ? info.rateConCredits ?? 0 : info.planCredits ?? 0;
+  const units = (k: number, p: PaygProduct = product) => (p === 'load' ? `${k} full load${k === 1 ? '' : 's'}` : `${k} PDF forensics check${k === 1 ? '' : 's'}`);
+  const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  const needsLoad = product === 'pdf' && (reason === 'ratecon' || reason === 'plan');
   return (
-    <div className="fixed inset-0 z-[70] bg-[#0B1E3F]/50 flex items-center justify-center p-4" onClick={() => !buying && onClose()} role="dialog" aria-modal="true" aria-label="Buy PDF forensics">
-      <div className="relative w-full max-w-lg bg-white rounded-2xl p-6 md:p-7 card-shadow-lg text-[#0B1E3F]" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[70] bg-[#0B1E3F]/50 flex items-center justify-center p-4" onClick={() => !buying && onClose()} role="dialog" aria-modal="true" aria-label="Buy credits">
+      <div className="relative w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto bg-white rounded-2xl p-6 md:p-7 card-shadow-lg text-[#0B1E3F]" onClick={(e) => e.stopPropagation()}>
         <button onClick={onClose} disabled={buying} className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-[#0B1E3F]/5 flex items-center justify-center" aria-label="Close"><X className="w-4 h-4" /></button>
         <div className="text-xs mono uppercase tracking-wider text-[#FF6B35] mb-2">Pay as you go</div>
         <h3 className="text-2xl serif italic mb-1">
-          {reason === 'lookup' ? (outOf ? 'You\u2019re out of lookups' : 'Get more lookups') : (outOf ? 'You\u2019re out of PDF forensics checks' : 'Get more PDF forensics checks')}
+          {left <= 0 ? `You’re out of ${PAYG_KIND_LABEL[reason]}` : 'Buy credits'}
         </h3>
-        <p className="text-sm text-[#0B1E3F]/65 mb-5">
-          Every <strong className="text-[#0B1E3F]">PDF forensics check includes 1 broker / carrier lookup</strong>. Choose how many; the more you buy, the less each costs. Credits never expire.
-        </p>
+        <p className="text-sm text-[#0B1E3F]/65 mb-4">No subscription, and credits never expire. Pick what you need:</p>
+
+        {/* the two products */}
+        <div role="radiogroup" aria-label="What to buy" className="grid grid-cols-2 gap-2.5 mb-5">
+          {(['pdf', 'load'] as PaygProduct[]).map((p) => {
+            const on = product === p;
+            const from = tiersOf(p)[0]?.cents ?? 0;
+            return (
+              <button
+                key={p} role="radio" aria-checked={on} disabled={buying}
+                onClick={() => setProduct(p)}
+                className={`relative text-left rounded-xl border-2 px-3.5 py-3 transition ${on ? 'border-[#FF6B35] bg-[#FF6B35]/5' : 'border-[#0B1E3F]/10 hover:border-[#0B1E3F]/30'}`}
+              >
+                {p === 'load' && <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-[#0B1E3F] text-white text-[9px] mono uppercase tracking-wider">Everything</span>}
+                <div className="text-sm font-semibold">{PAYG_PRODUCT_LABEL[p]}</div>
+                <div className="text-2xl font-semibold mt-0.5">{money(from)}</div>
+                <ul className="mt-1.5 space-y-0.5 text-[11px] text-[#0B1E3F]/65 leading-snug">
+                  {PAYG_PRODUCT_INCLUDES[p].map((t) => <li key={t} className="flex items-start gap-1"><CheckCircle2 className="w-3 h-3 text-[#16A34A] mt-px flex-shrink-0" />{t}</li>)}
+                </ul>
+              </button>
+            );
+          })}
+        </div>
+        {needsLoad && (
+          <div className="-mt-2 mb-4 px-3 py-2 rounded-xl bg-[#F59E0B]/10 text-xs text-[#0B1E3F]/80">
+            A PDF forensics check doesn&apos;t include a {reason === 'plan' ? 'load plan' : 'full rate con check'}. <button onClick={() => setProduct('load')} className="font-semibold underline">Pick Full load</button> for that.
+          </div>
+        )}
+
         <div className="flex items-center gap-3">
-          <button onClick={() => setQty(Math.max(1, n - 1))} disabled={n <= 1 || buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="Fewer scans">&minus;</button>
+          <button onClick={() => setQty(Math.max(1, n - 1))} disabled={n <= 1 || buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="Fewer">&minus;</button>
           <input
             type="number" min={1} max={max} value={n} disabled={buying}
             onChange={(e) => { const v = Math.floor(Number(e.target.value)); if (Number.isFinite(v)) setQty(Math.min(max, Math.max(1, v))); }}
             className="w-20 text-center text-3xl font-semibold bg-transparent border-b-2 border-[#0B1E3F]/15 focus:border-[#FF6B35] focus:outline-none [appearance:textfield]"
-            aria-label="Number of PDF forensics checks"
+            aria-label="How many"
           />
-          <button onClick={() => setQty(Math.min(max, n + 1))} disabled={n >= max || buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="More scans">+</button>
+          <button onClick={() => setQty(Math.min(max, n + 1))} disabled={n >= max || buying} className="w-11 h-11 rounded-full border border-[#0B1E3F]/15 text-xl hover:bg-[#0B1E3F]/5 disabled:opacity-40" aria-label="More">+</button>
           <div className="ml-auto text-right">
             <div className="text-2xl font-semibold">${total.toFixed(2)}</div>
-            <div className="text-[11px] mono text-[#0B1E3F]/55">${(unit / 100).toFixed(2)} per check</div>
+            <div className="text-[11px] mono text-[#0B1E3F]/55">{money(unit)} {product === 'load' ? 'per load' : 'per check'}</div>
           </div>
         </div>
-        <div className="mt-2 text-xs text-[#0B1E3F]/60">You get <strong className="text-[#0B1E3F]">{n} PDF forensics check{n === 1 ? '' : 's'} + {n} lookup{n === 1 ? '' : 's'}</strong>.</div>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {info.tiers.map((t, i) => {
-            const next = info.tiers[i + 1];
-            const range = next ? `${t.min}\u2013${next.min - 1}` : `${t.min}+`;
+
+        {/* packages: buying more costs less each */}
+        <div className="mt-4 grid gap-2" style={{ gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))` }}>
+          {tiers.map((t, i) => {
+            const next = tiers[i + 1];
+            const range = next ? `${t.min}–${next.min - 1}` : `${t.min}+`;
             const on = n >= t.min && (!next || n < next.min);
             return (
               <button key={t.min} onClick={() => setQty(on ? n : t.min)} disabled={buying} className={`rounded-xl border px-3 py-2 text-left transition ${on ? 'border-[#FF6B35] bg-[#FF6B35]/5' : 'border-[#0B1E3F]/10 hover:border-[#0B1E3F]/30'}`}>
-                <div className="text-[11px] mono uppercase tracking-wider text-[#0B1E3F]/55">{range} checks</div>
-                <div className="font-semibold">${(t.cents / 100).toFixed(2)} each</div>
+                <div className="text-[11px] mono uppercase tracking-wider text-[#0B1E3F]/55">{range} {product === 'load' ? 'loads' : 'checks'}</div>
+                <div className="font-semibold">{money(t.cents)} each</div>
               </button>
             );
           })}
         </div>
         {cheaperUp && (
           <button onClick={() => setQty(cheaperUp.min)} disabled={buying} className="mt-3 w-full text-left px-3 py-2 rounded-xl bg-[#16A34A]/10 text-sm text-[#0B1E3F] hover:bg-[#16A34A]/15">
-            {cheaperUp.min} checks cost ${((cheaperUp.min * cheaperUp.cents) / 100).toFixed(2)}, less than {n}. <span className="font-semibold underline">Switch to {cheaperUp.min}</span>
+            {units(cheaperUp.min)} cost {money(cheaperUp.min * cheaperUp.cents)}, less than {n}. <span className="font-semibold underline">Switch to {cheaperUp.min}</span>
           </button>
         )}
         {error && <div className="mt-3 text-sm text-[#DC2626]">{error}</div>}
         <button onClick={buy} disabled={buying} className="mt-5 w-full py-3 rounded-full bg-[#FF6B35] text-white font-semibold hover:bg-[#FF6B35]/90 transition disabled:opacity-60 inline-flex items-center justify-center gap-2">
           {buying ? <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : null}
-          Pay ${total.toFixed(2)} for {n} PDF forensics check{n === 1 ? '' : 's'} + {n} lookup{n === 1 ? '' : 's'}
+          Pay ${total.toFixed(2)} for {units(n)}
         </button>
         <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 flex items-center justify-between gap-3 flex-wrap text-xs">
           <span className="text-[#0B1E3F]/55">Secure payment by Stripe. Your PDFs are never stored on our servers.</span>
-          <a href="/pricing" className="font-semibold text-[#0B1E3F] underline">Or get unlimited with Carrier &rarr;</a>
+          <a href="/pricing" className="font-semibold text-[#0B1E3F] underline">Over 10 loads a month? Carrier is $49, unlimited &rarr;</a>
         </div>
       </div>
     </div>
@@ -12843,8 +13228,10 @@ function PdfForensicsPanel() {
       fetch('/api/pdf-credits/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) })
         .then((r) => r.json())
         .then((j) => {
-          if (j?.ok) setNotice(`${j.added} PDF forensics check${j.added === 1 ? '' : 's'} and ${j.added} lookup${j.added === 1 ? '' : 's'} added. You have ${j.credits} PDF forensics check${j.credits === 1 ? '' : 's'} and ${j.lookupCredits} lookup${j.lookupCredits === 1 ? '' : 's'}.`);
-          else if (j?.pending) setNotice('Your payment is processing. Your PDF forensics checks will appear in a minute.');
+          if (j?.ok) setNotice(j.product === 'load'
+            ? `${j.added} full load${j.added === 1 ? '' : 's'} added: ${j.added} lookup${j.added === 1 ? '' : 's'}, PDF forensics check${j.added === 1 ? '' : 's'}, full rate con check${j.added === 1 ? '' : 's'} and load plan${j.added === 1 ? '' : 's'}. See your balance in Plan & billing.`
+            : `${j.added} PDF forensics check${j.added === 1 ? '' : 's'} and ${j.added} lookup${j.added === 1 ? '' : 's'} added. You have ${j.credits} PDF forensics check${j.credits === 1 ? '' : 's'} and ${j.lookupCredits} lookup${j.lookupCredits === 1 ? '' : 's'}.`);
+          else if (j?.pending) setNotice('Your payment is processing. Your credits will appear in a minute.');
           else if (j?.error) setError(j.error);
         })
         .catch(() => null)
@@ -12900,10 +13287,10 @@ function PdfForensicsPanel() {
         <PaygBar
           info={pdf}
           text={pdf.trial.available
-            ? <><strong>Try 1 PDF forensics check free</strong><span className="text-[#0B1E3F]/60"> until {new Date(pdf.trial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. After that, $2.99 per check.</span></>
+            ? <><strong>Try 1 PDF forensics check free</strong><span className="text-[#0B1E3F]/60"> until {new Date(pdf.trial.endsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. After that, $2.99 per check with a broker lookup.</span></>
             : pdf.credits > 0
-              ? <><strong>{pdf.credits} PDF forensics check{pdf.credits === 1 ? '' : 's'} left</strong><span className="text-[#0B1E3F]/60"> · {pdf.lookupCredits} lookup{pdf.lookupCredits === 1 ? '' : 's'} left. Each check uses one.</span></>
-              : <><strong>PDF forensics checks are $2.99 each</strong><span className="text-[#0B1E3F]/60"> and every one includes a broker / carrier lookup. Unlimited on Carrier.</span></>}
+              ? <><strong>{pdf.credits} PDF forensics check{pdf.credits === 1 ? '' : 's'} left.</strong><span className="text-[#0B1E3F]/60"> Each check uses one.</span></>
+              : <><strong>PDF forensics checks are $2.99 each</strong><span className="text-[#0B1E3F]/60"> and every one includes a broker / carrier lookup. Or $4.99 for a full load. Unlimited on Carrier.</span></>}
           onBuy={() => setBuyOpen(true)}
         />
       )}
@@ -17410,7 +17797,7 @@ function Alerts({ navigate }: any) {
 }
 
 const PLAN_DETAILS: Record<string, { label: string; price: string }> = {
-  free: { label: 'Pay as you go', price: '$2.99/check' },
+  free: { label: 'Pay as you go', price: 'from $2.99' },
   carrier: { label: 'Carrier', price: '$49/mo' },
   team: { label: 'Team', price: '$99/mo' },
   fleet: { label: 'Fleet', price: '$249/mo' },
@@ -17877,7 +18264,7 @@ function BillingTab({ user, navigate, planId: metaPlanId, plan: metaPlan, upgrad
                 <div className="text-3xl serif italic text-[#0B1E3F]">{plan.label}</div>
                 <div className="text-[#0B1E3F]/60">· {plan.price}</div>
               </div>
-              <div className="text-sm text-[#0B1E3F]/60">{planId === 'free' ? '$2.99 per PDF forensics check, each with a lookup · no subscription' : 'Billed through Stripe'}</div>
+              <div className="text-sm text-[#0B1E3F]/60">{planId === 'free' ? '$2.99 a PDF forensics check · $4.99 a full load · no subscription' : 'Billed through Stripe'}</div>
             </>
           ) : (
             <>

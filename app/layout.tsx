@@ -159,7 +159,7 @@ const jsonLd = {
         '@type': 'Offer',
         price: '0',
         priceCurrency: 'USD',
-        description: 'Try 1 broker/carrier lookup, 1 PDF forensics check and 1 load plan free. Then $2.99 a PDF forensics check, no subscription.',
+        description: 'Try 1 broker/carrier lookup, 1 PDF forensics check and 1 load plan free. Then $2.99 a PDF forensics check with a lookup, or $4.99 a full load with a lookup, PDF forensics check, full rate con check and load plan. No subscription.',
       },
       audience: [
         { '@type': 'Audience', audienceType: 'Freight Carriers' },

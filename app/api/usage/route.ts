@@ -43,20 +43,21 @@ export async function GET() {
   ]);
 
   // Pay as you go (lib/pdf-credits.ts): credits left and the free uses of
-  // the 30-day trial (1 lookup, 1 PDF scan, 1 load plan).
+  // the 30-day trial (1 lookup, 1 PDF scan, 1 full rate con check, 1 load plan).
   const admin = await isAdmin(user.email);
-  type Payg = { active: boolean; pdfCredits: number; lookupCredits: number; trial: { endsAt: string | null; lookup: boolean; pdf: boolean; loadPlan: boolean } };
-  let payg: Payg = { active: false, pdfCredits: 0, lookupCredits: 0, trial: { endsAt: null, lookup: false, pdf: false, loadPlan: false } };
+  type Payg = { active: boolean; pdfCredits: number; lookupCredits: number; rateConCredits: number; planCredits: number; trial: { endsAt: string | null; lookup: boolean; pdf: boolean; rateCon: boolean; loadPlan: boolean } };
+  let payg: Payg = { active: false, pdfCredits: 0, lookupCredits: 0, rateConCredits: 0, planCredits: 0, trial: { endsAt: null, lookup: false, pdf: false, rateCon: false, loadPlan: false } };
   const svcPay = getServiceSupabase();
   if (plan.id === 'free' && !admin && svcPay) {
     const w = trialWindow(user);
     const plannerMeta = ((user.app_metadata as any)?.planner || {}) as { all?: number; n?: number };
     try {
-      const [pdfCredits, lookupCredits, tPdf, tLookup] = await Promise.all([
+      const [pdfCredits, lookupCredits, rateConCredits, planCredits, tPdf, tLookup, tRateCon] = await Promise.all([
         creditBalance(svcPay, user.id, 'pdf'), creditBalance(svcPay, user.id, 'lookup'),
-        trialStatus(svcPay, user, 'forensics'), trialStatus(svcPay, user, 'quick'),
+        creditBalance(svcPay, user.id, 'ratecon'), creditBalance(svcPay, user.id, 'plan'),
+        trialStatus(svcPay, user, 'forensics'), trialStatus(svcPay, user, 'quick'), trialStatus(svcPay, user, 'ratecon'),
       ]);
-      payg = { active: true, pdfCredits, lookupCredits, trial: { endsAt: w.endsAt, pdf: tPdf.available, lookup: tLookup.available, loadPlan: w.open && (plannerMeta.all ?? plannerMeta.n ?? 0) < 1 } };
+      payg = { active: true, pdfCredits, lookupCredits, rateConCredits, planCredits, trial: { endsAt: w.endsAt, pdf: tPdf.available, lookup: tLookup.available, rateCon: tRateCon.available, loadPlan: w.open && (plannerMeta.all ?? plannerMeta.n ?? 0) < 1 } };
     } catch { payg = { ...payg, active: true }; }
   }
 

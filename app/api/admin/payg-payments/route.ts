@@ -26,6 +26,7 @@ type Payment = {
   email: string | null;
   name: string | null;
   quantity: number;
+  product: 'pdf' | 'load';   // PDF forensics checks, or full loads
   amount: number;
   refunded: number;
   fee: number | null;
@@ -57,15 +58,19 @@ export async function GET() {
 
   let buys: any[];
   let uses: any[];
+  let loadRows: any[];
   try {
-    [buys, uses] = await Promise.all([
+    [buys, uses, loadRows] = await Promise.all([
       selectAll((a, b) => svc.from('pdf_credits').select('id, user_id, delta, amount_cents, stripe_session_id, created_at').eq('reason', 'purchase').eq('kind', 'pdf').order('id', { ascending: false }).range(a, b)),
       selectAll((a, b) => svc.from('pdf_credits').select('id, user_id').eq('reason', 'use').eq('kind', 'pdf').order('id').range(a, b)),
+      // A full load also adds a 'plan' credit; a PDF forensics check doesn't.
+      selectAll((a, b) => svc.from('pdf_credits').select('stripe_session_id').eq('reason', 'purchase').eq('kind', 'plan').order('id').range(a, b)),
     ]);
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'Failed to load purchases' }, { status: 500 });
   }
 
+  const loadSessions = new Set(loadRows.map((r) => r.stripe_session_id).filter(Boolean));
   const payments: Payment[] = buys.map((r) => ({
     sessionId: r.stripe_session_id || null,
     paymentId: null,
@@ -74,6 +79,7 @@ export async function GET() {
     email: null,
     name: null,
     quantity: Number(r.delta) || 0,
+    product: r.stripe_session_id && loadSessions.has(r.stripe_session_id) ? 'load' : 'pdf',
     amount: Number(r.amount_cents) || 0,
     refunded: 0,
     fee: null,
@@ -118,7 +124,7 @@ export async function GET() {
       if (!p) {
         p = {
           sessionId: s.id, paymentId: null, at: new Date(s.created * 1000).toISOString(), userId: s.metadata?.user_id || null,
-          email: null, name: null, quantity: Number(s.metadata?.credits) || 0, amount, refunded: 0, fee: null, credited: false,
+          email: null, name: null, quantity: Number(s.metadata?.credits) || 0, product: s.metadata?.payg_product === 'load' ? 'load' : 'pdf', amount, refunded: 0, fee: null, credited: false,
         };
         payments.push(p);
         bySession.set(s.id, p);
@@ -157,7 +163,9 @@ export async function GET() {
     collected: payments.reduce((s, p) => s + p.amount - p.refunded, 0),
     refunded: payments.reduce((s, p) => s + p.refunded, 0),
     fees: payments.reduce((s, p) => s + (p.fee || 0), 0),
+    // Both products include a PDF forensics check, so checksSold counts both.
     checksSold: payments.reduce((s, p) => s + (p.credited ? p.quantity : 0), 0),
+    loadsSold: payments.reduce((s, p) => s + (p.credited && p.product === 'load' ? p.quantity : 0), 0),
     checksUsed: Array.from(boughtBy.keys()).reduce((s, id) => s + Math.min(boughtBy.get(id) || 0, usedBy.get(id) || 0), 0),
     buyers: buyers.size,
     notCredited: payments.filter((p) => !p.credited).length,

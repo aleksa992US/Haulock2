@@ -640,8 +640,10 @@ on conflict (id) do nothing;
 
 -- Pay as you go credits (lib/pdf-credits.ts). A ledger: +N per purchase
 -- (one row per Stripe Checkout Session and kind), -1 per use. kind is
--- 'pdf' (PDF scans) or 'lookup' (broker/carrier lookups, which come with
--- every PDF scan bought). The balance of a kind is the sum of delta.
+-- 'pdf' (PDF forensics checks), 'lookup' (broker/carrier lookups), 'ratecon'
+-- (full rate con checks) or 'plan' (load plans). A PDF forensics check bought
+-- ($2.99) adds 'pdf' + 'lookup'; a full load ($4.99) adds all four. The
+-- balance of a kind is the sum of delta.
 -- Service role only. Safe to run again, and safe on a database that has the
 -- first version of this table (without kind).
 create table if not exists public.pdf_credits (

@@ -3,13 +3,15 @@ import { getServerSupabase } from '@/lib/supabase/server';
 import { getServiceSupabase } from '@/lib/supabase/service';
 import { getStripe, HAULOCK_TAG } from '@/lib/stripe';
 import { ownedCustomerId } from '@/lib/billing';
-import { PDF_MAX_QUANTITY, pdfQuantity, unitCentsFor } from '@/lib/pdf-credits';
+import { PAYG_PRODUCTS, PDF_MAX_QUANTITY, paygProduct, pdfQuantity, unitCentsFor } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Starts a Stripe Checkout payment for N PDF forensics checks, priced per check by
-// quantity (lib/pdf-credits.ts PDF_PRICE_TIERS). The price is set here (no Stripe price objects to keep in sync); the credits are added
+// Starts a Stripe Checkout payment for N of one product: PDF forensics
+// checks (each with a lookup) or full loads (lookup, PDF forensics check,
+// full rate con check and load plan), priced per unit by quantity
+// (lib/pdf-credits.ts PAYG_PRODUCTS). The price is set here (no Stripe price objects to keep in sync); the credits are added
 // by /api/pdf-credits/confirm when the buyer comes back, and by the
 // webhook (checkout.session.completed) as a backup.
 export async function POST(req: Request) {
@@ -21,10 +23,11 @@ export async function POST(req: Request) {
   const me = userData?.user;
   if (!me?.email) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
-  const body = await req.json().catch(() => null) as { quantity?: number } | null;
+  const body = await req.json().catch(() => null) as { quantity?: number; product?: string } | null;
+  const product = paygProduct(body?.product);
   const qty = pdfQuantity(body?.quantity);
-  if (!qty) return NextResponse.json({ error: `Choose between 1 and ${PDF_MAX_QUANTITY} PDF forensics checks.` }, { status: 400 });
-  const unit = unitCentsFor(qty);
+  if (!qty) return NextResponse.json({ error: `Choose between 1 and ${PDF_MAX_QUANTITY}.` }, { status: 400 });
+  const unit = unitCentsFor(qty, product);
 
   try {
     let customerId = await ownedCustomerId(stripe, me);
@@ -39,7 +42,7 @@ export async function POST(req: Request) {
       if (svc) await svc.auth.admin.updateUserById(me.id, { user_metadata: { ...(me.user_metadata || {}), stripe_customer_id: customerId } });
     }
     const origin = new URL(req.url).origin;
-    const meta = { ...HAULOCK_TAG, kind: 'pdf_credits', user_id: me.id, credits: String(qty), unit_cents: String(unit) };
+    const meta = { ...HAULOCK_TAG, kind: 'pdf_credits', payg_product: product, user_id: me.id, credits: String(qty), unit_cents: String(unit) };
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       customer: customerId,
@@ -49,7 +52,7 @@ export async function POST(req: Request) {
         price_data: {
           currency: 'usd',
           unit_amount: unit,
-          product_data: { name: 'Haulock PDF forensics check + broker/carrier lookup', description: 'Each includes 1 PDF forensics check and 1 broker/carrier lookup. Credits never expire.' },
+          product_data: { name: PAYG_PRODUCTS[product].name, description: PAYG_PRODUCTS[product].description },
         },
       }],
       metadata: meta,

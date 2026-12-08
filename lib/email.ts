@@ -1071,7 +1071,7 @@ export function nurtureFreeUserTemplate(args: {
       pillBg: 'rgba(11,30,63,0.08)', pillColor: '#0B1E3F',
       headline: `${greeting}paying per check adds up when ${italicAccent('one bad load')} costs $4,200.`,
       body: [
-        'We built Haulock for the moment you&rsquo;re staring at a rate con and your gut says <em style="color:#0B1E3F;">something\'s off</em>. On Pay as you go, a PDF forensics check is $2.99 and comes with a broker lookup — fine now and then, not for the operator who books five loads a day.',
+        'We built Haulock for the moment you&rsquo;re staring at a rate con and your gut says <em style="color:#0B1E3F;">something\'s off</em>. On Pay as you go, a PDF forensics check is $2.99 and a full load is $4.99 — fine now and then, not for the operator who books five loads a day.',
         'Carrier plan unlocks <strong>unlimited lookups and PDF forensics, the load planner, and 25 watchlist slots</strong> for $49/month. With <strong>'+ args.promoCode +'</strong> it&rsquo;s $39.20 the first month.',
       ],
     },
@@ -1178,7 +1178,8 @@ ${button(`${site}/checkout/carrier?billing=annual`, 'Get the year for $245 →')
 // Sent once per Stripe Checkout Session, when its credits are added.
 export function paygPurchaseEmailTemplate(args: {
   firstName?: string; recipientEmail: string; siteUrl: string;
-  quantity: number; amountCents: number | null; editChecks: number; companyChecks: number;
+  product?: 'pdf' | 'load';
+  quantity: number; amountCents: number | null; editChecks: number; companyChecks: number; rateConChecks?: number; loadPlans?: number;
 }): { subject: string; html: string } {
   const site = args.siteUrl.replace(/\/$/, '');
   const mono = "font-family:'SF Mono',Menlo,Consolas,monospace;";
@@ -1186,6 +1187,8 @@ export function paygPurchaseEmailTemplate(args: {
   const n = args.quantity;
   const s = (k: number) => (k === 1 ? '' : 's');
   const paid = args.amountCents != null ? `$${(args.amountCents / 100).toFixed(2)}` : '';
+  const isLoad = args.product === 'load';
+  const what = (k: number) => (isLoad ? `${k} full load${s(k)}` : `${k} PDF forensics check${s(k)}`);
   const line = (label: string, value: string) => `
 <tr>
   <td style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.12);font-size:15px;color:rgba(255,255,255,0.75);">${label}</td>
@@ -1193,15 +1196,20 @@ export function paygPurchaseEmailTemplate(args: {
 </tr>`;
   const body = `
 <div style="display:inline-block;padding:4px 10px;background:rgba(22,163,74,0.1);color:#16A34A;border-radius:999px;font-size:11px;${mono}letter-spacing:0.12em;text-transform:uppercase;margin-bottom:16px;">Payment received</div>
-${h1(`${hi}your ${italicAccent(`${n} PDF forensics check${s(n)}`)} ${n === 1 ? 'is' : 'are'} ready.`)}
-${p(`Thanks for your purchase. We added ${n} PDF forensics check${s(n)} and ${n} broker / carrier lookup${s(n)} to your account.`)}
+${h1(`${hi}your ${italicAccent(what(n))} ${n === 1 ? 'is' : 'are'} ready.`)}
+${p(isLoad
+    ? `Thanks for your purchase. Every full load includes 1 broker / carrier lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan. We added ${n} of each to your account.`
+    : `Thanks for your purchase. Every PDF forensics check includes 1 broker / carrier lookup. We added ${n} of each to your account.`)}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 24px 0;background:#0B1E3F;border-radius:14px;border-collapse:separate;">
   <tr><td style="padding:20px 24px 12px;">
     <div style="font-size:11px;${mono}letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:6px;">Your purchase</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-      ${line('Added', `${n} PDF forensics check${s(n)} + ${n} lookup${s(n)}`)}
+      ${line('Added', what(n))}
       ${paid ? line('Paid', paid) : ''}
-      ${line('You now have', `${args.editChecks} PDF forensics check${s(args.editChecks)} · ${args.companyChecks} lookup${s(args.companyChecks)}`)}
+      ${line('Lookups left', String(args.companyChecks))}
+      ${line('PDF forensics checks left', String(args.editChecks))}
+      ${isLoad || (args.rateConChecks ?? 0) > 0 ? line('Full rate con checks left', String(args.rateConChecks ?? 0)) : ''}
+      ${isLoad || (args.loadPlans ?? 0) > 0 ? line('Load plans left', String(args.loadPlans ?? 0)) : ''}
     </table>
     <div style="font-size:13px;color:rgba(255,255,255,0.7);padding:10px 0 4px;">Credits never expire.</div>
   </td></tr>
@@ -1210,8 +1218,8 @@ ${button(`${site}/verify`, 'Check a rate con &rarr;')}
 ${divider()}
 <div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">You can see your purchases and credits any time in <a href="${site}/plan" style="color:#0B1E3F;text-decoration:underline;">Plan &amp; billing</a>. Questions about this payment? Write to <a href="mailto:contact@haulock.com" style="color:#0B1E3F;text-decoration:underline;">contact@haulock.com</a>.</div>`;
   return {
-    subject: `Your ${n} Haulock PDF forensics check${s(n)} ${n === 1 ? 'is' : 'are'} ready`,
-    html: baseLayout({ preview: `${n} PDF forensics check${s(n)} and ${n} lookup${s(n)} added${paid ? ` · ${paid} paid` : ''}. Credits never expire.`, body, unsubEmail: args.recipientEmail }),
+    subject: `Your ${what(n)} ${n === 1 ? 'is' : 'are'} ready`,
+    html: baseLayout({ preview: `${what(n)} added${paid ? ` · ${paid} paid` : ''}${isLoad ? ': lookup, PDF forensics, full rate con check and load plan for each' : ', each with a broker lookup'}. Credits never expire.`, body, unsubEmail: args.recipientEmail }),
   };
 }
 
@@ -1457,7 +1465,7 @@ ${featuredHtml}
 </table>
 ${button(`${site}/dashboard`, 'Open Haulock →')}
 ${divider()}
-<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Try 1 lookup, 1 PDF forensics check and 1 load plan free, no credit card. Then $2.99 a PDF forensics check with a lookup included, or paid plans from $49/month.</div>`;
+<div style="font-size:13px;color:rgba(11,30,63,0.55);line-height:1.6;">Try 1 lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan free, no credit card. Then $2.99 a PDF forensics check with a lookup included, $4.99 a full load with a broker lookup, PDF forensics check, full rate con check and load plan, or paid plans from $49/month.</div>`;
 
   return {
     subject: 'New on Haulock: see exactly what changed on a rate con, and 7 more',

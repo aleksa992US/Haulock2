@@ -41,19 +41,19 @@ export const PLANS: Record<PlanId, Plan> = {
     priceNum: 0,
     priceAnnual: '$0',
     priceAnnualNum: 0,
-    desc: 'No subscription. Try it free, then pay per PDF forensics check.',
-    // All 0: nothing monthly. New accounts get 1 lookup, 1 PDF forensics check and 1
-    // load plan in their first 30 days; then PDF forensics checks are bought (each
-    // with 1 lookup), and the rest needs a paid plan.
+    desc: 'No subscription. Try it free, then $2.99 a PDF forensics check or $4.99 a full load.',
+    // All 0: nothing monthly. New accounts get 1 lookup, 1 PDF forensics check,
+    // 1 full rate con check and 1 load plan in their first 30 days; then they
+    // buy PDF forensics checks (each with a lookup) or full loads (1 of each),
+    // and the rest needs a paid plan.
     limits: { fmcsaLookups: 0, rateConScans: 0, coiChecks: 0, pdfForensics: 0, loadPlans: 0, watchlist: 0, users: 1 },
     features: [
-      'Try free for 30 days: 1 broker / carrier lookup, 1 PDF forensics check and 1 load plan',
-      'Then PDF forensics checks at $2.99 each, each with 1 broker / carrier lookup',
-      '$2.60 each when you buy 5 or more, $2.30 each from 10',
+      'Try free for 30 days: 1 broker / carrier lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan',
+      'PDF forensics check: $2.99, with 1 broker / carrier lookup ($2.60 each from 5, $2.30 from 10)',
+      'Full load: $4.99, with 1 lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan ($3.99 each from 10)',
       'Credits never expire',
-      'Basic risk score',
       'Web reputation scan across 50+ trusted sources',
-      'No load planner, watchlist, full rate con checks or COI checks (paid plans)',
+      'No watchlist or COI checks (paid plans)',
     ],
   },
   carrier: {

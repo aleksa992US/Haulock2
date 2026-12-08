@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     if (session.metadata?.user_id !== me.id) return NextResponse.json({ error: 'This purchase belongs to another account.' }, { status: 403 });
     if (session.payment_status !== 'paid') return NextResponse.json({ ok: false, pending: true, credits: await creditBalance(svc, me.id) });
     const res = await grantPurchase(svc, session);
-    return NextResponse.json({ ok: true, added: Number(session.metadata?.credits) || 0, newlyGranted: res.granted, credits: await creditBalance(svc, me.id, 'pdf'), lookupCredits: await creditBalance(svc, me.id, 'lookup') });
+    return NextResponse.json({ ok: true, added: Number(session.metadata?.credits) || 0, product: session.metadata?.payg_product === 'load' ? 'load' : 'pdf', newlyGranted: res.granted, credits: await creditBalance(svc, me.id, 'pdf'), lookupCredits: await creditBalance(svc, me.id, 'lookup'), rateConCredits: await creditBalance(svc, me.id, 'ratecon'), planCredits: await creditBalance(svc, me.id, 'plan') });
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Could not confirm the purchase' }, { status: 502 });
   }

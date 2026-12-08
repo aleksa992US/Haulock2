@@ -1,42 +1,62 @@
 // Pay as you go (plan id 'free', shown as "Pay as you go"):
 //   - a new account can try 1 broker/carrier lookup, 1 PDF scan and 1 load
 //     plan free in its first TRIAL_DAYS;
-//   - after that it buys PDF scans through Stripe Checkout, priced per scan
-//     by how many are bought at once (PDF_PRICE_TIERS), and every PDF scan
-//     bought comes with 1 broker/carrier lookup. Lookups aren't sold alone.
-//   - the load planner, watchlist, rate con scans and COI checks are on
-//     paid plans only.
+//   - a new account can also try 1 full rate con check free in that window;
+//   - after that it buys one of two products through Stripe Checkout
+//     (PAYG_PRODUCTS):
+//       'pdf'  PDF forensics check, $2.99 ($2.60 from 5, $2.30 from 10):
+//              adds 1 'pdf' and 1 'lookup' credit each;
+//       'load' Full load, $4.99 ($3.99 from 10): adds 1 of each kind,
+//              'lookup', 'pdf', 'ratecon' and 'plan'.
+//   - the watchlist and COI checks are on paid plans only.
 // Paid plans are unlimited and never touch this.
 //
 // Credits live in public.pdf_credits, a ledger: +N per purchase (one row per
 // Checkout Session and kind, so a purchase is never granted twice), -1 per
-// use. kind is 'pdf' or 'lookup'. The balance of a kind is the sum.
+// use. kind is 'pdf', 'lookup', 'ratecon' or 'plan'. The balance of a kind
+// is the sum. Purchases from before there were two products have no
+// payg_product in their metadata: they were PDF forensics checks.
 
 import type Stripe from 'stripe';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getEmailSiteUrl, isResendConfigured, paygPurchaseEmailTemplate, sendEmail } from '@/lib/email';
 
-export type CreditKind = 'pdf' | 'lookup';
+export type CreditKind = 'pdf' | 'lookup' | 'ratecon' | 'plan';
+export const CREDIT_KINDS: CreditKind[] = ['lookup', 'pdf', 'ratecon', 'plan'];
 
-// Price per PDF scan by quantity: 1-4 at $2.99, 5-9 at $2.60, 10+ at $2.30.
+// The two things Pay as you go sells, priced per unit by quantity.
 export type PdfPriceTier = { min: number; cents: number };
-export const PDF_PRICE_TIERS: PdfPriceTier[] = [
-  { min: 1, cents: 299 },
-  { min: 5, cents: 260 },
-  { min: 10, cents: 230 },
-];
+export type PaygProduct = 'pdf' | 'load';
+export const PAYG_PRODUCTS: Record<PaygProduct, { name: string; description: string; tiers: PdfPriceTier[]; kinds: CreditKind[] }> = {
+  pdf: {
+    name: 'Haulock PDF forensics check',
+    description: 'Each check includes 1 broker/carrier lookup. Credits never expire.',
+    tiers: [{ min: 1, cents: 299 }, { min: 5, cents: 260 }, { min: 10, cents: 230 }],
+    kinds: ['lookup', 'pdf'],
+  },
+  load: {
+    name: 'Haulock full load',
+    description: 'Each load includes 1 broker/carrier lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan. Credits never expire.',
+    tiers: [{ min: 1, cents: 499 }, { min: 10, cents: 399 }],
+    kinds: ['lookup', 'pdf', 'ratecon', 'plan'],
+  },
+};
+export const PDF_PRICE_TIERS = PAYG_PRODUCTS.pdf.tiers;
 export const PDF_MAX_QUANTITY = 50;
 export const TRIAL_DAYS = 30;
-export const PDF_CHECK_PRICE = '$2.99';
+export const PDF_PRICE = '$2.99';
+export const LOAD_PRICE = '$4.99';
+export const paygProduct = (v: unknown): PaygProduct => (v === 'load' ? 'load' : 'pdf');
 
 // The quantity as a whole number 1..PDF_MAX_QUANTITY, or null.
 export function pdfQuantity(q: unknown): number | null {
   const n = Number(q);
   return Number.isInteger(n) && n >= 1 && n <= PDF_MAX_QUANTITY ? n : null;
 }
-export function unitCentsFor(qty: number): number {
-  let cents = PDF_PRICE_TIERS[0].cents;
-  for (const t of PDF_PRICE_TIERS) if (qty >= t.min) cents = t.cents;
+export function unitCentsFor(qty: number, product: PaygProduct = 'pdf'): number {
+  const tiers = PAYG_PRODUCTS[product].tiers;
+  let cents = tiers[0].cents;
+  for (const t of tiers) if (qty >= t.min) cents = t.cents;
   return cents;
 }
 
@@ -59,9 +79,9 @@ export function trialWindow(user: { created_at?: string }) {
 }
 
 // The one free use of a lookups-table source ('forensics' = PDF scan,
-// 'quick' = broker/carrier lookup): open in the trial window, and only if
+// 'quick' = broker/carrier lookup, 'ratecon' = full rate con check): open in the trial window, and only if
 // the account has never used it.
-export async function trialStatus(svc: SupabaseClient, user: { id: string; created_at?: string }, source: 'forensics' | 'quick') {
+export async function trialStatus(svc: SupabaseClient, user: { id: string; created_at?: string }, source: 'forensics' | 'quick' | 'ratecon') {
   const w = trialWindow(user);
   const { count } = await svc.from('lookups').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('source', source);
   const used = (count ?? 0) > 0;
@@ -89,9 +109,9 @@ export async function returnCredit(svc: SupabaseClient, rowId: number | null) {
   if (rowId != null) await svc.from('pdf_credits').delete().eq('id', rowId);
 }
 
-// Credit a paid Checkout Session to its user: N PDF scans and N lookups.
-// Safe to call more than once (the success page and the webhook both do):
-// (session id, kind) is unique, and both rows go in one insert.
+// Credit a paid Checkout Session to its user: N of its product, i.e. N
+// credits of each kind the product includes. Safe to call more than once (the success page and the webhook
+// both do): (session id, kind) is unique, and all rows go in one insert.
 export async function grantPurchase(svc: SupabaseClient, session: Stripe.Checkout.Session): Promise<{ granted: boolean; credits: number; userId: string | null; reason?: string }> {
   const meta = session.metadata || {};
   const userId = meta.user_id || null;
@@ -99,11 +119,13 @@ export async function grantPurchase(svc: SupabaseClient, session: Stripe.Checkou
   if (meta.product !== 'haulock' || meta.kind !== 'pdf_credits' || !userId) return { granted: false, credits: 0, userId, reason: 'not a PDF credit purchase' };
   if (!Number.isInteger(credits) || credits <= 0 || credits > 100) return { granted: false, credits: 0, userId, reason: 'bad credit count' };
   if (session.payment_status !== 'paid') return { granted: false, credits: 0, userId, reason: 'not paid' };
+  const product = paygProduct(meta.payg_product);
   const base = { user_id: userId, delta: credits, reason: 'purchase', stripe_session_id: session.id };
-  const { error } = await svc.from('pdf_credits').insert([
-    { ...base, kind: 'pdf', amount_cents: session.amount_total ?? null },
-    { ...base, kind: 'lookup', amount_cents: 0 },
-  ]);
+  // Both products include a PDF forensics check, so the amount sits on the
+  // 'pdf' row only and revenue reads count it once.
+  const { error } = await svc.from('pdf_credits').insert(
+    PAYG_PRODUCTS[product].kinds.map((kind) => ({ ...base, kind, amount_cents: kind === 'pdf' ? session.amount_total ?? null : 0 })),
+  );
   if (error) {
     if ((error as any).code === '23505') return { granted: false, credits, userId, reason: 'already granted' };
     throw new Error(error.message);
@@ -112,9 +134,11 @@ export async function grantPurchase(svc: SupabaseClient, session: Stripe.Checkou
   const to = session.customer_details?.email || session.customer_email || null;
   if (to && isResendConfigured()) {
     try {
-      const [editChecks, companyChecks] = await Promise.all([creditBalance(svc, userId, 'pdf'), creditBalance(svc, userId, 'lookup')]);
+      const [editChecks, companyChecks, rateConChecks, loadPlans] = await Promise.all([
+        creditBalance(svc, userId, 'pdf'), creditBalance(svc, userId, 'lookup'), creditBalance(svc, userId, 'ratecon'), creditBalance(svc, userId, 'plan'),
+      ]);
       const firstName = String(session.customer_details?.name || '').trim().split(/\s+/)[0] || '';
-      const tpl = paygPurchaseEmailTemplate({ firstName, recipientEmail: to, siteUrl: getEmailSiteUrl(), quantity: credits, amountCents: session.amount_total ?? null, editChecks, companyChecks });
+      const tpl = paygPurchaseEmailTemplate({ firstName, recipientEmail: to, siteUrl: getEmailSiteUrl(), product, quantity: credits, amountCents: session.amount_total ?? null, editChecks, companyChecks, rateConChecks, loadPlans });
       await sendEmail({ to, subject: tpl.subject, html: tpl.html, kind: 'payg_purchase' });
     } catch (e: any) {
       console.error('[pdf-credits] purchase email failed (credits were added):', e?.message);
