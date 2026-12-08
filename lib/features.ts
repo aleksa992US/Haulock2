@@ -24,5 +24,14 @@ export const REPORTS_ON = process.env.NEXT_PUBLIC_REPORTS === 'on';
 // bring individual people's ID data into Haulock. Reports already filed by
 // drivers still show. NEXT_PUBLIC_DRIVER_REPORTS=on brings it all back.
 export const DRIVER_REPORTS_ON = process.env.NEXT_PUBLIC_DRIVER_REPORTS === 'on' && process.env.NEXT_PUBLIC_REPORTS === 'on';
+// Scheduled marketing emails on pause (Dec 8, 2026). While a job is listed
+// here its cron runs but sends nothing, and says so. Delete a line to turn
+// that email back on. Service emails (watchlist and inspection alerts,
+// receipts, welcome, support) and the abandoned-checkout emails aren't
+// affected.
+//   'nurture'       weekly upgrade email to Pay as you go users (Tue)
+//   'fraud-trends'  weekly fraud trends newsletter (Thu)
+//   'weekly-digest' weekly summary of each user's lookups (Mon)
+export const PAUSED_EMAILS: ReadonlySet<string> = new Set(['nurture', 'fraud-trends', 'weekly-digest']);
 // Who can file a report, for copy.
 export const REPORTERS_TEXT = DRIVER_REPORTS_ON ? 'carriers, brokers, drivers and shippers' : 'carriers, brokers and shippers';

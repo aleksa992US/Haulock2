@@ -98,6 +98,9 @@ body {
 .floaty { animation: float 4s ease-in-out infinite; }
 .scan-line { animation: scanLine 2.5s ease-in-out infinite; }
 .ticker { animation: tickerScroll 40s linear infinite; }
+/* A row that scrolls sideways without showing a scrollbar (What we check). */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* Homepage hero slider: the active tab's bar fills over the slide's time;
    when it finishes, the slider moves on (onAnimationEnd). With reduced

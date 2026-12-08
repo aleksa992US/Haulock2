@@ -36,6 +36,9 @@
     },
     "app/api/cron/sale-emails/route.ts": {
       "maxDuration": 300
+    },
+    "app/api/admin/newsletters/route.ts": {
+      "maxDuration": 300
     }
   },
   "crons": [

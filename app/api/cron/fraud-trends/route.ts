@@ -1,133 +1,50 @@
 import { NextResponse } from 'next/server';
 import { authorizeCronOrAdmin } from '@/lib/cron-auth';
+import { PAUSED_EMAILS } from '@/lib/features';
 import { saleIsLive } from '@/lib/promo';
-import { listContacts, isAudienceConfigured } from '@/lib/resend-audience';
-import { fraudTrendsTemplate, isResendConfigured, recentlySentTo, sendEmailBatch } from '@/lib/email';
+import { isAudienceConfigured } from '@/lib/resend-audience';
+import { isResendConfigured, sendEmail } from '@/lib/email';
 import { getServiceSupabase } from '@/lib/supabase/service';
-import { pickWeekTopic, searchFraudNews, generateFraudArticle } from '@/lib/news-research';
+import { fraudEmail, sendFraudIssue, writeFraudIssue } from '@/lib/newsletters';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-// Generating the article + sending to many contacts can take a while —
-// give Vercel up to 5 minutes (the platform max for serverless cron).
+// Writing the issue + sending to many contacts can take a while.
 export const maxDuration = 300;
 
-// Weekly fraud-trends newsletter. Pulls fresh fraud-related news from
-// Brave, has Claude write a short briefing, and sends it to every
-// subscribed Resend contact. Designed to run from Vercel Cron every
-// Thursday morning, but can also be triggered manually by an admin via
-// `POST /api/cron/fraud-trends?dryRun=1` to preview the article without
-// sending.
-export async function GET(req: Request) {
-  return run(req);
-}
-export async function POST(req: Request) {
-  return run(req);
-}
+// Weekly fraud trends newsletter (lib/newsletters.ts): Claude writes an issue
+// from the week's fraud news, and it goes to every subscribed contact. Runs
+// Thursdays from Vercel Cron unless paused (lib/features.ts PAUSED_EMAILS).
+// Admin → Newsletter writes an issue, shows it, and sends that same issue.
+//   ?dryRun=1   write the issue and return it, send nothing
+//   ?topic=...  write about this topic instead of the week's
+//   ?to=a@b.c   send the issue to this one address only
+export async function GET(req: Request) { return run(req); }
+export async function POST(req: Request) { return run(req); }
 
 async function run(req: Request) {
   const denied = await authorizeCronOrAdmin(req);
   if (denied) return denied;
-  // The weekly briefing is paused during a sale week (lib/promo.ts), so
-  // subscribers get the sale emails instead of both.
+  if (PAUSED_EMAILS.has('fraud-trends')) return NextResponse.json({ ok: true, skipped: 'paused (lib/features.ts PAUSED_EMAILS)' });
+  // Paused during a sale week (lib/promo.ts): subscribers get the sale emails instead.
   if (saleIsLive()) return NextResponse.json({ ok: true, skipped: 'paused during sale' });
-
-  if (!isResendConfigured() || !isAudienceConfigured()) {
-    return NextResponse.json({ error: 'Resend not configured' }, { status: 503 });
-  }
+  if (!isResendConfigured() || !isAudienceConfigured()) return NextResponse.json({ error: 'Resend not configured' }, { status: 503 });
 
   const url = new URL(req.url);
   const dryRun = url.searchParams.get('dryRun') === '1';
-  const overrideTopic = url.searchParams.get('topic');
-  const testRecipient = url.searchParams.get('to'); // send only to this email when set
-
-  const topic = overrideTopic || pickWeekTopic();
-  console.log('[cron/fraud-trends] starting', { topic, dryRun, testRecipient: !!testRecipient });
-
-  const sources = await searchFraudNews(topic, { maxResults: 10, freshness: 'pm' });
-  console.log('[cron/fraud-trends] sources found', { count: sources.length });
-
-  const article = await generateFraudArticle(topic, sources);
-  if (!article) {
-    return NextResponse.json({ error: 'Article generation failed (check ANTHROPIC_API_KEY).' }, { status: 500 });
-  }
-
-  if (dryRun) {
-    return NextResponse.json({ ok: true, dryRun: true, topic, article });
-  }
-
-  const { getEmailSiteUrl } = await import('@/lib/email');
-  const siteUrl = getEmailSiteUrl();
-
-  // Recipient set: either a single test address (for QA) or every subscribed
-  // contact in Resend — minus account-level opt-outs (Settings, or an
-  // unsubscribe link at a time Resend's contact couldn't be updated) and
-  // anyone who already got this week's issue (a re-run or retry).
-  let recipients: string[] = [];
-  let skippedOptOut = 0;
-  let skippedAlreadySent = 0;
-  if (testRecipient) {
-    recipients = [testRecipient.trim().toLowerCase()];
-  } else {
-    const list = await listContacts(5000);
-    if (!list.ok) {
-      return NextResponse.json({ error: list.error || 'Resend list failed' }, { status: 500 });
+  const testTo = url.searchParams.get('to');
+  try {
+    const article = await writeFraudIssue(url.searchParams.get('topic') || undefined);
+    if (!article) return NextResponse.json({ error: 'Article generation failed (check ANTHROPIC_API_KEY).' }, { status: 500 });
+    if (dryRun) return NextResponse.json({ ok: true, dryRun: true, topic: article.topic, article });
+    if (testTo) {
+      const to = testTo.trim().toLowerCase();
+      await sendEmail({ to, ...fraudEmail(article, to), kind: 'fraud_trends' });
+      return NextResponse.json({ ok: true, topic: article.topic, title: article.title, sent: 1, totalRecipients: 1 });
     }
-    const optedOut = await accountOptOuts();
-    const already = await recentlySentTo('fraud_trends', new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString());
-    for (const c of list.contacts) {
-      const email = String(c.email || '').trim().toLowerCase();
-      if (!email || c.unsubscribed) continue;
-      if (optedOut.has(email)) { skippedOptOut += 1; continue; }
-      if (already.has(email)) { skippedAlreadySent += 1; continue; }
-      recipients.push(email);
-    }
-  }
-
-  console.log('[cron/fraud-trends] sending to', { count: recipients.length, skippedOptOut, skippedAlreadySent });
-
-  const { sent, failed, errors } = await sendEmailBatch(recipients.map((email) => {
-    const { subject, html } = fraudTrendsTemplate({
-      title: article.title,
-      preview: article.preview,
-      bodyHtml: article.bodyHtml,
-      sources: article.sources,
-      recipientEmail: email,
-      siteUrl,
-    });
-    return { to: email, subject, html, kind: 'fraud_trends' as const };
-  }));
-  if (errors.length) console.warn('[cron/fraud-trends] batch errors', errors.slice(0, 3));
-
-  return NextResponse.json({
-    ok: true,
-    topic,
-    title: article.title,
-    sources: article.sources.length,
-    sent,
-    failed,
-    skippedOptOut,
-    skippedAlreadySent,
-    totalRecipients: recipients.length,
-  });
-}
-
-// Addresses (login or notification email) whose account has the newsletter
-// turned off.
-async function accountOptOuts(): Promise<Set<string>> {
-  const out = new Set<string>();
-  const svc = getServiceSupabase();
-  if (!svc) return out;
-  for (let page = 1; ; page += 1) {
-    const { data, error } = await svc.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) throw new Error(error.message);
-    const batch = data?.users || [];
-    for (const u of batch) {
-      const meta: any = u.user_metadata || {};
-      if (meta.notify_fraud_trends !== false) continue;
-      if (u.email) out.add(u.email.toLowerCase());
-      if (typeof meta.notification_email === 'string' && meta.notification_email.trim()) out.add(meta.notification_email.trim().toLowerCase());
-    }
-    if (batch.length < 1000) return out;
+    const res = await sendFraudIssue(getServiceSupabase(), article);
+    return NextResponse.json({ ok: true, topic: article.topic, title: article.title, sources: article.sources.length, ...res });
+  } catch (e: any) {
+    return NextResponse.json({ error: e?.message || 'Fraud trends failed' }, { status: 500 });
   }
 }

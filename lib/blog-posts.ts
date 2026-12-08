@@ -36,6 +36,80 @@ const unsplashHero = (id: string, alt: string, credit: string, creditUrl: string
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'pay-as-you-go-pdf-forensics-check-or-full-load',
+    title: 'PDF Forensics Without a Subscription: $2.99 a Check or $4.99 a Full Load',
+    description: 'Haulock Pay as you go has two products. A PDF forensics check is $2.99 with a broker lookup. A full load is $4.99 with a lookup, PDF forensics check, full rate con check and load plan. Here is which one to buy, and when.',
+    topic: 'PDF forensics',
+    publishedAt: '2026-12-08',
+    readingMinutes: 5,
+    hero: {
+      src: '/blog/pay-as-you-go-pdf-forensics.jpg',
+      alt: 'Haulock Pay as you go: PDF forensics check $2.99 with a broker lookup, or full load $4.99 with a lookup, PDF forensics check, full rate con check and load plan',
+      credit: 'Haulock',
+      creditUrl: 'https://haulock.com/pricing',
+    },
+    haulockHelps: true,
+    haulockHelpsCopy: 'Sign up free and try 1 broker / carrier lookup, 1 PDF forensics check, 1 full rate con check and 1 load plan in your first 30 days. After that, buy only what you need: a PDF forensics check for $2.99 with a broker lookup ($2.60 each from 5, $2.30 from 10), or a full load for $4.99 ($3.99 each from 10). No subscription, and credits never expire.',
+    keywords: ['pay as you go', 'PDF forensics', 'rate con check', 'no subscription', 'edited rate con', 'broker lookup', 'owner operator', 'rate confirmation fraud', 'load plan'],
+    bodyHtml: `
+<p>Not everyone books enough loads to need a monthly plan. Some owner-operators haul three loads a month. Some drivers only want to check the rate con behind their percentage pay now and then. For them, Haulock has Pay as you go: no subscription, no monthly bill, and credits that never expire.</p>
+<p>There are two things you can buy. Both include a PDF forensics check. This post explains the difference, so you buy the right one.</p>
+
+<h2>The two products</h2>
+<h3>PDF forensics check: $2.99</h3>
+<ul>
+  <li><strong>1 PDF forensics check:</strong> was the rate con edited, what changed and where.</li>
+  <li><strong>1 broker / carrier lookup:</strong> the FMCSA record and risk score of whoever sent it.</li>
+</ul>
+<p>Packages: <strong>$2.99 each</strong> for 1 to 4, <strong>$2.60 each</strong> for 5 to 9, <strong>$2.30 each</strong> for 10 or more.</p>
+
+<h3>Full load: $4.99</h3>
+<ul>
+  <li><strong>1 broker / carrier lookup</strong></li>
+  <li><strong>1 PDF forensics check</strong></li>
+  <li><strong>1 full rate con check:</strong> Haulock reads the broker, carrier, load and rate from the rate con, checks the email domain against the MC on file, and flags spoofed letterheads.</li>
+  <li><strong>1 load plan:</strong> the route, miles and what the load really pays you per mile.</li>
+</ul>
+<p>Packages: <strong>$4.99 each</strong> for 1 to 9, <strong>$3.99 each</strong> for 10 or more.</p>
+
+<h2>What the PDF forensics check does</h2>
+<p>A rate con is a PDF, and a PDF takes about thirty seconds to edit in a free online editor. A changed number looks exactly like the real one. Reading it will not tell you. Looking inside the file will.</p>
+<ul>
+  <li><strong>It rebuilds every saved version.</strong> When a PDF is edited and saved, the earlier version often stays inside the file. Haulock pulls the versions apart and compares them line by line, so you see the exact before and after, like <em>Line haul: $3,100.00</em> becoming <em>Line haul: $2,500.00</em>.</li>
+  <li><strong>It finds cover-ups.</strong> White-out boxes drawn over text, text boxes typed on top, hidden or invisible text, pages removed in a later save, and changes made after a digital signature.</li>
+  <li><strong>It reads the file's history.</strong> Online editors write their names into the file, and dates that do not add up show there too.</li>
+  <li><strong>It shows you where.</strong> Every finding is boxed on a preview of your page.</li>
+  <li><strong>It tells you what is normal.</strong> Filled-in form fields, signatures and the text layer on a scan are not fraud, and the check says so.</li>
+</ul>
+<p>It takes a few seconds. No AI reads your document, and the file is not stored on our servers.</p>
+
+<h2>Which one should you buy?</h2>
+<p><strong>Buy PDF forensics checks if</strong> you already know the broker and only want to know whether the document was changed. This is the usual case for company drivers and leased owner-operators paid a percentage: the question is whether the rate you were shown is the rate the broker paid. The broker lookup that comes with it is there if you want to check who sent it.</p>
+<p><strong>Buy full loads if</strong> you are booking a load from a broker you do not know yet. The full rate con check catches the problems a PDF forensics check is not built for: an email from a lookalike domain, a letterhead copied from a real broker, an MC number that does not match the company on the page. The load plan then tells you whether the rate is worth the miles. For $2 more than a PDF check, you get the whole picture before you say yes.</p>
+
+<h2>What it costs over a month</h2>
+<ul>
+  <li><strong>4 rate cons checked for edits:</strong> 4 × $2.99 = $11.96.</li>
+  <li><strong>10 rate cons checked for edits:</strong> 10 × $2.30 = $23.00.</li>
+  <li><strong>10 new loads, fully checked:</strong> 10 × $3.99 = $39.90.</li>
+</ul>
+<p>If you check more than that every month, the Carrier plan ($49 a month) includes unlimited PDF forensics and broker / carrier lookups, 15 full rate con checks a month, the load planner and watchlist alerts. Pay as you go is for everyone else.</p>
+
+<h2>How buying works</h2>
+<ol>
+  <li><strong>Sign up free at haulock.com.</strong> For your first 30 days you can try 1 of each: a lookup, a PDF forensics check, a full rate con check and a load plan.</li>
+  <li><strong>When you need more, open Plan &amp; billing</strong> and choose PDF forensics checks or full loads, and how many.</li>
+  <li><strong>Pay by card through Stripe.</strong> The credits are in your account right away.</li>
+  <li><strong>Each check uses one credit of its kind.</strong> If a PDF cannot be read, for example because it is password-protected, you get the credit back.</li>
+</ol>
+
+<h2>If the check finds an edit</h2>
+<p>Keep both versions: the earlier one inside the PDF is your evidence. Get the rate con straight from the broker and confirm the rate on the phone number FMCSA has for them, not the one on the PDF. Then ask before you accuse. Rates do get renegotiated, and a changed number shows what changed, not who changed it or why.</p>
+<p>$2.99 to know the rate con is real. $4.99 to know the whole load is. Check it before you haul it.</p>
+`,
+  },
+
+  {
     slug: 'check-rate-con-for-2-99-in-seconds',
     title: 'How to Check Your Rate Con for $2.99 in a Few Seconds',
     description: 'No subscription needed. Upload the rate con PDF, and in a few seconds Haulock shows whether it was edited, what changed and where. Your first check is free, then $2.99 a check.',

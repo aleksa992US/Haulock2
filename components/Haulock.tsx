@@ -596,7 +596,79 @@ function Landing({ navigate, user }: any) {
               ),
             },
             {
-              // 3. Load planner: what's left of the rate.
+              // 3. Inspections and crashes, from FMCSA's daily files.
+              key: 'inspections',
+              label: 'Inspections',
+              short: 'Inspect',
+              content: (
+                <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  <div className="lg:col-span-6 min-w-0">
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#0B1E3F] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
+                      <Truck className="w-3.5 h-3.5 text-[#FF6B35]" /> Inspections &amp; crashes · every plan
+                    </div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-[#0B1E3F] mb-5">
+                      How does the carrier <span className="serif italic">really run?</span>
+                    </h2>
+                    <p className="text-lg text-[#0B1E3F]/70 max-w-xl mb-6 leading-relaxed">
+                      Every roadside inspection and crash from the last 24 months, straight from FMCSA&apos;s daily files: when, where, each violation, and whether a truck or driver was put out of service.
+                    </p>
+                    <ul className="space-y-2.5 mb-8 text-[#0B1E3F]/80">
+                      {['Out-of-service results, month by month', 'Each violation: brakes, lights, tires, hours of service', 'An email when a new inspection hits your own DOT (paid plans)'].map((t) => (
+                        <li key={t} className="flex items-start gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#16A34A] mt-1 shrink-0" /><span>{t}</span></li>
+                      ))}
+                    </ul>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <button onClick={() => navigate(user ? 'verify' : 'signup')} className="group px-7 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg">
+                        Check a carrier free <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      </button>
+                      <button onClick={() => document.getElementById('inspections')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-[#0B1E3F]/20 bg-white text-[#0B1E3F] text-base font-medium rounded-full hover:bg-[#0B1E3F]/5 transition">
+                        See an example
+                      </button>
+                    </div>
+                  </div>
+                  <div className="lg:col-span-6 min-w-0"><HeroInspectionsVisual /></div>
+                </div>
+              ),
+            },
+            // 4. COI check, for brokers (only while the COI check is switched on).
+            ...(COI_CHECK_ON ? [{
+              key: 'coi',
+              label: 'COI check',
+              short: 'COI',
+              dark: true,
+              content: (
+                <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  <div className="lg:col-span-6 min-w-0">
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FF6B35] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
+                      <ShieldCheck className="w-3.5 h-3.5" /> For brokers · COI check
+                    </div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5">
+                      Is the COI <span className="serif italic text-[#FFD9C7]">still good?</span>
+                    </h2>
+                    <p className="text-lg text-white/70 max-w-xl mb-6 leading-relaxed">
+                      Upload the ACORD 25 certificate. Haulock reads the insurers and policies on it and compares them with what the carrier&apos;s insurer filed with FMCSA.
+                    </p>
+                    <ul className="space-y-2.5 mb-8 text-white/80">
+                      {['Is the auto liability policy on file with FMCSA?', 'Is a cancellation pending on that filing?', 'Are the dates current and the limit at least the minimum?', 'Was the PDF edited after it was created?'].map((t) => (
+                        <li key={t} className="flex items-start gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#4ADE80] mt-1 shrink-0" /><span>{t}</span></li>
+                      ))}
+                    </ul>
+                    <div className="flex flex-col sm:flex-row gap-3 mb-6">
+                      <button onClick={() => (user ? navigate('verify', { tab: 'coi' }) : navigate('signup'))} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition flex items-center justify-center gap-2 shadow-lg">
+                        Start checking COIs <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      </button>
+                      <button onClick={() => document.getElementById('coi-check')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-white/25 text-white text-base font-medium rounded-full hover:bg-white/10 transition">
+                        How it works
+                      </button>
+                    </div>
+                    <div className="text-[13px] text-white/55">Paid plans: Carrier {PLANS.carrier.limits.coiChecks}/month · Team {PLANS.team.limits.coiChecks}/month · Fleet unlimited</div>
+                  </div>
+                  <div className="lg:col-span-6 min-w-0"><HeroCoiVisual /></div>
+                </div>
+              ),
+            }] : []),
+            {
+              // 5. Load planner: what's left of the rate.
               key: 'planner',
               label: 'Load planner',
               short: 'Planner',
@@ -642,7 +714,7 @@ function Landing({ navigate, user }: any) {
               ),
             },
             {
-              // 4. Pay as you go: a $2.99 PDF forensics check or a $4.99 full load.
+              // 6. Pay as you go: a $2.99 PDF forensics check or a $4.99 full load.
               key: 'payg',
               label: 'Pay as you go',
               short: 'Pay/use',
@@ -845,30 +917,7 @@ function Landing({ navigate, user }: any) {
         </div>
       </section>
 
-      <section id="product" className="py-24 px-6 bg-[#F5F3EE] text-[#0B1E3F] scroll-mt-20">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-16 max-w-2xl">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— What we check</div>
-            <h2 className="text-4xl md:text-5xl leading-tight text-[#0B1E3F]">
-              Built for carriers and brokers who&apos;ve already <span className="serif italic">been burned.</span>
-            </h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-5">
-            <FeatureCard isNew icon={Database} iconBg="#0B1E3F" title="Motus: FMCSA's newest records" desc="Since May 2026 FMCSA records changes in Motus first. When Motus is newer than FMCSA's other records, like a new phone, a dropped policy or a suspension notice, you see both side by side, plus the BOC-3 process agent." stat="Daily" statLabel="from FMCSA Motus" />
-            <FeatureCard isNew icon={Bell} iconBg="#FF6B35" title="Insurance filings & cancellations" desc="Every liability, cargo and bond filing with the insurer and the date it took effect. When an insurer files to cancel, usually 30 days ahead, you see the countdown, and your watchlist emails you that day." stat="30 days" statLabel="warning before coverage ends" />
-            <FeatureCard icon={ShieldCheck} iconBg="#16A34A" title="Last FMCSA audit" desc="When FMCSA last reviewed the company, a compliance review or the safety audit every new carrier gets, and the safety rating that came out of it, with dates." stat="Census" statLabel="FMCSA review on file" />
-            <FeatureCard icon={Search} iconBg="#0B1E3F" title="FMCSA & Motus verification" desc="Type an MC, DOT, or company name and pick the right company as you type. Carrier and broker authority shown separately, plus authority age, insurance on file, safety rating, and crash history — pulled live from FMCSA and its new Motus system." stat="Live" statLabel="FMCSA + Motus" />
-            <FeatureCard icon={UserCheck} iconBg="#FF6B35" title="Officer names on file" desc="See the company officers on the FMCSA filing (MCS-150), plus the phone and email on it and when it was last updated. Ask for the owner by name, on the number FMCSA has — not the one on the rate con." stat="MCS-150" statLabel="FMCSA company census" />
-            <FeatureCard icon={Globe} iconBg="#16A34A" title="Website & domain check" desc="We find the counterparty's real website and check it, and their email domain, against the FMCSA record. Plus WHOIS age, MX and SPF records, and Google Safe Browsing. A domain registered last week is an immediate red flag." stat="WHOIS" statLabel="live domain lookup" />
-            <FeatureCard icon={Clock} iconBg="#0B1E3F" title="Inspections, crashes & history" desc="Every roadside inspection and crash from the last 24 months: when, where, each violation, and whether a driver or truck was put out of service. Plus authority, insurance, name, address, and phone changes over time." stat="24 mo" statLabel="every inspection & crash" />
-            <FeatureCard icon={MapPin} iconBg="#FF6B35" title="Google Business address" desc="Cross-checks the FMCSA-registered address against Google Places. Flags UPS Store mailboxes, residential homes, and addresses shared by unrelated businesses." stat="Places" statLabel="real-world match" />
-            <FeatureCard icon={Users} iconBg="#16A34A" title="Social media footprint" desc="Scans Facebook, LinkedIn, Twitter/X, Instagram, YouTube, and TikTok for the company's presence. Real companies leave a trail. Ghost identities don't." stat="6" statLabel="platforms matched" />
-            <FeatureCard icon={Eye} iconBg="#0B1E3F" title="Web reputation scan" desc="Searches FreightWaves, Land Line, TruckersReport, BBB, Reddit, and government enforcement sites for fraud, scam, or lawsuit mentions tied to the carrier or broker." stat="50+" statLabel="trusted sources" />
-            <FeatureCard icon={FileText} iconBg="#FF6B35" title="Full rate con check" desc="Drop a PDF. We extract the broker, verify the email domain against the registered MC, and flag spoofed letterheads and impersonated identities automatically." stat="AI" statLabel="broker & email extraction" />
-            <FeatureCard icon={ScanLine} iconBg="#16A34A" title="PDF forensics" desc="Drop any PDF. We rebuild every saved version inside the file and show the exact text that changed, plus white-out boxes, typed-on-top text, hidden text, and edits after signing. Filled-in forms and signatures aren't flagged." stat="No AI" statLabel="file checked, not stored" />
-          </div>
-        </div>
-      </section>
+      <WhatWeCheck />
 
       {COI_CHECK_ON && (
         <section id="coi-check" className="py-24 px-6 bg-[#F5F3EE] border-t border-[#0B1E3F]/10 text-[#0B1E3F] scroll-mt-20">
@@ -1096,7 +1145,7 @@ function Landing({ navigate, user }: any) {
               <h3 className="text-3xl md:text-4xl text-white">No subscription? <span className="serif italic">Buy just what you need.</span></h3>
               <p className="text-white/60 mt-3 text-sm">Try it free first. Credits never expire.</p>
             </div>
-            <PaygPackages />
+            <PaygPackages navigate={navigate} user={user} dark />
           </div>
         </div>
       </section>
@@ -1508,7 +1557,10 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       </div>
 
       {/* tabs + arrows */}
-      <div className={`relative flex items-center gap-3 px-5 sm:px-8 lg:px-12 pt-4 sm:pt-4 pb-2.5 border-b transition-colors duration-700 ${dark ? 'border-white/10' : 'border-[#0B1E3F]/[0.07]'}`}>
+      <div className={`relative flex items-center gap-3 px-5 sm:px-8 lg:px-12 pt-9 sm:pt-4 pb-2.5 border-b transition-colors duration-700 ${dark ? 'border-white/10' : 'border-[#0B1E3F]/[0.07]'}`}>
+        <div className="sm:hidden absolute left-5 right-5 top-3 text-[11px] mono uppercase tracking-wider truncate pointer-events-none" aria-hidden="true">
+          <span className={dark ? 'text-white' : 'text-[#0B1E3F]'}>{slides[active].label}</span>
+        </div>
         <div
           role="tablist"
           aria-label="Choose a slide"
@@ -1534,9 +1586,9 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               >
                 <span className={`flex items-center gap-2 text-[11px] sm:text-xs mono uppercase tracking-wider transition-colors ${dark ? (on ? 'text-white' : 'text-white/45 group-hover:text-white/75') : (on ? 'text-[#0B1E3F]' : 'text-[#0B1E3F]/40 group-hover:text-[#0B1E3F]/70')}`}>
                   <span className="opacity-60">0{i + 1}</span>
-                  <span className="truncate sm:hidden">{s.short || s.label}</span>
-                  <span className="truncate hidden sm:inline">{s.label}</span>
-                  {s.badge && <span className="hidden sm:inline px-1.5 py-0.5 rounded-full bg-[#FF6B35] text-white text-[9px] tracking-[0.12em]">{s.badge}</span>}
+                  <span className="truncate hidden sm:inline lg:hidden">{s.short || s.label}</span>
+                  <span className="truncate hidden lg:inline">{s.label}</span>
+                  {s.badge && <span className="hidden lg:inline px-1.5 py-0.5 rounded-full bg-[#FF6B35] text-white text-[9px] tracking-[0.12em]">{s.badge}</span>}
                 </span>
                 <span className={`mt-2 block h-[3px] rounded-full overflow-hidden ${dark ? 'bg-white/15' : 'bg-[#0B1E3F]/10'}`}>
                   {on && (
@@ -1779,6 +1831,106 @@ function HeroForensicsVisual() {
   );
 }
 
+// Inspections slide visual: a carrier's last 24 months and its latest
+// inspections, one opened. Made-up carrier and numbers, marked "Example".
+function HeroInspectionsVisual() {
+  const rows = [
+    { date: 'Oct 9', place: 'Ehrenberg, AZ', level: 'Level III', result: 'Clean', cls: 'bg-[#16A34A]/10 text-[#16A34A]' },
+    { date: 'Oct 6', place: 'Gary, IN', level: 'Level II', result: '2 violations', cls: 'bg-[#F59E0B]/15 text-[#B45309]' },
+    { date: 'Oct 2', place: 'Joplin, MO', level: 'Level II', result: 'Out of service', cls: 'bg-[#DC2626]/10 text-[#DC2626]', open: ['Brake out of adjustment (out of service)', 'Inoperable required lamp'] },
+  ];
+  return (
+    <div className="relative max-w-lg mx-auto lg:mr-0">
+      <div className="absolute -inset-6 bg-[#FF6B35]/10 blur-3xl rounded-full pointer-events-none" />
+      <div className="relative bg-white rounded-2xl border border-[#0B1E3F]/10 card-shadow-lg overflow-hidden text-[#0B1E3F]">
+        <div className="px-5 py-3 border-b border-[#0B1E3F]/10 bg-[#F5F3EE]/60 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-sm font-semibold truncate">Example Trucking LLC</div>
+            <div className="text-[10px] mono text-[#0B1E3F]/50">Inspections &amp; crashes · last 24 months</div>
+          </div>
+          <span className="px-2 py-0.5 rounded-full bg-white text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60 shrink-0">Example</span>
+        </div>
+        <div className="p-4 grid grid-cols-4 gap-2">
+          {[
+            { k: 'Inspections', v: '90', tone: '' },
+            { k: 'Clean', v: '63%', tone: 'text-[#16A34A]' },
+            { k: 'Out of service', v: '8', tone: 'text-[#DC2626]' },
+            { k: 'Crashes', v: '3', tone: '' },
+          ].map((x) => (
+            <div key={x.k} className="p-2.5 rounded-xl bg-[#0B1E3F]/[0.04]">
+              <div className="text-[9px] mono uppercase tracking-wider text-[#0B1E3F]/55 truncate">{x.k}</div>
+              <div className={`text-xl font-semibold ${x.tone}`}>{x.v}</div>
+            </div>
+          ))}
+        </div>
+        <div className="px-4 pb-4 space-y-2">
+          {rows.map((r) => (
+            <div key={r.date} className="rounded-xl border border-[#0B1E3F]/10 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 text-sm"><strong>{r.date}</strong> <span className="text-[#0B1E3F]/60">· {r.place} · {r.level}</span></div>
+                <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${r.cls}`}>{r.result}</span>
+              </div>
+              {r.open && (
+                <div className="mt-1.5 space-y-0.5">
+                  {r.open.map((v) => <div key={v} className="text-xs text-[#0B1E3F]/65">• {v}</div>)}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// COI slide visual: a certificate checked against FMCSA's filings.
+// Made-up carrier, marked "Example".
+function HeroCoiVisual() {
+  const rows = [
+    { tone: 'bad', t: 'Cancellation pending on FMCSA', s: 'Auto liability filing · effective in 12 days', src: 'FMCSA' },
+    { tone: 'warn', t: 'Policy number differs from the FMCSA filing', s: 'Same insurer, often a renewal. Confirm with the insurer.', src: 'FMCSA' },
+    { tone: 'good', t: 'Insured company matches the FMCSA record', s: 'Example Trucking LLC · MC-441•••', src: 'COI' },
+  ];
+  const look = (t: string) => (t === 'bad' ? { c: '#DC2626', I: AlertTriangle } : t === 'warn' ? { c: '#F59E0B', I: AlertTriangle } : { c: '#16A34A', I: CheckCircle2 });
+  return (
+    <div className="relative max-w-lg mx-auto lg:mr-0">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <span className="text-[10px] mono uppercase tracking-[0.18em] text-white/55">What a COI check finds</span>
+        <span className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] mono uppercase tracking-wider text-white/60">Example</span>
+      </div>
+      <div className="bg-white rounded-2xl card-shadow-lg overflow-hidden text-[#0B1E3F]">
+        <div className="px-5 py-4 bg-[#F5F3EE] border-b border-[#0B1E3F]/10 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#0B1E3F]/10 flex items-center justify-center shrink-0"><ShieldCheck className="w-5 h-5 text-[#0B1E3F]" /></div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold truncate">coi-example-trucking.pdf</div>
+            <div className="text-[11px] mono text-[#0B1E3F]/55 truncate">ACORD 25 · 1 page</div>
+          </div>
+          <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#DC2626]/10 text-[#DC2626] text-[10px] mono uppercase tracking-wider font-semibold">Mismatch</span>
+        </div>
+        <div className="p-4 space-y-2">
+          {rows.map((r) => {
+            const { c, I } = look(r.tone);
+            return (
+              <div key={r.t} className="flex items-start gap-3 p-3 rounded-lg border" style={{ background: `${c}0D`, borderColor: `${c}26` }}>
+                <I className="w-4 h-4 mt-0.5 shrink-0" style={{ color: c }} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold leading-snug">{r.t}</div>
+                  <div className="text-xs text-[#0B1E3F]/60 mt-0.5">{r.s}</div>
+                </div>
+                <span className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/40">{r.src}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="px-5 pb-4 grid grid-cols-2 gap-2 text-[11px] mono">
+          <div><div className="text-[#0B1E3F]/50 uppercase tracking-wider">Auto liability</div><div>$1,000,000</div></div>
+          <div><div className="text-[#0B1E3F]/50 uppercase tracking-wider">FMCSA minimum</div><div>$750,000</div></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Slide 3 visual: one load, its miles and what's left of the rate.
 // Made-up load and numbers, marked "Example".
 function HeroPlannerVisual() {
@@ -1842,9 +1994,14 @@ const PAYG_PACKAGES: { id: 'pdf' | 'load'; name: string; tag?: string; includes:
     tiers: [{ range: '1–9', cents: 499 }, { range: '10+', cents: 399 }],
   },
 ];
-function PaygPackages({ compact = false }: { compact?: boolean }) {
+// With navigate, each card gets a button and a "Log in" line goes under
+// them: signed out it's sign-up, signed in it's Plan & billing, where the
+// "Buy credits" window is.
+function PaygPackages({ compact = false, navigate, user, dark = false }: { compact?: boolean; navigate?: (r: string) => void; user?: any; dark?: boolean }) {
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  const go = () => navigate?.(user ? 'plan' : 'signup');
   return (
+    <>
     <div className={`grid gap-4 ${compact ? 'sm:grid-cols-2 max-w-lg mx-auto lg:mr-0' : 'md:grid-cols-2'}`}>
       {PAYG_PACKAGES.map((pk) => (
         <div key={pk.id} className={`relative bg-white rounded-2xl card-shadow-lg text-[#0B1E3F] flex flex-col ${compact ? 'p-4' : 'p-6'} ${pk.tag ? 'ring-2 ring-[#FF6B35]' : 'border border-[#0B1E3F]/10'}`}>
@@ -1871,10 +2028,25 @@ function PaygPackages({ compact = false }: { compact?: boolean }) {
               ))}
             </div>
             <div className="text-[10px] text-[#0B1E3F]/45 mt-1.5">Price each, by how many you buy at once.</div>
+            {navigate && (
+              <button
+                onClick={go}
+                className={`mt-4 w-full py-3 rounded-full font-semibold transition inline-flex items-center justify-center gap-2 ${pk.tag ? 'bg-[#FF6B35] text-white hover:bg-[#FF6B35]/90' : 'bg-[#0B1E3F] text-white hover:bg-[#0B1E3F]/90'}`}
+              >
+                {user ? (pk.id === 'load' ? 'Buy full loads' : 'Buy PDF checks') : 'Try it free'} <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
       ))}
     </div>
+    {navigate && !user && (
+      <div className={`mt-5 text-center text-sm ${dark ? 'text-white/60' : 'text-[#0B1E3F]/60'}`}>
+        Already have an account?{' '}
+        <button onClick={() => navigate('login')} className={`font-semibold underline underline-offset-2 ${dark ? 'text-white hover:text-[#FF6B35]' : 'text-[#0B1E3F] hover:text-[#FF6B35]'}`}>Log in to buy</button>
+      </div>
+    )}
+    </>
   );
 }
 
@@ -2838,30 +3010,81 @@ function RoleCard({ icon: Icon, accent, role, tagline, points, cta, onClick, hig
   );
 }
 
-function FeatureCard({ icon: Icon, iconBg, title, desc, stat, statLabel, isNew }: any) {
+// "What we check" on the home page: one row of compact cards that scrolls
+// sideways (swipe, trackpad, or the arrows), so the section stays short.
+const WHAT_WE_CHECK: { icon: any; color: string; title: string; desc: string; stat: string; statLabel: string; isNew?: boolean }[] = [
+  { isNew: true, icon: Database, color: '#0B1E3F', title: 'Motus: FMCSA’s newest records', desc: 'FMCSA records changes in Motus first. When Motus is newer, like a new phone, a dropped policy or a suspension notice, you see both side by side.', stat: 'Daily', statLabel: 'from FMCSA Motus' },
+  { isNew: true, icon: Bell, color: '#FF6B35', title: 'Insurance filings & cancellations', desc: 'Every liability, cargo and bond filing with its insurer and start date. When an insurer files to cancel, you see the countdown.', stat: '30 days', statLabel: 'warning before coverage ends' },
+  { icon: Search, color: '#0B1E3F', title: 'FMCSA authority', desc: 'Carrier and broker authority shown separately, plus authority age, insurance on file and safety rating, live from FMCSA.', stat: 'Live', statLabel: 'FMCSA + Motus' },
+  { icon: Clock, color: '#DC2626', title: 'Inspections & crashes', desc: 'Every roadside inspection and crash from the last 24 months: when, where, each violation, and any out-of-service order.', stat: '24 mo', statLabel: 'every inspection & crash' },
+  { icon: ShieldCheck, color: '#16A34A', title: 'Last FMCSA audit', desc: 'When FMCSA last reviewed the company, a compliance review or new-entrant safety audit, and the rating that came out of it.', stat: 'Census', statLabel: 'FMCSA review on file' },
+  { icon: UserCheck, color: '#FF6B35', title: 'Officer names on file', desc: 'The officers on the MCS-150, plus its phone and email. Ask for the owner by name, on the number FMCSA has.', stat: 'MCS-150', statLabel: 'FMCSA company census' },
+  { icon: Globe, color: '#16A34A', title: 'Website & domain', desc: 'The real website and email domain checked against FMCSA, with WHOIS age, MX, SPF and Safe Browsing. A week-old domain is a red flag.', stat: 'WHOIS', statLabel: 'live domain lookup' },
+  { icon: MapPin, color: '#FF6B35', title: 'Google Business address', desc: 'The FMCSA address checked against Google Places. Flags mailbox stores, homes and addresses shared by unrelated businesses.', stat: 'Places', statLabel: 'real-world match' },
+  { icon: Users, color: '#2563EB', title: 'Social media footprint', desc: 'Facebook, LinkedIn, X, Instagram, YouTube and TikTok. Real companies leave a trail. Ghost identities don’t.', stat: '6', statLabel: 'platforms matched' },
+  { icon: Eye, color: '#0B1E3F', title: 'Web reputation', desc: 'FreightWaves, Land Line, TruckersReport, BBB, Reddit and enforcement sites, searched for fraud, scam or lawsuit mentions.', stat: '50+', statLabel: 'trusted sources' },
+  { icon: FileText, color: '#FF6B35', title: 'Full rate con check', desc: 'Drop the rate con. We read the broker, check the email domain against the MC, and flag spoofed letterheads.', stat: 'AI', statLabel: 'broker & email extraction' },
+  { icon: ScanLine, color: '#16A34A', title: 'PDF forensics', desc: 'Every saved version inside the PDF rebuilt, with the exact text that changed, white-out boxes and edits after signing.', stat: 'No AI', statLabel: 'file checked, not stored' },
+];
+
+function WhatWeCheck() {
+  const row = React.useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const onScroll = () => {
+    const el = row.current; if (!el) return;
+    setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 8 });
+  };
+  useEffect(() => { onScroll(); }, []);
+  const page = (d: number) => row.current?.scrollBy({ left: d * Math.round((row.current?.clientWidth || 600) * 0.8), behavior: 'smooth' });
   return (
-    <div className="group relative p-7 bg-white border border-[#0B1E3F]/10 rounded-2xl hover:border-[#0B1E3F]/20 transition card-shadow overflow-hidden text-[#0B1E3F]">
-      <div className="absolute top-0 right-0 w-32 h-32 opacity-[0.03] pointer-events-none">
-        <Icon className="w-full h-full text-[#0B1E3F]" />
+    <section id="product" className="py-16 md:py-20 bg-[#F5F3EE] text-[#0B1E3F] scroll-mt-20 overflow-hidden">
+      <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
+        <div className="max-w-2xl">
+          <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">— What we check</div>
+          <h2 className="text-3xl md:text-4xl leading-tight">
+            Built for carriers and brokers who&apos;ve already <span className="serif italic">been burned.</span>
+          </h2>
+          <p className="text-[#0B1E3F]/60 mt-2 text-sm md:text-base">{WHAT_WE_CHECK.length} checks on every lookup and rate con. Scroll to see them all.</p>
+        </div>
+        <div className="hidden sm:flex items-center gap-2 shrink-0">
+          {[{ d: -1, off: edge.start, label: 'Scroll left' }, { d: 1, off: edge.end, label: 'Scroll right' }].map((b) => (
+            <button key={b.d} onClick={() => page(b.d)} disabled={b.off} aria-label={b.label} className="w-10 h-10 rounded-full border border-[#0B1E3F]/15 bg-white flex items-center justify-center hover:bg-[#0B1E3F] hover:text-white hover:border-[#0B1E3F] transition disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-[#0B1E3F]">
+              <ArrowRight className={`w-4 h-4 ${b.d === -1 ? 'rotate-180' : ''}`} />
+            </button>
+          ))}
+        </div>
       </div>
       <div className="relative">
-        <div className="flex items-start justify-between mb-6">
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: iconBg }}>
-            <Icon className="w-5 h-5 text-white" />
-          </div>
-          {isNew && <span className="text-[10px] mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FF6B35]/15 text-[#FF6B35] font-bold">New</span>}
+        <div
+          ref={row}
+          onScroll={onScroll}
+          className="no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-4 px-6 [scroll-padding-inline:1.5rem] xl:[padding-inline:max(1.5rem,calc((100vw-80rem)/2+1.5rem))] xl:[scroll-padding-inline:max(1.5rem,calc((100vw-80rem)/2+1.5rem))]"
+        >
+          {WHAT_WE_CHECK.map((c) => {
+            const Icon = c.icon;
+            return (
+              <div key={c.title} className="group snap-start shrink-0 w-[78%] sm:w-[300px] bg-white rounded-2xl border border-[#0B1E3F]/10 p-5 card-shadow hover:-translate-y-1 hover:border-[#0B1E3F]/25 transition flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${c.color}14` }}>
+                    <Icon className="w-5 h-5" style={{ color: c.color }} />
+                  </div>
+                  {c.isNew && <span className="text-[10px] mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FF6B35]/15 text-[#FF6B35] font-bold">New</span>}
+                </div>
+                <div className="text-base font-semibold leading-snug mb-1.5">{c.title}</div>
+                <p className="text-[#0B1E3F]/60 text-sm leading-relaxed line-clamp-4">{c.desc}</p>
+                <div className="mt-auto pt-4 flex items-baseline gap-2 border-t border-[#0B1E3F]/[0.07]">
+                  <span className="serif italic text-2xl whitespace-nowrap" style={{ color: c.color }}>{c.stat}</span>
+                  <span className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/45 truncate">{c.statLabel}</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
-        <div className="text-xl font-semibold text-[#0B1E3F] mb-3">{title}</div>
-        <div className="text-[#0B1E3F]/60 text-sm leading-relaxed mb-6 min-h-[3rem]">{desc}</div>
-        <div className="pt-5 border-t border-[#0B1E3F]/10 flex items-end justify-between">
-          <div>
-            <div className="serif text-4xl italic" style={{ color: iconBg }}>{stat}</div>
-            <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/50 mt-1">{statLabel}</div>
-          </div>
-          <ArrowRight className="w-5 h-5 text-[#0B1E3F]/30 group-hover:text-[#0B1E3F] group-hover:translate-x-1 transition" />
-        </div>
+        {/* soft edges so it reads as a row that keeps going */}
+        <div className={`pointer-events-none absolute inset-y-0 left-0 w-10 md:w-16 bg-gradient-to-r from-[#F5F3EE] to-transparent transition-opacity ${edge.start ? 'opacity-0' : 'opacity-100'}`} />
+        <div className={`pointer-events-none absolute inset-y-0 right-0 w-10 md:w-16 bg-gradient-to-l from-[#F5F3EE] to-transparent transition-opacity ${edge.end ? 'opacity-0' : 'opacity-100'}`} />
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -3839,7 +4062,7 @@ function Pricing({ navigate, user }: any) {
               <h3 className="text-3xl md:text-4xl">No subscription? <span className="serif italic">Buy just what you need.</span></h3>
               <p className="text-[#0B1E3F]/60 mt-3 text-sm">Try it free first. Credits never expire.</p>
             </div>
-            <PaygPackages />
+            <PaygPackages navigate={navigate} user={user} />
           </div>
         </div>
       </section>
@@ -7501,6 +7724,206 @@ function EmailStatsPanel() {
   );
 }
 
+// Admin → Newsletter, top: the scheduled newsletters. Each shows whether it's
+// paused, when it would run next and its last send; Preview opens the email
+// exactly as it would go out, with a test send to you and "Send now"
+// (app/api/admin/newsletters, lib/newsletters.ts).
+type NlKey = 'fraud-trends' | 'nurture' | 'weekly-digest';
+type NlStatus = { key: NlKey; name: string; schedule: string; audience: string; paused: boolean; nextRun: string; last: { at: string; count: number } | null };
+
+function NewsletterReviewPanel() {
+  const [list, setList] = useState<NlStatus[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<NlStatus | null>(null);
+  const load = async () => {
+    try {
+      const r = await fetch('/api/admin/newsletters');
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.error || `Failed (${r.status})`);
+      setList(j.newsletters);
+    } catch (e: any) { setError(e?.message || 'Failed to load'); }
+  };
+  useEffect(() => { load(); }, []);
+  const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return (
+    <div className="space-y-3">
+      <div>
+        <h2 className="text-base font-semibold text-[#0B1E3F]">Scheduled newsletters</h2>
+        <p className="text-xs text-[#0B1E3F]/55 mt-1">Paused newsletters don&apos;t go out on their own. Preview one to read exactly what people would get, send yourself a test, then send it when you&apos;re happy.</p>
+      </div>
+      {error && <div className="bg-white rounded-2xl border border-[#DC2626]/20 p-4 text-sm text-[#DC2626]">{error}</div>}
+      {!list && !error && <div className="py-6 text-center text-sm text-[#0B1E3F]/50">Loading…</div>}
+      {list && (
+        <div className="grid md:grid-cols-3 gap-3">
+          {list.map((n) => (
+            <div key={n.key} className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-5 card-shadow flex flex-col text-[#0B1E3F]">
+              <div className="flex items-start justify-between gap-2">
+                <div className="font-semibold leading-snug">{n.name}</div>
+                {n.paused
+                  ? <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#F59E0B]/15 text-[#B45309] text-[10px] mono uppercase tracking-wider font-bold">Paused</span>
+                  : <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#16A34A]/10 text-[#16A34A] text-[10px] mono uppercase tracking-wider font-bold">Sending</span>}
+              </div>
+              <div className="text-xs text-[#0B1E3F]/55 mt-1">{n.schedule}</div>
+              <div className="mt-3 space-y-1 text-xs">
+                <div><span className="text-[#0B1E3F]/50">{n.paused ? 'Would run:' : 'Next run:'}</span> {when(n.nextRun)}{n.paused && <span className="text-[#B45309]"> · skipped</span>}</div>
+                <div><span className="text-[#0B1E3F]/50">Last sent:</span> {n.last ? <>{when(n.last.at)} · {n.last.count} {n.last.count === 1 ? 'person' : 'people'}</> : 'never'}</div>
+              </div>
+              <p className="mt-3 text-[11px] text-[#0B1E3F]/55 leading-relaxed">{n.audience}</p>
+              <button onClick={() => setOpen(n)} className="mt-auto pt-0 self-start">
+                <span className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B1E3F] text-white text-xs font-semibold hover:bg-[#0B1E3F]/90"><Eye className="w-3.5 h-3.5" /> Preview</span>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {open && <NewsletterPreviewModal n={open} onClose={() => setOpen(null)} onSent={load} />}
+    </div>
+  );
+}
+
+function NewsletterPreviewModal({ n, onClose, onSent }: { n: NlStatus; onClose: () => void; onSent: () => void }) {
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [pick, setPick] = useState(0); // nurture version / digest sample
+  const [title, setTitle] = useState(''); // fraud trends: the subject, editable
+  const [busy, setBusy] = useState<null | 'test' | 'send'>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [fraudHtml, setFraudHtml] = useState<string | null>(null); // redrawn after a headline edit
+
+  const post = async (payload: any) => {
+    const r = await fetch('/api/admin/newsletters', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: n.key, ...payload }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j?.error || `Failed (${r.status})`);
+    return j;
+  };
+  const preview = async () => {
+    setLoading(true); setError(null); setNote(null); setData(null);
+    try {
+      const j = await post({ action: 'preview' });
+      setData(j); setPick(0); setFraudHtml(null);
+      if (j.article) setTitle(j.article.title);
+    } catch (e: any) { setError(e?.message || 'Preview failed'); }
+    setLoading(false);
+  };
+  useEffect(() => { preview(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [n.key]);
+
+  // The issue as it will go out, with the subject as edited.
+  const article = data?.article ? { ...data.article, title: title.trim() || data.article.title } : null;
+  // Redraw the issue shortly after the headline stops changing.
+  useEffect(() => {
+    if (n.key !== 'fraud-trends' || !data?.article) return;
+    if (!title.trim() || title.trim() === data.article.title) { setFraudHtml(null); return; }
+    const t = setTimeout(() => { post({ action: 'render', article }).then((j) => setFraudHtml(j.html)).catch(() => {}); }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, data]);
+  const shown = n.key === 'nurture' ? data?.versions?.[pick] : n.key === 'weekly-digest' ? data?.samples?.[pick] : data;
+  const subject = n.key === 'fraud-trends' ? (article?.title || '') : shown?.subject;
+  const extra = n.key === 'nurture' ? { version: pick } : n.key === 'weekly-digest' ? { sampleTo: data?.samples?.[pick]?.to } : { article };
+
+  const sendTest = async () => {
+    setBusy('test'); setNote(null); setError(null);
+    try { const j = await post({ action: 'test', ...extra }); setNote(`Test sent to ${j.to}.`); }
+    catch (e: any) { setError(e?.message || 'Test failed'); }
+    setBusy(null);
+  };
+  const sendAll = async () => {
+    const count = data?.recipients ?? 0;
+    if (!confirm(`Send "${n.name}" to ${count} ${count === 1 ? 'person' : 'people'} now?${n.key === 'nurture' ? ' Each gets their own version in turn.' : n.key === 'weekly-digest' ? ' Each gets their own week.' : ''} This can't be undone.`)) return;
+    setBusy('send'); setNote(null); setError(null);
+    try {
+      const j = await post({ action: 'send', confirm: true, ...(n.key === 'fraud-trends' ? { article } : {}) });
+      setNote(`Sent to ${j.sent ?? 0}${j.failed ? ` · ${j.failed} failed` : ''}.`);
+      onSent();
+    } catch (e: any) { setError(e?.message || 'Send failed'); }
+    setBusy(null);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[80] bg-[#0B1E3F]/50 flex items-center justify-center p-4" onClick={() => !busy && onClose()} role="dialog" aria-modal="true" aria-label={`Preview ${n.name}`}>
+      <div className="relative w-full max-w-5xl h-[90vh] bg-white rounded-2xl card-shadow-lg text-[#0B1E3F] flex flex-col md:flex-row overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        {/* left: what, who, actions */}
+        <div className="md:w-80 shrink-0 border-b md:border-b-0 md:border-r border-[#0B1E3F]/10 p-5 overflow-y-auto flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-[10px] mono uppercase tracking-wider text-[#FF6B35]">Preview</div>
+              <div className="text-lg font-semibold leading-snug">{n.name}</div>
+            </div>
+            <button onClick={onClose} disabled={!!busy} className="w-8 h-8 rounded-full hover:bg-[#0B1E3F]/5 flex items-center justify-center shrink-0" aria-label="Close"><X className="w-4 h-4" /></button>
+          </div>
+          {loading && <div className="text-sm text-[#0B1E3F]/60">{n.key === 'fraud-trends' ? 'Writing this week’s issue… (about a minute)' : 'Building the preview…'}</div>}
+          {data && (
+            <>
+              <div className="p-3 rounded-xl bg-[#0B1E3F]/[0.04]">
+                <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">Would go to</div>
+                <div className="text-2xl font-semibold">{data.recipients ?? 0} <span className="text-sm font-normal text-[#0B1E3F]/55">{data.recipients === 1 ? 'person' : 'people'}</span></div>
+                {n.key === 'fraud-trends' && <div className="text-[11px] text-[#0B1E3F]/55 mt-1">{data.skippedOptOut} turned it off · {data.skippedAlreadySent} got one in the last 5 days</div>}
+                {n.key === 'weekly-digest' && <div className="text-[11px] text-[#0B1E3F]/55 mt-1">{data.quiet} with no activity get nothing · {data.alreadySent} already got this week&apos;s</div>}
+              </div>
+              {n.key === 'nurture' && (
+                <div>
+                  <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55 mb-1.5">Version</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(data.versions || []).map((v: any, i: number) => (
+                      <button key={i} onClick={() => setPick(i)} className={`rounded-lg border px-2 py-1.5 text-left ${pick === i ? 'border-[#FF6B35] bg-[#FF6B35]/5' : 'border-[#0B1E3F]/10'}`}>
+                        <div className="text-xs font-semibold">{i + 1}</div>
+                        <div className="text-[10px] text-[#0B1E3F]/55">{v.recipients} people</div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-[11px] text-[#0B1E3F]/50 mt-1.5">Shown with your name; each person gets their own.</div>
+                </div>
+              )}
+              {n.key === 'weekly-digest' && (
+                <div>
+                  <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55 mb-1.5">Whose digest</div>
+                  {(data.samples || []).length === 0 ? <div className="text-xs text-[#0B1E3F]/55">Nobody had activity this week.</div> : (
+                    <div className="space-y-1">
+                      {data.samples.map((s: any, i: number) => (
+                        <button key={s.to} onClick={() => setPick(i)} className={`w-full rounded-lg border px-2.5 py-1.5 text-left text-xs ${pick === i ? 'border-[#FF6B35] bg-[#FF6B35]/5' : 'border-[#0B1E3F]/10'}`}>
+                          <div className="truncate font-medium">{s.to}</div>
+                          <div className="text-[10px] text-[#0B1E3F]/55">{s.lookups} lookups</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {n.key === 'fraud-trends' && (
+                <div>
+                  <label className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">Subject and headline</label>
+                  <textarea value={title} onChange={(e) => setTitle(e.target.value)} rows={3} maxLength={200} className="mt-1 w-full rounded-lg border border-[#0B1E3F]/15 px-2.5 py-2 text-sm focus:outline-none focus:border-[#FF6B35]" />
+                  <div className="text-[11px] text-[#0B1E3F]/50 mt-1">Topic: {data.article?.topic} · {data.article?.sources?.length || 0} sources</div>
+                  <button onClick={preview} disabled={!!busy || loading} className="mt-2 text-xs font-semibold underline">Write a different issue</button>
+                </div>
+              )}
+              {subject && <div className="text-xs"><span className="text-[#0B1E3F]/50">Subject:</span> <span className="font-medium">{subject}</span></div>}
+              <div className="mt-auto space-y-2">
+                {note && <div className="text-xs text-[#16A34A] font-medium">{note}</div>}
+                <button onClick={sendTest} disabled={!!busy || (n.key === 'weekly-digest' && !(data.samples || []).length)} className="w-full py-2.5 rounded-full border border-[#0B1E3F]/20 text-sm font-semibold hover:bg-[#0B1E3F]/5 disabled:opacity-50">
+                  {busy === 'test' ? 'Sending…' : 'Send a test to me'}
+                </button>
+                <button onClick={sendAll} disabled={!!busy || !(data.recipients > 0)} className="w-full py-2.5 rounded-full bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#FF6B35]/90 disabled:opacity-50">
+                  {busy === 'send' ? 'Sending…' : `Send now to ${data.recipients ?? 0}`}
+                </button>
+                {n.paused && <div className="text-[11px] text-[#0B1E3F]/50">It stays paused: this sends once, now.</div>}
+              </div>
+            </>
+          )}
+          {error && <div className="text-xs text-[#DC2626]">{error}</div>}
+        </div>
+        {/* right: the email itself */}
+        <div className="flex-1 min-h-0 bg-[#F5F3EE]">
+          {shown?.html
+            ? <iframe title="Email preview" sandbox="" srcDoc={(n.key === 'fraud-trends' && fraudHtml) || shown.html} className="w-full h-full border-0 bg-white" />
+            : <div className="h-full flex items-center justify-center text-sm text-[#0B1E3F]/45">{loading ? 'Loading the email…' : 'Nothing to show.'}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function NewsletterAdminPanel() {
   type NlContact = {
     id: string;
@@ -7589,9 +8012,10 @@ function NewsletterAdminPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between flex-wrap gap-3">
+      <NewsletterReviewPanel />
+      <div className="flex items-start justify-between flex-wrap gap-3 pt-4 border-t border-[#0B1E3F]/10">
         <div>
-          <h2 className="text-base font-semibold text-[#0B1E3F]">Newsletter</h2>
+          <h2 className="text-base font-semibold text-[#0B1E3F]">Newsletter contacts</h2>
           <p className="text-xs text-[#0B1E3F]/55 mt-1">Resend Audience contacts + per-contact send count from the email log.</p>
         </div>
         <div className="flex flex-col items-end gap-1">
