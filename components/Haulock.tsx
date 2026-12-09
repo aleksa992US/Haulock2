@@ -23,6 +23,7 @@ import { BLOG_POSTS, type BlogPost } from '@/lib/blog-posts';
 import { track, identify, trackPurchase, metaTrack } from '@/lib/analytics';
 import { recommendationFor, carrierAuthorityLabel } from '@/lib/recommendation';
 import { ReportsPage, CompanyReportsSection, ReportsAdminPanel, WhatsNewButton, WhatsNewModal } from './Reports';
+import { LocaleProvider, Trans, localeFromPath, useLocale, useT, LOCALES, LOCALE_LABELS, type Locale } from '@/lib/i18n';
 
 const APP_ROUTES = ['dashboard', 'verify', 'planner', 'history', 'watchlist', ...(REPORTS_ON ? ['reports'] : []), 'alerts', 'plan', 'settings', 'report', 'admin', 'sales', 'support', 'earnings'];
 const AUTH_ROUTES = ['login', 'signup', 'pricing'];
@@ -191,10 +192,16 @@ export default function Haulock() {
     if (typeof window === 'undefined') return pathToSlug(initialPath || '/');
     return pathToSlug(window.location.pathname);
   });
+  // Landing page language: /es and /ru serve the landing page in Spanish and Russian
+  // (lib/i18n.tsx). It sticks while the visitor browses, so "Home" leads back to /es or /ru;
+  // every other page stays in English.
+  const [locale, setLocale] = useState<Locale>(() => localeFromPath(initialPath));
   useEffect(() => {
     const onPop = () => {
-      setRoute(pathToRoute(window.location.pathname));
+      const r = pathToRoute(window.location.pathname);
+      setRoute(r);
       setBlogSlug(pathToSlug(window.location.pathname));
+      if (r === 'landing') setLocale(localeFromPath(window.location.pathname));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -385,7 +392,7 @@ export default function Haulock() {
     }
     const slug = to === 'blog' ? (data?.slug ?? null) : null;
     if (to === 'blog') setBlogSlug(slug);
-    const path = routeToPath(to, slug);
+    const path = to === 'landing' && locale !== 'en' ? `/${locale}` : routeToPath(to, slug);
     if (typeof window !== 'undefined' && window.location.pathname !== path) {
       window.history.pushState({}, '', path);
     }
@@ -393,7 +400,10 @@ export default function Haulock() {
     if (typeof window !== 'undefined') window.scrollTo(0, 0);
   };
 
+  const pageLocale: Locale = route === 'landing' ? locale : 'en';
   return (
+    <LocaleProvider value={pageLocale}>
+    <HtmlLang locale={pageLocale} />
     <div className="min-h-screen bg-[#F5F3EE] text-[#0B1E3F]">
       <SalePopup route={route} user={user} navigate={navigate} />
       {route === 'landing' && <Landing navigate={navigate} user={user} />}
@@ -427,6 +437,45 @@ export default function Haulock() {
           <PageSlot routeId="earnings" current={route}><EarningsPage user={user} /></PageSlot>
         </AppShell>
       )}
+    </div>
+    </LocaleProvider>
+  );
+}
+
+// <html lang> follows the landing page language (the server layout always says "en").
+function HtmlLang({ locale }: { locale: Locale }) {
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+  return null;
+}
+
+// EN · ES · RU on the landing page: a client-side switch to /, /es or /ru.
+function LanguageSwitch({ dark = false, className = '' }: { dark?: boolean; className?: string }) {
+  const locale = useLocale();
+  const go = (l: Locale) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (l === locale) return;
+    const path = l === 'en' ? '/' : `/${l}`;
+    try { sessionStorage.setItem('haulock:lang', l); } catch {}
+    window.history.pushState({}, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.scrollTo(0, 0);
+  };
+  return (
+    <div className={`inline-flex items-center rounded-full border p-0.5 text-[11px] mono uppercase tracking-wider ${dark ? 'border-white/20' : 'border-[#0B1E3F]/15 bg-white'} ${className}`} role="group" aria-label="Language">
+      {LOCALES.map((l) => (
+        <a
+          key={l}
+          href={l === 'en' ? '/' : `/${l}`}
+          hrefLang={l}
+          lang={l}
+          title={LOCALE_LABELS[l]}
+          onClick={go(l)}
+          aria-current={l === locale ? 'true' : undefined}
+          className={`px-2 py-1 rounded-full transition ${l === locale ? (dark ? 'bg-white text-[#0B1E3F]' : 'bg-[#0B1E3F] text-white') : dark ? 'text-white/70 hover:text-white' : 'text-[#0B1E3F]/60 hover:text-[#0B1E3F]'}`}
+        >
+          {l}
+        </a>
+      ))}
     </div>
   );
 }
@@ -494,6 +543,7 @@ function formatCount(n: number): string {
 }
 
 function Landing({ navigate, user }: any) {
+  const tr = useT();
   const live = useLandingStats();
   const [demoOpen, setDemoOpen] = useState(false);
   // Footer / Nav can deep-link into a Landing section via
@@ -513,18 +563,19 @@ function Landing({ navigate, user }: any) {
   }, []);
   return (
     <div className="min-h-screen bg-[#F5F3EE] text-[#0B1E3F]">
-      <Nav navigate={navigate} user={user} />
+      <Nav navigate={navigate} user={user} langs />
 
       <section className="relative overflow-hidden pt-6 pb-20 text-[#0B1E3F]">
         <div className="absolute inset-0 radial-glow pointer-events-none" />
         <div className="absolute inset-0 grid-bg opacity-40" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="md:hidden flex justify-end mb-3"><LanguageSwitch /></div>
           <HeroSlider slides={[
             {
               // 1. What Haulock has always done: check a broker or carrier.
               key: 'verify',
-              label: 'Verify a company',
-              short: 'Verify',
+              label: tr("Verify a company"),
+              short: tr("Verify"),
               content: (
                 <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                   <div className="lg:col-span-6 min-w-0">
@@ -532,27 +583,19 @@ function Landing({ navigate, user }: any) {
                       <span className="relative flex w-2 h-2">
                         <span className="absolute inline-flex w-full h-full bg-[#FF6B35] rounded-full opacity-75 animate-ping" />
                         <span className="relative inline-flex w-2 h-2 bg-[#FF6B35] rounded-full" />
-                      </span>
-                      Cargo theft hit a record in 2024 · up 27%
-                    </div>
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-[#0B1E3F] mb-5">
-                      Know who&apos;s on the <span className="serif italic">other end</span> of the rate con.
-                    </h1>
-                    <p className="text-lg text-[#0B1E3F]/70 max-w-xl mb-8 leading-relaxed">
-                      Verify any broker or carrier in seconds. Cross-checks FMCSA (including the officer names on file), the company website, social presence, and Google Business listing — catching double-brokers, ghost MCs, and spoofed identities before you hook the trailer or hand off the load.
-                    </p>
+                      </span>{tr("Cargo theft hit a record in 2024 · up 27%")}</div>
+                    <h1 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-[#0B1E3F] mb-5"><Trans k={"Know who's on the <0>other end</0> of the rate con."} c={[<span className="serif italic"></span>]} /></h1>
+                    <p className="text-lg text-[#0B1E3F]/70 max-w-xl mb-8 leading-relaxed">{tr("Verify any broker or carrier in seconds. Cross-checks FMCSA (including the officer names on file), the company website, social presence, and Google Business listing — catching double-brokers, ghost MCs, and spoofed identities before you hook the trailer or hand off the load.")}</p>
                     <div className="flex flex-col sm:flex-row gap-3 mb-8">
-                      <button onClick={() => navigate('signup')} className="group px-6 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg whitespace-nowrap">
-                        Check any broker or carrier free <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      <button onClick={() => navigate('signup')} className="group px-6 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg text-center sm:whitespace-nowrap">{tr("Check any broker or carrier free")}{' '}<ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
                       </button>
                       <button onClick={() => { setDemoOpen(true); track('demo_opened'); }} className="group px-6 py-4 border border-[#0B1E3F]/20 bg-white text-[#0B1E3F] text-base font-medium rounded-full hover:bg-[#0B1E3F]/5 transition flex items-center justify-center gap-2 whitespace-nowrap">
-                        <PlayCircle className="w-4 h-4" /> Watch 60-sec demo
-                      </button>
+                        <PlayCircle className="w-4 h-4" />{' '}{tr("Watch 60-sec demo")}</button>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-[#0B1E3F]/60">
-                      <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Official FMCSA data</div>
-                      <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> 14 data sources per lookup</div>
-                      <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> No credit card</div>
+                      <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" />{' '}{tr("Official FMCSA data")}</div>
+                      <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" />{' '}{tr("14 data sources per lookup")}</div>
+                      <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" />{' '}{tr("No credit card")}</div>
                     </div>
                   </div>
                   <div className="lg:col-span-6 min-w-0 relative"><HeroDashboardMockup /></div>
@@ -562,35 +605,27 @@ function Landing({ navigate, user }: any) {
             {
               // 2. PDF forensics: was the rate con changed?
               key: 'forensics',
-              label: 'PDF forensics',
+              label: tr("PDF forensics"),
               short: 'PDF',
               dark: true,
               content: (
                 <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                   <div className="lg:col-span-6 min-w-0">
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FF6B35] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
-                      <ScanLine className="w-3.5 h-3.5" /> For drivers · PDF forensics
-                    </div>
-                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5">
-                      Was the rate con <span className="serif italic text-[#FFD9C7]">changed</span> before it got to you?
-                    </h2>
-                    <p className="text-lg text-white/70 max-w-xl mb-6 leading-relaxed">
-                      Drop the PDF. In a few seconds Haulock rebuilds every saved version inside the file and shows what changed, where, and with what tool.
-                    </p>
+                      <ScanLine className="w-3.5 h-3.5" />{' '}{tr("For drivers · PDF forensics")}</div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5"><Trans k={"Was the rate con <0>changed</0> before it got to you?"} c={[<span className="serif italic text-[#FFD9C7]"></span>]} /></h2>
+                    <p className="text-lg text-white/70 max-w-xl mb-6 leading-relaxed">{tr("Drop the PDF. In a few seconds Haulock rebuilds every saved version inside the file and shows what changed, where, and with what tool.")}</p>
                     <ul className="space-y-2.5 mb-8 text-white/80">
-                      {['Text changed in a later save, with the before and after', 'White-out boxes and text typed on top', 'Changes made after the rate con was signed'].map((t) => (
+                      {[tr("Text changed in a later save, with the before and after"), tr("White-out boxes and text typed on top"), tr("Changes made after the rate con was signed")].map((t) => (
                         <li key={t} className="flex items-start gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#4ADE80] mt-1 shrink-0" /><span>{t}</span></li>
                       ))}
                     </ul>
                     <div className="flex flex-col sm:flex-row gap-3 mb-6">
-                      <button onClick={() => (user ? navigate('verify', { tab: 'forensics' }) : navigate('signup'))} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition flex items-center justify-center gap-2 shadow-lg">
-                        Check a PDF free <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      <button onClick={() => (user ? navigate('verify', { tab: 'forensics' }) : navigate('signup'))} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition flex items-center justify-center gap-2 shadow-lg">{tr("Check a PDF free")}{' '}<ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
                       </button>
-                      <button onClick={() => document.getElementById('pdf-forensics')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-white/25 text-white text-base font-medium rounded-full hover:bg-white/10 transition">
-                        How it works
-                      </button>
+                      <button onClick={() => document.getElementById('pdf-forensics')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-white/25 text-white text-base font-medium rounded-full hover:bg-white/10 transition">{tr("How it works")}</button>
                     </div>
-                    <div className="text-[13px] text-white/55">No AI reads your document, and it&apos;s never stored on our servers.</div>
+                    <div className="text-[13px] text-white/55">{tr("No AI reads your document, and it's never stored on our servers.")}</div>
                   </div>
                   <div className="lg:col-span-6 min-w-0"><HeroForensicsVisual /></div>
                 </div>
@@ -599,32 +634,25 @@ function Landing({ navigate, user }: any) {
             {
               // 3. Inspections and crashes, from FMCSA's daily files.
               key: 'inspections',
-              label: 'Inspections',
-              short: 'Inspect',
+              label: tr("Inspections"),
+              short: tr("Inspect"),
               content: (
                 <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                   <div className="lg:col-span-6 min-w-0">
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#0B1E3F] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
-                      <Truck className="w-3.5 h-3.5 text-[#FF6B35]" /> Inspections &amp; crashes · every plan
-                    </div>
-                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-[#0B1E3F] mb-5">
-                      How does the carrier <span className="serif italic">really run?</span>
+                      <Truck className="w-3.5 h-3.5 text-[#FF6B35]" />{' '}{tr("Inspections & crashes · every plan")}</div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-[#0B1E3F] mb-5"><Trans k={"How does the carrier <0>really run?</0>"} c={[<span className="serif italic"></span>]} />
                     </h2>
-                    <p className="text-lg text-[#0B1E3F]/70 max-w-xl mb-6 leading-relaxed">
-                      Every roadside inspection and crash from the last 24 months, straight from FMCSA&apos;s daily files: when, where, each violation, and whether a truck or driver was put out of service.
-                    </p>
+                    <p className="text-lg text-[#0B1E3F]/70 max-w-xl mb-6 leading-relaxed">{tr("Every roadside inspection and crash from the last 24 months, straight from FMCSA's daily files: when, where, each violation, and whether a truck or driver was put out of service.")}</p>
                     <ul className="space-y-2.5 mb-8 text-[#0B1E3F]/80">
-                      {['Out-of-service results, month by month', 'Each violation: brakes, lights, tires, hours of service', 'An email when a new inspection hits your own DOT (paid plans)'].map((t) => (
+                      {[tr("Out-of-service results, month by month"), tr("Each violation: brakes, lights, tires, hours of service"), tr("An email when a new inspection hits your own DOT (paid plans)")].map((t) => (
                         <li key={t} className="flex items-start gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#16A34A] mt-1 shrink-0" /><span>{t}</span></li>
                       ))}
                     </ul>
                     <div className="flex flex-col sm:flex-row gap-3">
-                      <button onClick={() => navigate(user ? 'verify' : 'signup')} className="group px-7 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg">
-                        Check a carrier free <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      <button onClick={() => navigate(user ? 'verify' : 'signup')} className="group px-7 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg">{tr("Check a carrier free")}{' '}<ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
                       </button>
-                      <button onClick={() => document.getElementById('inspections')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-[#0B1E3F]/20 bg-white text-[#0B1E3F] text-base font-medium rounded-full hover:bg-[#0B1E3F]/5 transition">
-                        See an example
-                      </button>
+                      <button onClick={() => document.getElementById('inspections')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-[#0B1E3F]/20 bg-white text-[#0B1E3F] text-base font-medium rounded-full hover:bg-[#0B1E3F]/5 transition">{tr("See an example")}</button>
                     </div>
                   </div>
                   <div className="lg:col-span-6 min-w-0"><HeroInspectionsVisual /></div>
@@ -634,35 +662,28 @@ function Landing({ navigate, user }: any) {
             // 4. COI check, for brokers (only while the COI check is switched on).
             ...(COI_CHECK_ON ? [{
               key: 'coi',
-              label: 'COI check',
+              label: tr("COI check"),
               short: 'COI',
               dark: true,
               content: (
                 <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                   <div className="lg:col-span-6 min-w-0">
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FF6B35] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
-                      <ShieldCheck className="w-3.5 h-3.5" /> For brokers · COI check
-                    </div>
-                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5">
-                      Is the COI <span className="serif italic text-[#FFD9C7]">still good?</span>
+                      <ShieldCheck className="w-3.5 h-3.5" />{' '}{tr("For brokers · COI check")}</div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5"><Trans k={"Is the COI <0>still good?</0>"} c={[<span className="serif italic text-[#FFD9C7]"></span>]} />
                     </h2>
-                    <p className="text-lg text-white/70 max-w-xl mb-6 leading-relaxed">
-                      Upload the ACORD 25 certificate. Haulock reads the insurers and policies on it and compares them with what the carrier&apos;s insurer filed with FMCSA.
-                    </p>
+                    <p className="text-lg text-white/70 max-w-xl mb-6 leading-relaxed">{tr("Upload the ACORD 25 certificate. Haulock reads the insurers and policies on it and compares them with what the carrier's insurer filed with FMCSA.")}</p>
                     <ul className="space-y-2.5 mb-8 text-white/80">
-                      {['Is the auto liability policy on file with FMCSA?', 'Is a cancellation pending on that filing?', 'Are the dates current and the limit at least the minimum?', 'Was the PDF edited after it was created?'].map((t) => (
+                      {[tr("Is the auto liability policy on file with FMCSA?"), tr("Is a cancellation pending on that filing?"), tr("Are the dates current and the limit at least the minimum?"), tr("Was the PDF edited after it was created?")].map((t) => (
                         <li key={t} className="flex items-start gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#4ADE80] mt-1 shrink-0" /><span>{t}</span></li>
                       ))}
                     </ul>
                     <div className="flex flex-col sm:flex-row gap-3 mb-6">
-                      <button onClick={() => (user ? navigate('verify', { tab: 'coi' }) : navigate('signup'))} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition flex items-center justify-center gap-2 shadow-lg">
-                        Start checking COIs <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      <button onClick={() => (user ? navigate('verify', { tab: 'coi' }) : navigate('signup'))} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition flex items-center justify-center gap-2 shadow-lg">{tr("Start checking COIs")}{' '}<ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
                       </button>
-                      <button onClick={() => document.getElementById('coi-check')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-white/25 text-white text-base font-medium rounded-full hover:bg-white/10 transition">
-                        How it works
-                      </button>
+                      <button onClick={() => document.getElementById('coi-check')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-white/25 text-white text-base font-medium rounded-full hover:bg-white/10 transition">{tr("How it works")}</button>
                     </div>
-                    <div className="text-[13px] text-white/55">Paid plans: Carrier {PLANS.carrier.limits.coiChecks}/month · Team {PLANS.team.limits.coiChecks}/month · Fleet unlimited</div>
+                    <div className="text-[13px] text-white/55"><Trans k={"Paid plans: Carrier {0}/month · Team {1}/month · Fleet unlimited"} v={[PLANS.carrier.limits.coiChecks, PLANS.team.limits.coiChecks]} /></div>
                   </div>
                   <div className="lg:col-span-6 min-w-0"><HeroCoiVisual /></div>
                 </div>
@@ -671,20 +692,16 @@ function Landing({ navigate, user }: any) {
             {
               // 5. Load planner: what's left of the rate.
               key: 'planner',
-              label: 'Load planner',
-              short: 'Planner',
+              label: tr("Load planner"),
+              short: tr("Planner"),
               content: (
                 <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                   <div className="lg:col-span-6 min-w-0">
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#0B1E3F] text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
-                      <RouteIcon className="w-3.5 h-3.5 text-[#FF6B35]" /> Load planner
-                    </div>
-                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-[#0B1E3F] mb-5">
-                      See what&apos;s left of the rate <span className="serif italic">before you book.</span>
+                      <RouteIcon className="w-3.5 h-3.5 text-[#FF6B35]" />{' '}{tr("Load planner")}</div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-[#0B1E3F] mb-5"><Trans k={"See what's left of the rate <0>before you book.</0>"} c={[<span className="serif italic"></span>]} />
                     </h2>
-                    <p className="text-lg text-[#0B1E3F]/70 max-w-xl mb-6 leading-relaxed">
-                      Drop the rate con and add where the truck is. Haulock maps the truck route and works out the rest.
-                    </p>
+                    <p className="text-lg text-[#0B1E3F]/70 max-w-xl mb-6 leading-relaxed">{tr("Drop the rate con and add where the truck is. Haulock maps the truck route and works out the rest.")}</p>
                     <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5 max-w-xl mb-8 text-[#0B1E3F]/80">
                       {[
                         { icon: Truck, text: 'Empty and loaded miles' },
@@ -696,18 +713,15 @@ function Landing({ navigate, user }: any) {
                         return (
                           <li key={x.text} className="flex items-start gap-2.5">
                             <span className="w-7 h-7 rounded-lg bg-[#0B1E3F]/[0.06] flex items-center justify-center shrink-0"><Icon className="w-3.5 h-3.5 text-[#0B1E3F]" /></span>
-                            <span className="pt-0.5">{x.text}</span>
+                            <span className="pt-0.5">{tr(x.text)}</span>
                           </li>
                         );
                       })}
                     </ul>
                     <div className="flex flex-col sm:flex-row gap-3">
-                      <button onClick={() => navigate(user ? 'planner' : 'signup')} className="group px-7 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg">
-                        Plan a load free <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                      <button onClick={() => navigate(user ? 'planner' : 'signup')} className="group px-7 py-4 bg-[#0B1E3F] text-white text-base font-medium rounded-full hover:bg-[#0B1E3F]/90 transition flex items-center justify-center gap-2 card-shadow-lg">{tr("Plan a load free")}{' '}<ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
                       </button>
-                      <button onClick={() => document.getElementById('load-planner')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-[#0B1E3F]/20 bg-white text-[#0B1E3F] text-base font-medium rounded-full hover:bg-[#0B1E3F]/5 transition">
-                        See an example
-                      </button>
+                      <button onClick={() => document.getElementById('load-planner')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-7 py-4 border border-[#0B1E3F]/20 bg-white text-[#0B1E3F] text-base font-medium rounded-full hover:bg-[#0B1E3F]/5 transition">{tr("See an example")}</button>
                     </div>
                   </div>
                   <div className="lg:col-span-6 min-w-0"><HeroPlannerVisual /></div>
@@ -717,33 +731,27 @@ function Landing({ navigate, user }: any) {
             {
               // 6. Pay as you go: a $2.99 PDF forensics check or a $4.99 full load.
               key: 'payg',
-              label: 'Pay as you go',
-              short: 'Pay/use',
+              label: tr("Pay as you go"),
+              short: tr("Pay/use"),
               dark: true,
               content: (
                 <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                   <div className="lg:col-span-6 min-w-0">
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 border border-white/15 text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
-                      <Sparkles className="w-3.5 h-3.5 text-[#FF6B35]" /> Pay as you go · no subscription
-                    </div>
-                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5">
-                      No subscription. <span className="serif italic text-[#FFD9C7]">Pay per load.</span>
+                      <Sparkles className="w-3.5 h-3.5 text-[#FF6B35]" />{' '}{tr("Pay as you go · no subscription")}</div>
+                    <h2 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5"><Trans k={"No subscription. <0>Pay per load.</0>"} c={[<span className="serif italic text-[#FFD9C7]"></span>]} />
                     </h2>
-                    <p className="text-lg text-white/70 max-w-xl mb-8 leading-relaxed">
-                      Only haul a few loads a month? Check the rate con for $2.99, or the whole load for $4.99: the broker, the rate con and the trip. Buy more at once and each costs less.
-                    </p>
+                    <p className="text-lg text-white/70 max-w-xl mb-8 leading-relaxed">{tr("Only haul a few loads a month? Check the rate con for $2.99, or the whole load for $4.99: the broker, the rate con and the trip. Buy more at once and each costs less.")}</p>
                     <div className="flex flex-col sm:flex-row gap-3 mb-6">
                       <button onClick={() => navigate(user ? 'plan' : 'signup')} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition flex items-center justify-center gap-2 shadow-lg">
-                        {user ? 'Buy credits' : 'Try it free'} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                        {user ? tr("Buy credits") : tr("Try it free")} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
                       </button>
-                      <button onClick={() => navigate('pricing')} className="px-7 py-4 border border-white/25 text-white text-base font-medium rounded-full hover:bg-white/10 transition">
-                        See all plans
-                      </button>
+                      <button onClick={() => navigate('pricing')} className="px-7 py-4 border border-white/25 text-white text-base font-medium rounded-full hover:bg-white/10 transition">{tr("See all plans")}</button>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-white/60">
-                      <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#4ADE80]" /> First check free</span>
-                      <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#4ADE80]" /> Credits never expire</span>
-                      <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#4ADE80]" /> No credit card to start</span>
+                      <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#4ADE80]" />{' '}{tr("First check free")}</span>
+                      <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#4ADE80]" />{' '}{tr("Credits never expire")}</span>
+                      <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#4ADE80]" />{' '}{tr("No credit card to start")}</span>
                     </div>
                   </div>
                   <div className="lg:col-span-6 min-w-0"><PaygPackages compact /></div>
@@ -759,32 +767,21 @@ function Landing({ navigate, user }: any) {
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-16 items-start">
             <div className="lg:sticky lg:top-24">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#16A34A]/10 text-[#16A34A] text-xs mono uppercase tracking-[0.2em] rounded-full mb-5">
-                For drivers · try 1 PDF forensics check free
-              </div>
-              <h2 className="text-4xl md:text-5xl leading-[1.05] mb-6 text-[#0B1E3F]">
-                For drivers: <span className="serif italic">check the rate con</span> before you sign for it.
-              </h2>
-              <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed">
-                It happens more than you think. A dispatcher gets a $1,400 rate con from a broker, downloads it, opens it in a free online PDF editor, changes the number to $1,100, and forwards it to the driver. You haul the load thinking the rate is $1,100 and the dispatcher pockets the $300 spread.
-              </p>
-              <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed">
-                Haulock opens the file itself, not just its <strong className="text-[#0B1E3F]">hidden metadata</strong>. We rebuild every saved version inside the PDF, compare them page by page, and look for white-out boxes, text typed on top, hidden text, and changes made after signing. Then we tell you in plain English:
-              </p>
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#16A34A]/10 text-[#16A34A] text-xs mono uppercase tracking-[0.2em] rounded-full mb-5">{tr("For drivers · try 1 PDF forensics check free")}</div>
+              <h2 className="text-4xl md:text-5xl leading-[1.05] mb-6 text-[#0B1E3F]"><Trans k={"For drivers: <0>check the rate con</0> before you sign for it."} c={[<span className="serif italic"></span>]} /></h2>
+              <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed">{tr("It happens more than you think. A dispatcher gets a $1,400 rate con from a broker, downloads it, opens it in a free online PDF editor, changes the number to $1,100, and forwards it to the driver. You haul the load thinking the rate is $1,100 and the dispatcher pockets the $300 spread.")}</p>
+              <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed"><Trans k={"Haulock opens the file itself, not just its <0>hidden metadata</0>. We rebuild every saved version inside the PDF, compare them page by page, and look for white-out boxes, text typed on top, hidden text, and changes made after signing. Then we tell you in plain English:"} c={[<strong className="text-[#0B1E3F]"></strong>]} /></p>
               <ul className="space-y-3 mb-6 text-[#0B1E3F]/80">
-                <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#DC2626] flex-shrink-0 mt-2" /><span>&ldquo;The rate on page 1 was changed in a later save: $1,400.00 → $1,100.00.&rdquo;</span></li>
-                <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#DC2626] flex-shrink-0 mt-2" /><span>&ldquo;A white box was drawn over the old rate and new text typed on top — saved with iLovePDF.&rdquo;</span></li>
-                <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] flex-shrink-0 mt-2" /><span>&ldquo;All metadata stripped — someone hid what tool they used.&rdquo;</span></li>
-                <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#16A34A] flex-shrink-0 mt-2" /><span>&ldquo;Clean. Form fields were filled in and it was signed — that&apos;s normal. Nothing else changed.&rdquo;</span></li>
+                <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#DC2626] flex-shrink-0 mt-2" /><Trans k={"<0>“The rate on page 1 was changed in a later save: $1,400.00 → $1,100.00.”</0>"} c={[<span></span>]} /></li>
+                <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#DC2626] flex-shrink-0 mt-2" /><Trans k={"<0>“A white box was drawn over the old rate and new text typed on top — saved with iLovePDF.”</0>"} c={[<span></span>]} /></li>
+                <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] flex-shrink-0 mt-2" /><Trans k={"<0>“All metadata stripped — someone hid what tool they used.”</0>"} c={[<span></span>]} /></li>
+                <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#16A34A] flex-shrink-0 mt-2" /><Trans k={"<0>“Clean. Form fields were filled in and it was signed — that's normal. Nothing else changed.”</0>"} c={[<span></span>]} /></li>
               </ul>
-              <p className="text-[#0B1E3F]/60 text-sm mb-8 leading-relaxed">
-                Changed spots are highlighted on a preview of your PDF. No AI and no broker lookup needed — the file itself is checked, and it&apos;s never stored on our servers.
-              </p>
+              <p className="text-[#0B1E3F]/60 text-sm mb-8 leading-relaxed">{tr("Changed spots are highlighted on a preview of your PDF. No AI and no broker lookup needed — the file itself is checked, and it's never stored on our servers.")}</p>
               <div className="flex flex-col sm:flex-row gap-3">
-                <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">
-                  Sign up free & check a PDF <ArrowRight className="w-4 h-4" />
+                <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">{tr("Sign up free & check a PDF")}{' '}<ArrowRight className="w-4 h-4" />
                 </button>
-                <div className="text-xs text-[#0B1E3F]/55 self-center">Try 1 PDF forensics check free · then $2.99 each · unlimited on any paid plan</div>
+                <div className="text-xs text-[#0B1E3F]/55 self-center">{tr("Try 1 PDF forensics check free · then $2.99 each · unlimited on any paid plan")}</div>
               </div>
             </div>
 
@@ -796,56 +793,54 @@ function Landing({ navigate, user }: any) {
                     <FileText className="w-5 h-5 text-[#DC2626]" />
                   </div>
                   <div>
-                    <div className="font-semibold text-[#0B1E3F]">rate-con-load-4821.pdf</div>
-                    <div className="text-[11px] mono text-[#0B1E3F]/50">2 pages · 98 KB</div>
+                    <div className="font-semibold text-[#0B1E3F]">{tr("rate-con-load-4821.pdf")}</div>
+                    <div className="text-[11px] mono text-[#0B1E3F]/50">{tr("2 pages · 98 KB")}</div>
                   </div>
                 </div>
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#DC2626]/10 rounded-full text-xs mono uppercase tracking-wider font-semibold text-[#DC2626]">
-                  Likely tampered · 85
-                </div>
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#DC2626]/10 rounded-full text-xs mono uppercase tracking-wider font-semibold text-[#DC2626]">{tr("Likely tampered · 85")}</div>
               </div>
               <div className="space-y-2.5 mb-5">
                 <div className="flex items-start gap-3 p-3 bg-[#DC2626]/5 border border-[#DC2626]/15 rounded-lg">
                   <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#DC2626]" />
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-[#0B1E3F]">Text changed after it was created: &ldquo;$1,400.00&rdquo; → &ldquo;$1,100.00&rdquo;</div>
-                    <div className="text-xs text-[#0B1E3F]/60 mt-0.5">Page 1 · the file still holds the original version from Apr 2, 2026</div>
+                    <div className="text-sm font-semibold text-[#0B1E3F]">{tr("Text changed after it was created: “$1,400.00” → “$1,100.00”")}</div>
+                    <div className="text-xs text-[#0B1E3F]/60 mt-0.5">{tr("Page 1 · the file still holds the original version from Apr 2, 2026")}</div>
                   </div>
                   <div className="text-xs mono text-[#0B1E3F]/40">+45</div>
                 </div>
                 <div className="flex items-start gap-3 p-3 bg-[#DC2626]/5 border border-[#DC2626]/15 rounded-lg">
                   <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#DC2626]" />
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-[#0B1E3F]">Saved with an online PDF editor (iLovePDF)</div>
-                    <div className="text-xs text-[#0B1E3F]/60 mt-0.5">Brokers normally make PDFs from their TMS or office software</div>
+                    <div className="text-sm font-semibold text-[#0B1E3F]">{tr("Saved with an online PDF editor (iLovePDF)")}</div>
+                    <div className="text-xs text-[#0B1E3F]/60 mt-0.5">{tr("Brokers normally make PDFs from their TMS or office software")}</div>
                   </div>
                   <div className="text-xs mono text-[#0B1E3F]/40">+40</div>
                 </div>
                 <div className="flex items-start gap-3 p-3 bg-[#16A34A]/5 border border-[#16A34A]/15 rounded-lg">
                   <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#16A34A]" />
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-[#0B1E3F]">Fillable form, 6 fields filled in</div>
-                    <div className="text-xs text-[#0B1E3F]/60 mt-0.5">Form fields are meant to be filled in. That&apos;s normal.</div>
+                    <div className="text-sm font-semibold text-[#0B1E3F]">{tr("Fillable form, 6 fields filled in")}</div>
+                    <div className="text-xs text-[#0B1E3F]/60 mt-0.5">{tr("Form fields are meant to be filled in. That's normal.")}</div>
                   </div>
-                  <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/40">Normal</div>
+                  <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/40">{tr("Normal")}</div>
                 </div>
               </div>
               <div className="pt-4 border-t border-[#0B1E3F]/10 grid grid-cols-2 gap-2 text-[11px] mono">
                 <div>
-                  <div className="text-[#0B1E3F]/50 uppercase tracking-wider">Creator</div>
-                  <div className="text-[#0B1E3F]">Microsoft Word</div>
+                  <div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("Creator")}</div>
+                  <div className="text-[#0B1E3F]">{tr("Microsoft Word")}</div>
                 </div>
                 <div>
-                  <div className="text-[#0B1E3F]/50 uppercase tracking-wider">Producer</div>
-                  <div className="text-[#DC2626]">iLovePDF</div>
+                  <div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("Producer")}</div>
+                  <div className="text-[#DC2626]">{tr("iLovePDF")}</div>
                 </div>
                 <div>
-                  <div className="text-[#0B1E3F]/50 uppercase tracking-wider">Created</div>
-                  <div className="text-[#0B1E3F]">Apr 2, 2026 · 09:41</div>
+                  <div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("Created")}</div>
+                  <div className="text-[#0B1E3F]">{tr("Apr 2, 2026 · 09:41")}</div>
                 </div>
                 <div>
-                  <div className="text-[#0B1E3F]/50 uppercase tracking-wider">Modified</div>
-                  <div className="text-[#DC2626]">Apr 14, 2026 · 22:18</div>
+                  <div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("Modified")}</div>
+                  <div className="text-[#DC2626]">{tr("Apr 14, 2026 · 22:18")}</div>
                 </div>
               </div>
             </div>
@@ -886,8 +881,8 @@ function Landing({ navigate, user }: any) {
                 {items.map((item, i) => (
                   <div key={`${round}-${i}`} className="flex items-center gap-3 text-sm shrink-0">
                     <span className="mono" style={{ color: 'rgba(11,30,63,0.6)' }}>{item.id}</span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] mono uppercase tracking-wider" style={{ background: 'rgba(11,30,63,0.06)', color: 'rgba(11,30,63,0.65)' }}>{item.entity}</span>
-                    <span className="mono font-semibold" style={{ color: item.color }}>{item.verdict}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] mono uppercase tracking-wider" style={{ background: 'rgba(11,30,63,0.06)', color: 'rgba(11,30,63,0.65)' }}>{tr(item.entity)}</span>
+                    <span className="mono font-semibold" style={{ color: item.color }}>{tr(item.verdict)}</span>
                     <span style={{ color: 'rgba(11,30,63,0.3)' }}>·</span>
                   </div>
                 ))}
@@ -901,13 +896,10 @@ function Landing({ navigate, user }: any) {
         <div className="absolute inset-0 grid-bg-dark opacity-60" />
         <div className="relative max-w-7xl mx-auto">
           <div className="mb-16 max-w-3xl">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— In the wild</div>
-            <h2 className="text-4xl md:text-6xl leading-[1.05] mb-6 text-white">
-              A real rate con. A real scam. <span className="serif italic text-[#FF6B35]">Caught before the load moved.</span>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">{tr("— In the wild")}</div>
+            <h2 className="text-4xl md:text-6xl leading-[1.05] mb-6 text-white"><Trans k={"A real rate con. A real scam. <0>Caught before the load moved.</0>"} c={[<span className="serif italic text-[#FF6B35]"></span>]} />
             </h2>
-            <p className="text-white/70 text-lg max-w-2xl">
-              This is what Haulock catches that the naked eye misses. Legit letterhead, real-looking MC, but four red flags buried in the data.
-            </p>
+            <p className="text-white/70 text-lg max-w-2xl">{tr("This is what Haulock catches that the naked eye misses. Legit letterhead, real-looking MC, but four red flags buried in the data.")}</p>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-6">
@@ -925,33 +917,24 @@ function Landing({ navigate, user }: any) {
           <div className="max-w-7xl mx-auto">
             <div className="grid lg:grid-cols-2 gap-16 items-start">
               <div className="lg:sticky lg:top-24">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#0B1E3F]/10 text-[#0B1E3F] text-xs mono uppercase tracking-[0.2em] rounded-full mb-5">
-                  For brokers · paid plans
-                </div>
-                <h2 className="text-4xl md:text-5xl leading-[1.05] mb-6 text-[#0B1E3F]">
-                  For brokers: <span className="serif italic">check the COI</span> before you book.
-                </h2>
-                <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed">
-                  A certificate of insurance is easy to fake and easy to outlive — a policy can be cancelled the day after the certificate is printed. Upload the ACORD 25 certificate and Haulock reads the insurers, policies, and coverage on it, then compares them with the filings the carrier&apos;s insurer made with FMCSA:
-                </p>
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#0B1E3F]/10 text-[#0B1E3F] text-xs mono uppercase tracking-[0.2em] rounded-full mb-5">{tr("For brokers · paid plans")}</div>
+                <h2 className="text-4xl md:text-5xl leading-[1.05] mb-6 text-[#0B1E3F]"><Trans k={"For brokers: <0>check the COI</0> before you book."} c={[<span className="serif italic"></span>]} /></h2>
+                <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed">{tr("A certificate of insurance is easy to fake and easy to outlive — a policy can be cancelled the day after the certificate is printed. Upload the ACORD 25 certificate and Haulock reads the insurers, policies, and coverage on it, then compares them with the filings the carrier's insurer made with FMCSA:")}</p>
                 <ul className="space-y-3 mb-6 text-[#0B1E3F]/80">
                   {[
-                    'Is the auto liability policy on file with FMCSA, from the same insurer?',
-                    'Is a cancellation pending on that filing?',
-                    'Are the dates current, and is the limit at least the FMCSA minimum?',
-                    'Was the PDF edited after it was created?',
+                    tr("Is the auto liability policy on file with FMCSA, from the same insurer?"),
+                    tr("Is a cancellation pending on that filing?"),
+                    tr("Are the dates current, and is the limit at least the FMCSA minimum?"),
+                    tr("Was the PDF edited after it was created?"),
                   ].map((t) => (
                     <li key={t} className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#FF6B35] flex-shrink-0 mt-2" /><span>{t}</span></li>
                   ))}
                 </ul>
-                <p className="text-[#0B1E3F]/70 text-lg mb-8 leading-relaxed">
-                  You get <strong className="text-[#0B1E3F]">match</strong>, <strong className="text-[#0B1E3F]">verify</strong>, or <strong className="text-[#0B1E3F]">mismatch</strong>, with the source of every finding. On verify or mismatch, call the insurer — on a number you look up yourself — before you book.
-                </p>
+                <p className="text-[#0B1E3F]/70 text-lg mb-8 leading-relaxed"><Trans k={"You get <0>match</0>, <1>verify</1>, or <2>mismatch</2>, with the source of every finding. On verify or mismatch, call the insurer — on a number you look up yourself — before you book."} c={[<strong className="text-[#0B1E3F]"></strong>, <strong className="text-[#0B1E3F]"></strong>, <strong className="text-[#0B1E3F]"></strong>]} /></p>
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">
-                    Start checking COIs <ArrowRight className="w-4 h-4" />
+                  <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">{tr("Start checking COIs")}{' '}<ArrowRight className="w-4 h-4" />
                   </button>
-                  <div className="text-xs text-[#0B1E3F]/55 self-center">Carrier {PLANS.carrier.limits.coiChecks}/month · Team {PLANS.team.limits.coiChecks}/month · Fleet unlimited</div>
+                  <div className="text-xs text-[#0B1E3F]/55 self-center"><Trans k={"Carrier {0}/month · Team {1}/month · Fleet unlimited"} v={[PLANS.carrier.limits.coiChecks, PLANS.team.limits.coiChecks]} /></div>
                 </div>
               </div>
 
@@ -963,59 +946,57 @@ function Landing({ navigate, user }: any) {
                       <ShieldCheck className="w-5 h-5 text-[#0B1E3F]" />
                     </div>
                     <div>
-                      <div className="font-semibold text-[#0B1E3F]">coi-acme-trucking.pdf</div>
-                      <div className="text-[11px] mono text-[#0B1E3F]/50">ACORD 25 · 1 page · example</div>
+                      <div className="font-semibold text-[#0B1E3F]">{tr("coi-acme-trucking.pdf")}</div>
+                      <div className="text-[11px] mono text-[#0B1E3F]/50">{tr("ACORD 25 · 1 page · example")}</div>
                     </div>
                   </div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#DC2626]/10 rounded-full text-xs mono uppercase tracking-wider font-semibold text-[#DC2626]">
-                    Mismatch
-                  </div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#DC2626]/10 rounded-full text-xs mono uppercase tracking-wider font-semibold text-[#DC2626]">{tr("Mismatch")}</div>
                 </div>
                 <div className="space-y-2.5 mb-5">
                   <div className="flex items-start gap-3 p-3 bg-[#DC2626]/5 border border-[#DC2626]/15 rounded-lg">
                     <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#DC2626]" />
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-semibold text-[#0B1E3F]">Cancellation pending on FMCSA</div>
-                      <div className="text-xs text-[#0B1E3F]/60 mt-0.5">Auto liability filing · cancellation effective in 12 days</div>
+                      <div className="text-sm font-semibold text-[#0B1E3F]">{tr("Cancellation pending on FMCSA")}</div>
+                      <div className="text-xs text-[#0B1E3F]/60 mt-0.5">{tr("Auto liability filing · cancellation effective in 12 days")}</div>
                     </div>
-                    <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/40">FMCSA</div>
+                    <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/40">{tr("FMCSA")}</div>
                   </div>
                   <div className="flex items-start gap-3 p-3 bg-[#F59E0B]/5 border border-[#F59E0B]/15 rounded-lg">
                     <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#F59E0B]" />
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-semibold text-[#0B1E3F]">Policy number differs from the FMCSA filing</div>
-                      <div className="text-xs text-[#0B1E3F]/60 mt-0.5">Same insurer — often a renewal. Confirm with the insurer.</div>
+                      <div className="text-sm font-semibold text-[#0B1E3F]">{tr("Policy number differs from the FMCSA filing")}</div>
+                      <div className="text-xs text-[#0B1E3F]/60 mt-0.5">{tr("Same insurer — often a renewal. Confirm with the insurer.")}</div>
                     </div>
-                    <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/40">FMCSA</div>
+                    <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/40">{tr("FMCSA")}</div>
                   </div>
                   <div className="flex items-start gap-3 p-3 bg-[#16A34A]/5 border border-[#16A34A]/15 rounded-lg">
                     <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#16A34A]" />
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-semibold text-[#0B1E3F]">Insured company matches the FMCSA record</div>
-                      <div className="text-xs text-[#0B1E3F]/60 mt-0.5">Acme Trucking LLC · MC-441•••</div>
+                      <div className="text-sm font-semibold text-[#0B1E3F]">{tr("Insured company matches the FMCSA record")}</div>
+                      <div className="text-xs text-[#0B1E3F]/60 mt-0.5">{tr("Acme Trucking LLC · MC-441•••")}</div>
                     </div>
-                    <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/40">COI</div>
+                    <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/40">{tr("COI")}</div>
                   </div>
                 </div>
                 <div className="pt-4 border-t border-[#0B1E3F]/10 grid grid-cols-2 gap-2 text-[11px] mono">
                   <div>
-                    <div className="text-[#0B1E3F]/50 uppercase tracking-wider">Auto liability on COI</div>
+                    <div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("Auto liability on COI")}</div>
                     <div className="text-[#0B1E3F]">$1,000,000</div>
                   </div>
                   <div>
-                    <div className="text-[#0B1E3F]/50 uppercase tracking-wider">FMCSA minimum</div>
+                    <div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("FMCSA minimum")}</div>
                     <div className="text-[#0B1E3F]">$750,000</div>
                   </div>
                   <div>
-                    <div className="text-[#0B1E3F]/50 uppercase tracking-wider">Expires</div>
-                    <div className="text-[#0B1E3F]">in 7 months</div>
+                    <div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("Expires")}</div>
+                    <div className="text-[#0B1E3F]">{tr("in 7 months")}</div>
                   </div>
                   <div>
-                    <div className="text-[#0B1E3F]/50 uppercase tracking-wider">PDF metadata</div>
-                    <div className="text-[#16A34A]">No signs of editing</div>
+                    <div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("PDF metadata")}</div>
+                    <div className="text-[#16A34A]">{tr("No signs of editing")}</div>
                   </div>
                 </div>
-                <div className="mt-4 text-xs text-[#0B1E3F]/60">Before you accept: call the insurer on a number you look up yourself.</div>
+                <div className="mt-4 text-xs text-[#0B1E3F]/60">{tr("Before you accept: call the insurer on a number you look up yourself.")}</div>
               </div>
             </div>
 
@@ -1027,13 +1008,12 @@ function Landing({ navigate, user }: any) {
                   <Mail className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="mono text-xs uppercase tracking-[0.2em] text-[#FF6B35] mb-2">— Forward to scan</div>
-                  <div className="text-2xl md:text-3xl font-semibold mb-2">Or just forward it to <span className="mono text-[#FF6B35]">{SCAN_EMAIL}</span></div>
-                  <p className="text-white/70 max-w-2xl">Forward a rate con or a COI from the email on your Haulock account. The verdict comes back in the same thread, usually within a minute. Full reports on paid plans; free accounts get a short preview of rate cons.</p>
+                  <div className="mono text-xs uppercase tracking-[0.2em] text-[#FF6B35] mb-2">{tr("— Forward to scan")}</div>
+                  <div className="text-2xl md:text-3xl font-semibold mb-2">{tr("Or just forward it to")}{' '}<span className="mono text-[#FF6B35]">{SCAN_EMAIL}</span></div>
+                  <p className="text-white/70 max-w-2xl">{tr("Forward a rate con or a COI from the email on your Haulock account. The verdict comes back in the same thread, usually within a minute. Full reports on paid plans; free accounts get a short preview of rate cons.")}</p>
                 </div>
               </div>
-              <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-white text-[#0B1E3F] rounded-full font-medium hover:bg-white/90 transition inline-flex items-center justify-center gap-2 flex-shrink-0">
-                Start free <ArrowRight className="w-4 h-4" />
+              <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-white text-[#0B1E3F] rounded-full font-medium hover:bg-white/90 transition inline-flex items-center justify-center gap-2 flex-shrink-0">{tr("Start free")}{' '}<ArrowRight className="w-4 h-4" />
               </button>
             </div>
             )}
@@ -1051,51 +1031,48 @@ function Landing({ navigate, user }: any) {
       <section id="your-company" className="py-24 px-6 bg-white border-t border-[#0B1E3F]/10 text-[#0B1E3F] scroll-mt-20">
         <div className="max-w-7xl mx-auto">
           <div className="mb-12 max-w-3xl">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— For your own company</div>
-            <h2 className="text-4xl md:text-6xl leading-[1.05] mb-6">
-              Know who&apos;s checking you. <span className="serif italic text-[#FF6B35]">Know the second your FMCSA record changes.</span>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">{tr("— For your own company")}</div>
+            <h2 className="text-4xl md:text-6xl leading-[1.05] mb-6"><Trans k={"Know who's checking you. <0>Know the second your FMCSA record changes.</0>"} c={[<span className="serif italic text-[#FF6B35]"></span>]} />
             </h2>
-            <p className="text-[#0B1E3F]/70 text-lg max-w-2xl">
-              Brokers and shippers check carriers before every load, and fraudsters hijack carrier identities by quietly changing FMCSA records. Haulock watches your side too.
-            </p>
+            <p className="text-[#0B1E3F]/70 text-lg max-w-2xl">{tr("Brokers and shippers check carriers before every load, and fraudsters hijack carrier identities by quietly changing FMCSA records. Haulock watches your side too.")}</p>
           </div>
           <div className="grid md:grid-cols-2 gap-6">
             <div className="p-8 rounded-3xl border border-[#0B1E3F]/10 bg-[#F5F3EE]">
               <div className="w-11 h-11 rounded-xl bg-[#0B1E3F] flex items-center justify-center mb-5"><Eye className="w-5 h-5 text-white" /></div>
-              <h3 className="text-2xl font-semibold mb-3">See how often you&apos;re checked</h3>
-              <p className="text-[#0B1E3F]/70 leading-relaxed">Every time a broker, carrier or shipper checks your MC on Haulock, it counts. See checks per week and how many different accounts looked you up, with a notice in the app when you&apos;re checked.</p>
+              <h3 className="text-2xl font-semibold mb-3">{tr("See how often you're checked")}</h3>
+              <p className="text-[#0B1E3F]/70 leading-relaxed">{tr("Every time a broker, carrier or shipper checks your MC on Haulock, it counts. See checks per week and how many different accounts looked you up, with a notice in the app when you're checked.")}</p>
               <div className="mt-6 p-4 bg-white rounded-2xl border border-[#0B1E3F]/10">
-                <div className="flex items-baseline gap-2"><span className="text-3xl font-semibold">23</span><span className="text-sm text-[#0B1E3F]/60">checks in the last 30 days · by 9 accounts</span></div>
+                <div className="flex items-baseline gap-2"><Trans k={"<0>23</0><1>checks in the last 30 days · by 9 accounts</1>"} c={[<span className="text-3xl font-semibold"></span>, <span className="text-sm text-[#0B1E3F]/60"></span>]} /></div>
                 <div className="flex items-end h-12 mt-3" style={{ gap: 2 }} aria-hidden="true">
                   {[2, 1, 3, 0, 2, 4, 3, 5, 2, 6, 4, 7].map((n, i) => (
                     <div key={i} className="flex-1 rounded-t" style={{ height: `${n ? Math.max(10, (n / 7) * 100) : 6}%`, background: n ? (i === 11 ? '#FF6B35' : '#0B1E3F') : 'rgba(11,30,63,0.12)' }} />
                   ))}
                 </div>
-                <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/45 mt-2">Example · last 12 weeks</div>
+                <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/45 mt-2">{tr("Example · last 12 weeks")}</div>
               </div>
-              <p className="mt-4 text-xs text-[#0B1E3F]/55">Counts only: we never reveal who searched. Unlocks once you verify the company is yours: a login email on the same domain as your FMCSA filing email, or a code we send to that address. Searches on FMCSA&apos;s own site aren&apos;t visible to anyone.</p>
+              <p className="mt-4 text-xs text-[#0B1E3F]/55">{tr("Counts only: we never reveal who searched. Unlocks once you verify the company is yours: a login email on the same domain as your FMCSA filing email, or a code we send to that address. Searches on FMCSA's own site aren't visible to anyone.")}</p>
             </div>
             <div className="p-8 rounded-3xl border border-[#0B1E3F]/10 bg-[#F5F3EE]">
               <div className="w-11 h-11 rounded-xl bg-[#FF6B35] flex items-center justify-center mb-5"><Bell className="w-5 h-5 text-white" /></div>
-              <h3 className="text-2xl font-semibold mb-3">Live FMCSA monitoring of your company</h3>
-              <p className="text-[#0B1E3F]/70 leading-relaxed">We check your FMCSA record every day: insurance, authority, address, phone, email of record and company officers, plus every new roadside inspection and crash filed on your DOT. If anything changes, you get an email right away.</p>
+              <h3 className="text-2xl font-semibold mb-3">{tr("Live FMCSA monitoring of your company")}</h3>
+              <p className="text-[#0B1E3F]/70 leading-relaxed">{tr("We check your FMCSA record every day: insurance, authority, address, phone, email of record and company officers, plus every new roadside inspection and crash filed on your DOT. If anything changes, you get an email right away.")}</p>
               <div className="mt-6 p-4 bg-white rounded-2xl border border-[#0B1E3F]/10 text-sm">
-                <div className="text-[10px] mono uppercase tracking-wider text-[#DC2626] mb-2">Example alert · Your FMCSA record changed</div>
-                <div className="flex justify-between gap-3 py-1.5 border-b border-[#0B1E3F]/5"><span className="text-[#0B1E3F]/60">Email on FMCSA filing</span><span><span className="text-[#0B1E3F]/45 line-through">dispatch@yourco.com</span> → <strong className="text-[#DC2626]">ops@yourco-freight.net</strong></span></div>
-                <div className="flex justify-between gap-3 py-1.5"><span className="text-[#0B1E3F]/60">Liability insurance</span><span><span className="text-[#0B1E3F]/45 line-through">$1,000,000</span> → <strong className="text-[#DC2626]">$0</strong></span></div>
+                <div className="text-[10px] mono uppercase tracking-wider text-[#DC2626] mb-2">{tr("Example alert · Your FMCSA record changed")}</div>
+                <div className="flex justify-between gap-3 py-1.5 border-b border-[#0B1E3F]/5"><Trans k={"<0>Email on FMCSA filing</0>"} c={[<span className="text-[#0B1E3F]/60"></span>]} /><span><Trans k={"<0>dispatch@yourco.com</0> → <1>ops@yourco-freight.net</1>"} c={[<span className="text-[#0B1E3F]/45 line-through"></span>, <strong className="text-[#DC2626]"></strong>]} /></span></div>
+                <div className="flex justify-between gap-3 py-1.5"><Trans k={"<0>Liability insurance</0>"} c={[<span className="text-[#0B1E3F]/60"></span>]} /><span><span className="text-[#0B1E3F]/45 line-through">$1,000,000</span> → <strong className="text-[#DC2626]">$0</strong></span></div>
               </div>
               <div className="mt-3 p-4 bg-white rounded-2xl border border-[#0B1E3F]/10 text-sm">
-                <div className="text-[10px] mono uppercase tracking-wider text-[#DC2626] mb-2">Example alert · New roadside inspection</div>
-                <div className="flex items-center justify-between gap-3 flex-wrap"><span><strong>Oct 2</strong> <span className="text-[#0B1E3F]/60">· Joplin, MO · Level II walk-around</span></span><span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#DC2626]/10 text-[#DC2626]">Out of service · vehicle</span></div>
-                <div className="text-xs text-[#0B1E3F]/60 mt-1.5">Brake out of adjustment · out of service</div>
+                <div className="text-[10px] mono uppercase tracking-wider text-[#DC2626] mb-2">{tr("Example alert · New roadside inspection")}</div>
+                <div className="flex items-center justify-between gap-3 flex-wrap"><span><Trans k={"<0>Oct 2</0> <1>· Joplin, MO · Level II walk-around</1>"} c={[<strong></strong>, <span className="text-[#0B1E3F]/60"></span>]} /></span><Trans k={"<0>Out of service · vehicle</0>"} c={[<span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#DC2626]/10 text-[#DC2626]"></span>]} /></div>
+                <div className="text-xs text-[#0B1E3F]/60 mt-1.5">{tr("Brake out of adjustment · out of service")}</div>
               </div>
-              <p className="mt-4 text-xs text-[#0B1E3F]/55">The fastest way to catch a hijacked identity, a lapsed policy or an out-of-service inspection before a customer or your insurer does.</p>
+              <p className="mt-4 text-xs text-[#0B1E3F]/55">{tr("The fastest way to catch a hijacked identity, a lapsed policy or an out-of-service inspection before a customer or your insurer does.")}</p>
             </div>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <span className="px-3 py-1 rounded-full bg-[#0B1E3F]/5 text-xs mono uppercase tracking-wider text-[#0B1E3F]/70">Included on paid plans</span>
-            <button onClick={() => navigate('signup')} className="px-6 py-3 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center gap-2">Start free <ArrowRight className="w-4 h-4" /></button>
-            <button onClick={() => navigate('pricing')} className="px-6 py-3 border border-[#0B1E3F]/15 rounded-full font-medium hover:bg-[#0B1E3F]/5 transition">See plans</button>
+            <Trans k={"<0>Included on paid plans</0>"} c={[<span className="px-3 py-1 rounded-full bg-[#0B1E3F]/5 text-xs mono uppercase tracking-wider text-[#0B1E3F]/70"></span>]} />
+            <button onClick={() => navigate('signup')} className="px-6 py-3 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center gap-2">{tr("Start free")}{' '}<ArrowRight className="w-4 h-4" /></button>
+            <button onClick={() => navigate('pricing')} className="px-6 py-3 border border-[#0B1E3F]/15 rounded-full font-medium hover:bg-[#0B1E3F]/5 transition">{tr("See plans")}</button>
           </div>
         </div>
       </section>
@@ -1103,10 +1080,8 @@ function Landing({ navigate, user }: any) {
       <section className="py-24 px-6 bg-[#F5F3EE] border-t border-[#0B1E3F]/10 text-[#0B1E3F]">
         <div className="max-w-7xl mx-auto">
           <div className="mb-16 text-center max-w-3xl mx-auto text-[#0B1E3F]">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— What carriers say</div>
-            <h2 className="text-4xl md:text-5xl leading-tight text-[#0B1E3F]">
-              Carriers don&apos;t love <span className="serif italic">most software.</span> They love this.
-            </h2>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">{tr("— What carriers say")}</div>
+            <h2 className="text-4xl md:text-5xl leading-tight text-[#0B1E3F]"><Trans k={"Carriers don't love <0>most software.</0> They love this."} c={[<span className="serif italic"></span>]} /></h2>
           </div>
           <div className="grid md:grid-cols-3 gap-5">
             <Testimonial quote="Haulock caught a double-broker scam before I hooked the trailer. Saved me $8,400 on a single load." name="Jamie T." role="Owner-operator" location="Kansas City, MO" initials="JT" bg="#FF6B35" />
@@ -1119,10 +1094,10 @@ function Landing({ navigate, user }: any) {
       {/* Trust: one short row (official data, Stripe, files not stored). */}
       <section className="border-y border-[#0B1E3F]/10 bg-white py-6 px-6 text-[#0B1E3F]">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-[#0B1E3F]/70">
-            <span className="flex items-center gap-2"><Lock className="w-4 h-4 text-[#16A34A]" /> TLS encryption in transit</span>
-            <span className="flex items-center gap-2"><Database className="w-4 h-4 text-[#16A34A]" /> Official FMCSA data</span>
-            <span className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-[#16A34A]" /> Card payments handled by Stripe</span>
-            <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" /> Uploaded files not stored</span>
+            <span className="flex items-center gap-2"><Lock className="w-4 h-4 text-[#16A34A]" />{' '}{tr("TLS encryption in transit")}</span>
+            <span className="flex items-center gap-2"><Database className="w-4 h-4 text-[#16A34A]" />{' '}{tr("Official FMCSA data")}</span>
+            <span className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-[#16A34A]" />{' '}{tr("Card payments handled by Stripe")}</span>
+            <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#16A34A]" />{' '}{tr("Uploaded files not stored")}</span>
         </div>
       </section>
 
@@ -1131,20 +1106,20 @@ function Landing({ navigate, user }: any) {
         <div className="absolute inset-0 grid-bg-dark opacity-50" />
         <div className="relative max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— Pricing</div>
-            <h2 className="text-4xl md:text-6xl serif italic leading-tight text-white">One prevented scam pays for 3 years.</h2>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">{tr("— Pricing")}</div>
+            <h2 className="text-4xl md:text-6xl serif italic leading-tight text-white">{tr("One prevented scam pays for 3 years.")}</h2>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5 max-w-7xl mx-auto">
             {Object.values(PLANS).map((p) => (
-              <PriceCard key={p.id} planId={p.id} tier={p.label} price={p.id === 'free' ? '$2.99' : p.price} annual={p.priceAnnual} cta={p.id === 'free' ? 'Try it free' : `Choose ${p.label}`} desc={p.desc} popular={p.popular} features={p.features} onClick={() => navigate('signup')} />
+              <PriceCard key={p.id} planId={p.id} tier={p.label} price={p.id === 'free' ? '$2.99' : p.price} annual={p.priceAnnual} cta={p.id === 'free' ? tr("Try it free") : tr('Choose {0}', { 0: tr(p.label) })} desc={p.desc} popular={p.popular} features={p.features} onClick={() => navigate('signup')} />
             ))}
           </div>
-          <div className="text-center mt-6 text-white/55 text-xs mono">All paid plans: monthly or annual (save 2 months). Cancel anytime.</div>
+          <div className="text-center mt-6 text-white/55 text-xs mono">{tr("All paid plans: monthly or annual (save 2 months). Cancel anytime.")}</div>
           <div className="mt-16 max-w-4xl mx-auto">
             <div className="text-center mb-8">
-              <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">— Pay as you go packages</div>
-              <h3 className="text-3xl md:text-4xl text-white">No subscription? <span className="serif italic">Buy just what you need.</span></h3>
-              <p className="text-white/60 mt-3 text-sm">Try it free first. Credits never expire.</p>
+              <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">{tr("— Pay as you go packages")}</div>
+              <h3 className="text-3xl md:text-4xl text-white"><Trans k={"No subscription? <0>Buy just what you need.</0>"} c={[<span className="serif italic"></span>]} /></h3>
+              <p className="text-white/60 mt-3 text-sm">{tr("Try it free first. Credits never expire.")}</p>
             </div>
             <PaygPackages navigate={navigate} user={user} dark />
           </div>
@@ -1154,24 +1129,24 @@ function Landing({ navigate, user }: any) {
       <section id="resources" className="py-24 px-6 bg-[#F5F3EE] text-[#0B1E3F] scroll-mt-20">
         <div className="max-w-4xl mx-auto">
           <div className="mb-12 text-center">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— FAQ</div>
-            <h2 className="text-4xl md:text-5xl serif italic text-[#0B1E3F]">Questions, answered.</h2>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">{tr("— FAQ")}</div>
+            <h2 className="text-4xl md:text-5xl serif italic text-[#0B1E3F]">{tr("Questions, answered.")}</h2>
           </div>
           <div className="space-y-3">
             {[
-              { q: 'Where does Haulock get its data?', a: 'Live from the official FMCSA SAFER, L&I, and SMS systems for authority, insurance, surety bond, safety rating, BASIC scores, 24-month inspections, and crash history. FMCSA’s new Motus system, where changes to authority, insurance, contact details, process agents and suspension notices show up first. FMCSA’s insurance filings for every policy’s start date and any pending cancellation. FMCSA’s public Company Census for the officer names, phone, and email on the company’s MCS-150 filing, and the date of the last FMCSA audit. Plus WHOIS and DNS for domain age, MX provider, and DMARC. Google Places for physical address verification. Google Safe Browsing for known threat domains. Brave Search for web reputation across 50+ trusted news outlets. And our own historical snapshot archive going back five years.' },
-              { q: 'How is this different from Carrier411 or DAT CarrierWatch?', a: 'Most tools vet in one direction: brokers checking carriers. Haulock works both ways. Carriers verify brokers, brokers verify carriers, and either side can verify shippers. We also catch things those tools do not, like lookalike domains, chameleon-network shared phone numbers, AI-driven rate confirmation analysis, and identity-history snapshots that show when a carrier quietly changed their address or phone.' },
-              { q: 'Can I drop a rate confirmation PDF and have it analyzed?', a: 'Yes. Upload any rate con PDF and Haulock runs it through OCR, then through Claude AI to extract the broker, carrier, load, and rate. The same scan checks the broker email domain against their FMCSA-registered website, looks for spoofed lookalike domains, scores the document for fraud language patterns, pulls a full broker risk report, and checks the PDF itself for edits (a changed rate, white-out boxes, text typed on top). Full rate con checks are included on paid plans. Most rate cons are scanned in under a minute.' },
-              { q: 'How does PDF forensics work?', a: 'We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Try 1 PDF forensics check free, then $2.99 each with a broker lookup included, or $4.99 for a full load (lookup, PDF forensics check, full rate con check and load plan). Paid plans: unlimited.' },
-              { q: 'What about my existing TMS?', a: 'Haulock plugs into your workflow without replacing anything. On the Fleet plan, use our API to bring verification directly into your TMS, your dispatch software, your onboarding, or your factor approval flow.' },
-              { q: 'How fresh is the FMCSA data?', a: 'For lookups you trigger, we pull live FMCSA in real time, and FMCSA’s Motus records and insurance filings as of FMCSA’s latest daily update (the report shows that date). Repeat lookups within 24 hours are served from cache so we do not burn FMCSA quota or slow you down. We also keep an append-only snapshot history of every carrier we have ever scanned, so when an upstream system is down we can still show you the most recent record we have on file.' },
-              { q: 'How accurate are the risk scores?', a: 'A risk score is a signal, not a verdict. It surfaces specific red flags from real public data: missing surety bond, expired insurance, address mismatch, lookalike email domain, BASIC violations, fraud or lawsuit mentions in trusted news sources, and so on. A high score should slow you down. A low score does not mean a load is risk-free. You still make the call. Always verify identity through an independent channel before you book.' },
-              { q: 'Can I cancel anytime?', a: 'Yes. No contracts, no questions. Cancel in one click from your settings. Your scan history stays accessible. Subscriptions can also be paused if you want to keep the account but stop billing.' },
-              { q: 'Is the data legal for me to use?', a: 'Yes. FMCSA data is public and provided by the U.S. Department of Transportation. WHOIS, DNS, and the public web are public. Google Places and Brave Search are commercial APIs we license for this purpose. Our Terms of Use and Privacy Policy spell out exactly how we collect and display this information.' },
+              { q: tr("Where does Haulock get its data?"), a: tr("Live from the official FMCSA SAFER, L&I, and SMS systems for authority, insurance, surety bond, safety rating, BASIC scores, 24-month inspections, and crash history. FMCSA’s new Motus system, where changes to authority, insurance, contact details, process agents and suspension notices show up first. FMCSA’s insurance filings for every policy’s start date and any pending cancellation. FMCSA’s public Company Census for the officer names, phone, and email on the company’s MCS-150 filing, and the date of the last FMCSA audit. Plus WHOIS and DNS for domain age, MX provider, and DMARC. Google Places for physical address verification. Google Safe Browsing for known threat domains. Brave Search for web reputation across 50+ trusted news outlets. And our own historical snapshot archive going back five years.") },
+              { q: tr("How is this different from Carrier411 or DAT CarrierWatch?"), a: tr("Most tools vet in one direction: brokers checking carriers. Haulock works both ways. Carriers verify brokers, brokers verify carriers, and either side can verify shippers. We also catch things those tools do not, like lookalike domains, chameleon-network shared phone numbers, AI-driven rate confirmation analysis, and identity-history snapshots that show when a carrier quietly changed their address or phone.") },
+              { q: tr("Can I drop a rate confirmation PDF and have it analyzed?"), a: tr("Yes. Upload any rate con PDF and Haulock runs it through OCR, then through Claude AI to extract the broker, carrier, load, and rate. The same scan checks the broker email domain against their FMCSA-registered website, looks for spoofed lookalike domains, scores the document for fraud language patterns, pulls a full broker risk report, and checks the PDF itself for edits (a changed rate, white-out boxes, text typed on top). Full rate con checks are included on paid plans. Most rate cons are scanned in under a minute.") },
+              { q: tr("How does PDF forensics work?"), a: tr("We open the PDF itself, not just its metadata. When a PDF is edited and saved, the earlier version often stays inside the file, so we rebuild every saved version and compare them page by page, showing the exact text that changed (before → after). We also look for white-out boxes drawn over text with new text on top, text boxes typed on top of the page, invisible text, changes made after a digital signature, Acrobat “Edit Text” markers, the same font embedded twice, online editors like iLovePDF, Sejda, or Smallpdf, impossible dates, stripped metadata, and JavaScript. Changed spots are highlighted on a preview of your PDF. We also tell you what’s normal, like filled-in form fields, signatures, the text layer on a scan, or a re-save that changed nothing, so an honest document isn’t flagged. No AI and no broker lookup: the file itself is checked, and it isn’t stored. Try 1 PDF forensics check free, then $2.99 each with a broker lookup included, or $4.99 for a full load (lookup, PDF forensics check, full rate con check and load plan). Paid plans: unlimited.") },
+              { q: tr("What about my existing TMS?"), a: tr("Haulock plugs into your workflow without replacing anything. On the Fleet plan, use our API to bring verification directly into your TMS, your dispatch software, your onboarding, or your factor approval flow.") },
+              { q: tr("How fresh is the FMCSA data?"), a: tr("For lookups you trigger, we pull live FMCSA in real time, and FMCSA’s Motus records and insurance filings as of FMCSA’s latest daily update (the report shows that date). Repeat lookups within 24 hours are served from cache so we do not burn FMCSA quota or slow you down. We also keep an append-only snapshot history of every carrier we have ever scanned, so when an upstream system is down we can still show you the most recent record we have on file.") },
+              { q: tr("How accurate are the risk scores?"), a: tr("A risk score is a signal, not a verdict. It surfaces specific red flags from real public data: missing surety bond, expired insurance, address mismatch, lookalike email domain, BASIC violations, fraud or lawsuit mentions in trusted news sources, and so on. A high score should slow you down. A low score does not mean a load is risk-free. You still make the call. Always verify identity through an independent channel before you book.") },
+              { q: tr("Can I cancel anytime?"), a: tr("Yes. No contracts, no questions. Cancel in one click from your settings. Your scan history stays accessible. Subscriptions can also be paused if you want to keep the account but stop billing.") },
+              { q: tr("Is the data legal for me to use?"), a: tr("Yes. FMCSA data is public and provided by the U.S. Department of Transportation. WHOIS, DNS, and the public web are public. Google Places and Brave Search are commercial APIs we license for this purpose. Our Terms of Use and Privacy Policy spell out exactly how we collect and display this information.") },
               ...(COI_CHECK_ON ? [
               ] : []),
               ...(SCAN_EMAIL_ON ? [
-                { q: 'Can I forward a rate con or COI by email?', a: `Yes. Forward the email to ${SCAN_EMAIL} from the address on your Haulock account and the verdict comes back in the same thread, usually within a minute. Paid plans get the full report, saved to your history; free accounts get a short preview of rate cons.` },
+                { q: tr("Can I forward a rate con or COI by email?"), a: tr('Yes. Forward the email to {0} from the address on your Haulock account and the verdict comes back in the same thread, usually within a minute. Paid plans get the full report, saved to your history; free accounts get a short preview of rate cons.', { 0: SCAN_EMAIL }) },
               ] : []),
             ].map((faq, i) => <FaqItem key={i} {...faq} />)}
           </div>
@@ -1181,22 +1156,17 @@ function Landing({ navigate, user }: any) {
       <section className="py-32 px-6 border-t border-[#0B1E3F]/10 relative overflow-hidden bg-[#F5F3EE] text-[#0B1E3F]">
         <div className="absolute inset-0 radial-glow" />
         <div className="relative max-w-4xl mx-auto text-center text-[#0B1E3F]">
-          <h2 className="text-5xl md:text-8xl serif italic text-[#0B1E3F] leading-[0.95] mb-8">
-            Don&apos;t get caught hauling for a ghost.
-          </h2>
-          <p className="text-xl text-[#0B1E3F]/60 mb-12 max-w-xl mx-auto">
-            Verify every counterparty before you book. Try it free, then pay only for what you check.
-          </p>
-          <button onClick={() => navigate('signup')} className="group px-10 py-5 bg-[#0B1E3F] text-white text-lg font-medium rounded-full hover:bg-[#0B1E3F]/90 transition inline-flex items-center gap-2 card-shadow-lg">
-            Check any broker or carrier free <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition" />
+          <h2 className="text-5xl md:text-8xl serif italic text-[#0B1E3F] leading-[0.95] mb-8">{tr("Don't get caught hauling for a ghost.")}</h2>
+          <p className="text-xl text-[#0B1E3F]/60 mb-12 max-w-xl mx-auto">{tr("Verify every counterparty before you book. Try it free, then pay only for what you check.")}</p>
+          <button onClick={() => navigate('signup')} className="group px-10 py-5 bg-[#0B1E3F] text-white text-lg font-medium rounded-full hover:bg-[#0B1E3F]/90 transition inline-flex items-center gap-2 card-shadow-lg">{tr("Check any broker or carrier free")}{' '}<ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition" />
           </button>
-          <div className="mt-6 text-sm text-[#0B1E3F]/50">No credit card required. Try 1 lookup, 1 PDF forensics check and 1 load plan free.</div>
+          <div className="mt-6 text-sm text-[#0B1E3F]/50">{tr("No credit card required. Try 1 lookup, 1 PDF forensics check and 1 load plan free.")}</div>
         </div>
       </section>
 
       <NewsletterSignup />
 
-      <Footer navigate={navigate} />
+      <Footer navigate={navigate} langs />
     </div>
   );
 }
@@ -1364,6 +1334,7 @@ const HERO_SCENARIOS: Array<{
 // <body> because the hero's fade-up animation (a transform) would otherwise
 // trap a fixed overlay inside it.
 function DemoModal({ onClose }: { onClose: () => void }) {
+  const tr = useT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -1372,7 +1343,7 @@ function DemoModal({ onClose }: { onClose: () => void }) {
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [onClose]);
   return createPortal(
-    <div className="fixed inset-0 z-[60] bg-[#040B1A]/85 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label="Haulock demo video">
+    <div className="fixed inset-0 z-[60] bg-[#040B1A]/85 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={tr("Haulock demo video")}>
       <div className="relative" onClick={(e) => e.stopPropagation()}>
         <video
           src="/demo/haulock-demo.mp4"
@@ -1383,7 +1354,7 @@ function DemoModal({ onClose }: { onClose: () => void }) {
           className="block rounded-2xl shadow-2xl bg-black"
           style={{ height: 'min(86vh, 860px)', aspectRatio: '9 / 16', maxWidth: 'calc(100vw - 32px)' }}
         />
-        <button onClick={onClose} aria-label="Close demo" className="absolute -top-3 -right-3 w-10 h-10 rounded-full bg-white text-[#0B1E3F] shadow-lg flex items-center justify-center hover:bg-[#F5F3EE] transition">
+        <button onClick={onClose} aria-label={tr("Close demo")} className="absolute -top-3 -right-3 w-10 h-10 rounded-full bg-white text-[#0B1E3F] shadow-lg flex items-center justify-center hover:bg-[#F5F3EE] transition">
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -1418,6 +1389,7 @@ type HeroSlide = { key: string; label: string; short?: string; badge?: string; d
 
 // The homepage hero's dashboard (restored: the original front page).
 function HeroDashboardMockup() {
+  const tr = useT();
   // Marketing hero deliberately renders only hardcoded HERO_SCENARIOS — never
   // real user lookups — so a visitor's own search history can't appear on the
   // public landing page. Pick a random scenario per page load.
@@ -1452,8 +1424,7 @@ function HeroDashboardMockup() {
     <div className="relative text-[#0B1E3F]">
       <div className="absolute -top-4 -right-4 z-20 floaty">
         <div className="px-4 py-2 text-white rounded-full text-xs mono uppercase tracking-wider shadow-lg flex items-center gap-2" style={{ backgroundColor: s.badgeColor }}>
-          <VerdictIcon className="w-3.5 h-3.5 text-white" /> {s.badgeLabel} · just now
-        </div>
+          <VerdictIcon className="w-3.5 h-3.5 text-white" /> <Trans k={"{0} · just now"} v={[tr(s.badgeLabel)]} /></div>
       </div>
       <div className="bg-white rounded-3xl p-6 card-shadow-lg border border-[#0B1E3F]/10 relative overflow-hidden text-[#0B1E3F]">
         <div className="flex items-center justify-between mb-6 pb-4 border-b border-[#0B1E3F]/10">
@@ -1462,28 +1433,26 @@ function HeroDashboardMockup() {
             <div className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
             <div className="w-2.5 h-2.5 rounded-full bg-[#16A34A]" />
           </div>
-          <div className="mono text-xs text-[#0B1E3F]/50">haulock.com/verify</div>
+          <div className="mono text-xs text-[#0B1E3F]/50">{tr("haulock.com/verify")}</div>
           <div className="w-12" />
         </div>
         <div className="flex items-start justify-between mb-6">
           <div className="text-[#0B1E3F]">
             <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/50 mb-1 flex items-center gap-2 flex-wrap">
-              <span>{s.entity ? `${s.entity.toLowerCase()} lookup` : 'Broker lookup'}</span>
+              <span>{s.entity ? tr(`${s.entity.toLowerCase()} lookup`) : tr("Broker lookup")}</span>
               {s.isReal && (
                 <span className="px-1.5 py-0.5 rounded-full text-[9px] mono uppercase tracking-wider bg-[#16A34A]/10 text-[#16A34A] flex items-center gap-1">
                   <span className="relative flex w-1.5 h-1.5">
                     <span className="absolute inline-flex w-full h-full bg-[#16A34A] rounded-full opacity-75 animate-ping" />
                     <span className="relative inline-flex w-1.5 h-1.5 bg-[#16A34A] rounded-full" />
-                  </span>
-                  Live
-                </span>
+                  </span>{tr("Live")}</span>
               )}
             </div>
             <div className="text-xl font-semibold text-[#0B1E3F] mb-0.5 flex items-center gap-2 flex-wrap">
               <span>{s.name}</span>
               {s.entity && (
                 <span className="px-1.5 py-0.5 rounded text-[10px] mono uppercase tracking-wider bg-[#0B1E3F]/5 text-[#0B1E3F]/65 font-normal">
-                  {s.entity}
+                  {tr(s.entity)}
                 </span>
               )}
             </div>
@@ -1493,22 +1462,22 @@ function HeroDashboardMockup() {
         </div>
         <div className={`p-4 border rounded-xl mb-5 ${toneBg}`}>
           <div className={`text-xs mono uppercase tracking-wider mb-1 flex items-center gap-1.5 ${toneText}`}>
-            <VerdictIcon className="w-3.5 h-3.5" /> {s.verdictTitle}
+            <VerdictIcon className="w-3.5 h-3.5" /> {tr(s.verdictTitle)}
           </div>
-          <div className="text-sm font-medium text-[#0B1E3F]">{s.verdictLine}</div>
+          <div className="text-sm font-medium text-[#0B1E3F]">{tr(s.verdictLine)}</div>
         </div>
         <div className="space-y-2">
           {s.flags.map((f, i) => (
             <div key={i} className="flex items-center gap-3 p-3 rounded-lg text-[#0B1E3F]" style={{ backgroundColor: 'rgba(11,30,63,0.05)' }}>
               <f.i className="w-4 h-4 flex-shrink-0" style={{ color: flagColor(f.s) }} />
-              <div className="text-sm font-medium text-[#0B1E3F] flex-1">{f.t}</div>
+              <div className="text-sm font-medium text-[#0B1E3F] flex-1">{tr(f.t)}</div>
               <ChevronRight className="w-4 h-4 text-[#0B1E3F]/30" />
             </div>
           ))}
         </div>
         <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 flex items-center justify-between text-xs mono text-[#0B1E3F]/50">
-          <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> Example report</span>
-          <span>{s.dataSources} data sources</span>
+          <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" />{' '}{tr("Example report")}</span>
+          <span><Trans k={"{0} data sources"} v={[s.dataSources]} /></span>
         </div>
       </div>
       <div className="absolute -bottom-6 -left-6 z-10 bg-[#0B1E3F] text-white p-4 rounded-2xl card-shadow-lg max-w-[240px] floaty" style={{ animationDelay: '1s' }}>
@@ -1516,15 +1485,16 @@ function HeroDashboardMockup() {
           <div className="w-6 h-6 rounded-full bg-[#FF6B35] flex items-center justify-center">
             <Users className="w-3.5 h-3.5 text-white" />
           </div>
-          <div className="text-xs mono uppercase tracking-wider text-white/70">Community alert</div>
+          <div className="text-xs mono uppercase tracking-wider text-white/70">{tr("Community alert")}</div>
         </div>
-        <div className="text-sm text-white">{s.communityAlert}</div>
+        <div className="text-sm text-white">{s.communityAlert && tr(s.communityAlert)}</div>
       </div>
     </div>
   );
 }
 
 function HeroSlider({ slides }: { slides: HeroSlide[] }) {
+  const tr = useT();
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const go = (i: number) => setActive((i + slides.length) % slides.length);
@@ -1544,7 +1514,7 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
     <div
       role="region"
       aria-roledescription="carousel"
-      aria-label="What Haulock does"
+      aria-label={tr("What Haulock does")}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -1564,7 +1534,7 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         </div>
         <div
           role="tablist"
-          aria-label="Choose a slide"
+          aria-label={tr("Choose a slide")}
           className="flex-1 grid gap-2 sm:gap-4"
           style={{ gridTemplateColumns: `repeat(${slides.length}, minmax(0, 1fr))` }}
           onKeyDown={(e) => {
@@ -1607,7 +1577,7 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
           })}
         </div>
         <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-          {[{ d: -1, label: 'Previous slide' }, { d: 1, label: 'Next slide' }].map((b) => (
+          {[{ d: -1, label: tr("Previous slide") }, { d: 1, label: tr("Next slide") }].map((b) => (
             <button
               key={b.d}
               aria-label={b.label}
@@ -1641,7 +1611,7 @@ function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         {slides.map((s, i) => (
           <button key={s.key} onClick={() => go(i)} aria-label={`Show ${s.label}`} className={`h-1.5 rounded-full transition-all ${i === active ? 'w-5 bg-[#FF6B35]' : `w-1.5 ${dark ? 'bg-white/30' : 'bg-[#0B1E3F]/20'}`}`} />
         ))}
-        <span className="ml-2 text-[10px] mono uppercase tracking-wider">Swipe</span>
+        <Trans k={"<0>Swipe</0>"} c={[<span className="ml-2 text-[10px] mono uppercase tracking-wider"></span>]} />
       </div>
     </div>
   );
@@ -1787,44 +1757,43 @@ function HeroMotusVisual() {
 // Slide 2 visual: one saved version of a rate con, with the line haul
 // before and after. Made-up file and numbers, marked "Example".
 function HeroForensicsVisual() {
+  const tr = useT();
   return (
     <div className="relative max-w-lg mx-auto lg:mr-0">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <span className="text-[10px] mono uppercase tracking-[0.18em] text-white/55">What a check finds</span>
-        <span className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] mono uppercase tracking-wider text-white/60">Example</span>
+        <Trans k={"<0>What a check finds</0><1>Example</1>"} c={[<span className="text-[10px] mono uppercase tracking-[0.18em] text-white/55"></span>, <span className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] mono uppercase tracking-wider text-white/60"></span>]} />
       </div>
       <div className="bg-white rounded-2xl card-shadow-lg overflow-hidden text-[#0B1E3F]">
         <div className="px-5 py-4 bg-[#F5F3EE] border-b border-[#0B1E3F]/10 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#DC2626]/10 flex items-center justify-center shrink-0"><FileText className="w-5 h-5 text-[#DC2626]" /></div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold truncate">rate-con-load-4821.pdf</div>
-            <div className="text-[11px] mono text-[#0B1E3F]/55 truncate">3 saved versions · 2 pages</div>
+            <div className="text-sm font-semibold truncate">{tr("rate-con-load-4821.pdf")}</div>
+            <div className="text-[11px] mono text-[#0B1E3F]/55 truncate">{tr("3 saved versions · 2 pages")}</div>
           </div>
-          <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#DC2626]/10 text-[#DC2626] text-[10px] mono uppercase tracking-wider font-semibold">Likely edited · 85</span>
+          <Trans k={"<0>Likely edited · 85</0>"} c={[<span className="shrink-0 px-2.5 py-1 rounded-full bg-[#DC2626]/10 text-[#DC2626] text-[10px] mono uppercase tracking-wider font-semibold"></span>]} />
         </div>
         <div className="p-5">
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" />
-            <span className="text-sm font-semibold">Version 3</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#DC2626]/10 text-[#DC2626] text-[10px] mono uppercase tracking-wider">Text changed</span>
+            <Trans k={"<0>Version 3</0><1>Text changed</1>"} c={[<span className="text-sm font-semibold"></span>, <span className="px-2 py-0.5 rounded-full bg-[#DC2626]/10 text-[#DC2626] text-[10px] mono uppercase tracking-wider"></span>]} />
           </div>
-          <div className="text-[11px] mono text-[#0B1E3F]/50 mb-4">Apr 14, 2026, 10:18 PM · iLovePDF</div>
+          <div className="text-[11px] mono text-[#0B1E3F]/50 mb-4">{tr("Apr 14, 2026, 10:18 PM · iLovePDF")}</div>
           <div className="rounded-xl border border-[#0B1E3F]/10 overflow-hidden">
             <div className="px-4 py-3 bg-[#DC2626]/[0.06]">
-              <div className="text-[10px] mono uppercase tracking-wider text-[#DC2626] mb-1">Before</div>
-              <div className="text-base line-through decoration-[#DC2626]/70">Line haul: $1,400.00</div>
+              <div className="text-[10px] mono uppercase tracking-wider text-[#DC2626] mb-1">{tr("Before")}</div>
+              <div className="text-base line-through decoration-[#DC2626]/70">{tr("Line haul: $1,400.00")}</div>
             </div>
             <div className="px-4 py-3 bg-[#16A34A]/[0.06] flex items-center justify-between gap-3">
               <div>
-                <div className="text-[10px] mono uppercase tracking-wider text-[#16A34A] mb-1">After</div>
-                <div className="text-base font-semibold">Line haul: $1,100.00</div>
+                <div className="text-[10px] mono uppercase tracking-wider text-[#16A34A] mb-1">{tr("After")}</div>
+                <div className="text-base font-semibold">{tr("Line haul: $1,100.00")}</div>
               </div>
               <span className="shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#DC2626] text-white text-base sm:text-lg font-semibold -rotate-2 shadow-lg">&minus;$300</span>
             </div>
           </div>
           <div className="mt-3 flex items-start gap-2 text-xs text-[#0B1E3F]/65">
             <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B] mt-0.5 shrink-0" />
-            <span>A white box was drawn over the old rate and new text typed on top. Page 1, boxed on the preview.</span>
+            <Trans k={"<0>A white box was drawn over the old rate and new text typed on top. Page 1, boxed on the preview.</0>"} c={[<span></span>]} />
           </div>
         </div>
       </div>
@@ -1835,10 +1804,11 @@ function HeroForensicsVisual() {
 // Inspections slide visual: a carrier's last 24 months and its latest
 // inspections, one opened. Made-up carrier and numbers, marked "Example".
 function HeroInspectionsVisual() {
+  const tr = useT();
   const rows = [
-    { date: 'Oct 9', place: 'Ehrenberg, AZ', level: 'Level III', result: 'Clean', cls: 'bg-[#16A34A]/10 text-[#16A34A]' },
-    { date: 'Oct 6', place: 'Gary, IN', level: 'Level II', result: '2 violations', cls: 'bg-[#F59E0B]/15 text-[#B45309]' },
-    { date: 'Oct 2', place: 'Joplin, MO', level: 'Level II', result: 'Out of service', cls: 'bg-[#DC2626]/10 text-[#DC2626]', open: ['Brake out of adjustment (out of service)', 'Inoperable required lamp'] },
+    { date: tr("Oct 9"), place: tr("Ehrenberg, AZ"), level: 'Level III', result: tr("Clean"), cls: 'bg-[#16A34A]/10 text-[#16A34A]' },
+    { date: tr("Oct 6"), place: tr("Gary, IN"), level: 'Level II', result: tr("2 violations"), cls: 'bg-[#F59E0B]/15 text-[#B45309]' },
+    { date: tr("Oct 2"), place: tr("Joplin, MO"), level: 'Level II', result: tr("Out of service"), cls: 'bg-[#DC2626]/10 text-[#DC2626]', open: [tr("Brake out of adjustment (out of service)"), tr("Inoperable required lamp")] },
   ];
   return (
     <div className="relative max-w-lg mx-auto lg:mr-0">
@@ -1846,17 +1816,17 @@ function HeroInspectionsVisual() {
       <div className="relative bg-white rounded-2xl border border-[#0B1E3F]/10 card-shadow-lg overflow-hidden text-[#0B1E3F]">
         <div className="px-5 py-3 border-b border-[#0B1E3F]/10 bg-[#F5F3EE]/60 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-sm font-semibold truncate">Example Trucking LLC</div>
-            <div className="text-[10px] mono text-[#0B1E3F]/50">Inspections &amp; crashes · last 24 months</div>
+            <div className="text-sm font-semibold truncate">{tr("Example Trucking LLC")}</div>
+            <div className="text-[10px] mono text-[#0B1E3F]/50">{tr("Inspections & crashes · last 24 months")}</div>
           </div>
-          <span className="px-2 py-0.5 rounded-full bg-white text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60 shrink-0">Example</span>
+          <Trans k={"<0>Example</0>"} c={[<span className="px-2 py-0.5 rounded-full bg-white text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60 shrink-0"></span>]} />
         </div>
         <div className="p-4 grid grid-cols-4 gap-2">
           {[
-            { k: 'Inspections', v: '90', tone: '' },
-            { k: 'Clean', v: '63%', tone: 'text-[#16A34A]' },
-            { k: 'Out of service', v: '8', tone: 'text-[#DC2626]' },
-            { k: 'Crashes', v: '3', tone: '' },
+            { k: tr("Inspections"), v: '90', tone: '' },
+            { k: tr("Clean"), v: '63%', tone: 'text-[#16A34A]' },
+            { k: tr("Out of service"), v: '8', tone: 'text-[#DC2626]' },
+            { k: tr("Crashes"), v: '3', tone: '' },
           ].map((x) => (
             <div key={x.k} className="p-2.5 rounded-xl bg-[#0B1E3F]/[0.04]">
               <div className="text-[9px] mono uppercase tracking-wider text-[#0B1E3F]/55 truncate">{x.k}</div>
@@ -1887,26 +1857,26 @@ function HeroInspectionsVisual() {
 // COI slide visual: a certificate checked against FMCSA's filings.
 // Made-up carrier, marked "Example".
 function HeroCoiVisual() {
+  const tr = useT();
   const rows = [
-    { tone: 'bad', t: 'Cancellation pending on FMCSA', s: 'Auto liability filing · effective in 12 days', src: 'FMCSA' },
-    { tone: 'warn', t: 'Policy number differs from the FMCSA filing', s: 'Same insurer, often a renewal. Confirm with the insurer.', src: 'FMCSA' },
-    { tone: 'good', t: 'Insured company matches the FMCSA record', s: 'Example Trucking LLC · MC-441•••', src: 'COI' },
+    { tone: 'bad', t: tr("Cancellation pending on FMCSA"), s: tr("Auto liability filing · effective in 12 days"), src: 'FMCSA' },
+    { tone: 'warn', t: tr("Policy number differs from the FMCSA filing"), s: tr("Same insurer, often a renewal. Confirm with the insurer."), src: 'FMCSA' },
+    { tone: 'good', t: tr("Insured company matches the FMCSA record"), s: tr("Example Trucking LLC · MC-441•••"), src: 'COI' },
   ];
   const look = (t: string) => (t === 'bad' ? { c: '#DC2626', I: AlertTriangle } : t === 'warn' ? { c: '#F59E0B', I: AlertTriangle } : { c: '#16A34A', I: CheckCircle2 });
   return (
     <div className="relative max-w-lg mx-auto lg:mr-0">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <span className="text-[10px] mono uppercase tracking-[0.18em] text-white/55">What a COI check finds</span>
-        <span className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] mono uppercase tracking-wider text-white/60">Example</span>
+        <Trans k={"<0>What a COI check finds</0><1>Example</1>"} c={[<span className="text-[10px] mono uppercase tracking-[0.18em] text-white/55"></span>, <span className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] mono uppercase tracking-wider text-white/60"></span>]} />
       </div>
       <div className="bg-white rounded-2xl card-shadow-lg overflow-hidden text-[#0B1E3F]">
         <div className="px-5 py-4 bg-[#F5F3EE] border-b border-[#0B1E3F]/10 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#0B1E3F]/10 flex items-center justify-center shrink-0"><ShieldCheck className="w-5 h-5 text-[#0B1E3F]" /></div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold truncate">coi-example-trucking.pdf</div>
-            <div className="text-[11px] mono text-[#0B1E3F]/55 truncate">ACORD 25 · 1 page</div>
+            <div className="text-sm font-semibold truncate">{tr("coi-example-trucking.pdf")}</div>
+            <div className="text-[11px] mono text-[#0B1E3F]/55 truncate">{tr("ACORD 25 · 1 page")}</div>
           </div>
-          <span className="shrink-0 px-2.5 py-1 rounded-full bg-[#DC2626]/10 text-[#DC2626] text-[10px] mono uppercase tracking-wider font-semibold">Mismatch</span>
+          <Trans k={"<0>Mismatch</0>"} c={[<span className="shrink-0 px-2.5 py-1 rounded-full bg-[#DC2626]/10 text-[#DC2626] text-[10px] mono uppercase tracking-wider font-semibold"></span>]} />
         </div>
         <div className="p-4 space-y-2">
           {rows.map((r) => {
@@ -1924,8 +1894,8 @@ function HeroCoiVisual() {
           })}
         </div>
         <div className="px-5 pb-4 grid grid-cols-2 gap-2 text-[11px] mono">
-          <div><div className="text-[#0B1E3F]/50 uppercase tracking-wider">Auto liability</div><div>$1,000,000</div></div>
-          <div><div className="text-[#0B1E3F]/50 uppercase tracking-wider">FMCSA minimum</div><div>$750,000</div></div>
+          <div><div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("Auto liability")}</div><div>$1,000,000</div></div>
+          <div><div className="text-[#0B1E3F]/50 uppercase tracking-wider">{tr("FMCSA minimum")}</div><div>$750,000</div></div>
         </div>
       </div>
     </div>
@@ -1935,17 +1905,17 @@ function HeroCoiVisual() {
 // Slide 3 visual: one load, its miles and what's left of the rate.
 // Made-up load and numbers, marked "Example".
 function HeroPlannerVisual() {
+  const tr = useT();
   const costs = [
-    { k: 'Fuel', v: 369, c: '#F59E0B', s: '95 gal' },
-    { k: 'Driver pay', v: 400, c: '#64748B', s: '$0.65/mi' },
+    { k: tr("Fuel"), v: 369, c: '#F59E0B', s: tr("95 gal") },
+    { k: tr("Driver pay"), v: 400, c: '#64748B', s: tr("$0.65/mi") },
   ];
   return (
     <div className="relative max-w-lg mx-auto lg:mr-0">
       <div className="absolute -inset-6 bg-[#FF6B35]/10 blur-3xl rounded-full pointer-events-none" />
       <div className="relative bg-white rounded-2xl border border-[#0B1E3F]/10 card-shadow-lg overflow-hidden text-[#0B1E3F]">
         <div className="px-5 py-3 border-b border-[#0B1E3F]/10 bg-[#F5F3EE]/60 flex items-center justify-between gap-3">
-          <span className="text-sm font-semibold">Memphis, TN → Columbus, OH</span>
-          <span className="px-2 py-0.5 rounded-full bg-white text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60">Example</span>
+          <Trans k={"<0>Memphis, TN → Columbus, OH</0><1>Example</1>"} c={[<span className="text-sm font-semibold"></span>, <span className="px-2 py-0.5 rounded-full bg-white text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60"></span>]} />
         </div>
         <div className="p-5">
           {/* the trip as one bar: empty miles, then loaded */}
@@ -1954,12 +1924,12 @@ function HeroPlannerVisual() {
             <div style={{ flexGrow: 580 }} className="bg-[#FF6B35]" />
           </div>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#0B1E3F]/65">
-            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#2563EB]" /> 36 mi empty</span>
-            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#FF6B35]" /> 580 mi loaded</span>
-            <span className="inline-flex items-center gap-1.5"><Clock className="w-3 h-3" /> 11h 10m driving · 1 required break</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#2563EB]" />{' '}{tr("36 mi empty")}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#FF6B35]" />{' '}{tr("580 mi loaded")}</span>
+            <span className="inline-flex items-center gap-1.5"><Clock className="w-3 h-3" />{' '}{tr("11h 10m driving · 1 required break")}</span>
           </div>
           <div className="mt-4 divide-y divide-[#0B1E3F]/[0.07] text-sm">
-            <div className="flex items-center justify-between py-2"><span className="text-[#0B1E3F]/65">Rate</span><span className="font-semibold">$1,850</span></div>
+            <div className="flex items-center justify-between py-2"><Trans k={"<0>Rate</0><1>$1,850</1>"} c={[<span className="text-[#0B1E3F]/65"></span>, <span className="font-semibold"></span>]} /></div>
             {costs.map((c) => (
               <div key={c.k} className="flex items-center justify-between py-2">
                 <span className="flex items-center gap-2 text-[#0B1E3F]/65"><span className="w-2 h-2 rounded-full" style={{ background: c.c }} />{c.k} <span className="text-[11px] mono text-[#0B1E3F]/40">{c.s}</span></span>
@@ -1969,10 +1939,10 @@ function HeroPlannerVisual() {
           </div>
         </div>
         <div className="px-5 py-4 text-white" style={{ background: 'linear-gradient(135deg, #0B1E3F 0%, #14305F 100%)' }}>
-          <div className="text-[10px] mono uppercase tracking-wider text-white/60">What&apos;s left after costs</div>
+          <div className="text-[10px] mono uppercase tracking-wider text-white/60">{tr("What's left after costs")}</div>
           <div className="flex items-end justify-between gap-3">
             <div className="text-4xl font-semibold">$1,081</div>
-            <div className="text-right text-xs text-white/70 leading-relaxed">$1.75/mi after costs<br />break-even $1.25/mi</div>
+            <div className="text-right text-xs text-white/70 leading-relaxed"><Trans k={"$1.75/mi after costs<0/>break-even $1.25/mi"} c={[<br />]} /></div>
           </div>
         </div>
       </div>
@@ -1999,6 +1969,7 @@ const PAYG_PACKAGES: { id: 'pdf' | 'load'; name: string; tag?: string; includes:
 // them: signed out it's sign-up, signed in it's Plan & billing, where the
 // "Buy credits" window is.
 function PaygPackages({ compact = false, navigate, user, dark = false }: { compact?: boolean; navigate?: (r: string) => void; user?: any; dark?: boolean }) {
+  const tr = useT();
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   const go = () => navigate?.(user ? 'plan' : 'signup');
   return (
@@ -2006,20 +1977,20 @@ function PaygPackages({ compact = false, navigate, user, dark = false }: { compa
     <div className={`grid gap-4 ${compact ? 'sm:grid-cols-2 max-w-lg mx-auto lg:mr-0' : 'md:grid-cols-2'}`}>
       {PAYG_PACKAGES.map((pk) => (
         <div key={pk.id} className={`relative bg-white rounded-2xl card-shadow-lg text-[#0B1E3F] flex flex-col ${compact ? 'p-4' : 'p-6'} ${pk.tag ? 'ring-2 ring-[#FF6B35]' : 'border border-[#0B1E3F]/10'}`}>
-          {pk.tag && <span className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-[#FF6B35] text-white text-[9px] mono uppercase tracking-wider">{pk.tag}</span>}
-          <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/55">{pk.name}</div>
+          {pk.tag && <span className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-[#FF6B35] text-white text-[9px] mono uppercase tracking-wider">{tr(pk.tag)}</span>}
+          <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/55">{tr(pk.name)}</div>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className={`serif italic leading-none ${compact ? 'text-4xl' : 'text-5xl'}`}>{money(pk.tiers[0].cents)}</span>
-            <span className="text-sm text-[#0B1E3F]/55">{pk.id === 'load' ? 'a load' : 'a check'}</span>
+            <span className="text-sm text-[#0B1E3F]/55">{pk.id === 'load' ? tr("a load") : tr("a check")}</span>
           </div>
           <ul className={`mt-3 space-y-1.5 ${compact ? 'text-xs' : 'text-sm'}`}>
             {pk.includes.map((x) => {
               const Icon = x.icon;
-              return <li key={x.t} className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-[#FF6B35] shrink-0" />{x.t}</li>;
+              return <li key={x.t} className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-[#FF6B35] shrink-0" />{tr(x.t)}</li>;
             })}
           </ul>
           <div className="mt-auto pt-4">
-            <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/45 mb-1.5">Packages</div>
+            <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/45 mb-1.5">{tr("Packages")}</div>
             <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${pk.tiers.length}, minmax(0, 1fr))` }}>
               {pk.tiers.map((t) => (
                 <div key={t.range} className="rounded-lg bg-[#0B1E3F]/[0.05] px-2 py-1.5 text-center">
@@ -2028,13 +1999,13 @@ function PaygPackages({ compact = false, navigate, user, dark = false }: { compa
                 </div>
               ))}
             </div>
-            <div className="text-[10px] text-[#0B1E3F]/45 mt-1.5">Price each, by how many you buy at once.</div>
+            <div className="text-[10px] text-[#0B1E3F]/45 mt-1.5">{tr("Price each, by how many you buy at once.")}</div>
             {navigate && (
               <button
                 onClick={go}
                 className={`mt-4 w-full py-3 rounded-full font-semibold transition inline-flex items-center justify-center gap-2 ${pk.tag ? 'bg-[#FF6B35] text-white hover:bg-[#FF6B35]/90' : 'bg-[#0B1E3F] text-white hover:bg-[#0B1E3F]/90'}`}
               >
-                {user ? (pk.id === 'load' ? 'Buy full loads' : 'Buy PDF checks') : 'Try it free'} <ArrowRight className="w-4 h-4" />
+                {user ? (pk.id === 'load' ? tr("Buy full loads") : tr("Buy PDF checks")) : tr("Try it free")} <ArrowRight className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -2042,9 +2013,8 @@ function PaygPackages({ compact = false, navigate, user, dark = false }: { compa
       ))}
     </div>
     {navigate && !user && (
-      <div className={`mt-5 text-center text-sm ${dark ? 'text-white/60' : 'text-[#0B1E3F]/60'}`}>
-        Already have an account?{' '}
-        <button onClick={() => navigate('login')} className={`font-semibold underline underline-offset-2 ${dark ? 'text-white hover:text-[#FF6B35]' : 'text-[#0B1E3F] hover:text-[#FF6B35]'}`}>Log in to buy</button>
+      <div className={`mt-5 text-center text-sm ${dark ? 'text-white/60' : 'text-[#0B1E3F]/60'}`}>{tr("Already have an account?")}{' '}
+        <button onClick={() => navigate('login')} className={`font-semibold underline underline-offset-2 ${dark ? 'text-white hover:text-[#FF6B35]' : 'text-[#0B1E3F] hover:text-[#FF6B35]'}`}>{tr("Log in to buy")}</button>
       </div>
     )}
     </>
@@ -2706,6 +2676,7 @@ function RateConScanProgress({ fileName }: { fileName?: string }) {
 // risky lookup (anonymized) when one exists, or a hardcoded scenario as a
 // fallback — so the section is never empty before the first scan lands.
 function InTheWildCard({ featured }: { featured?: LandingFeaturedScan }) {
+  const tr = useT();
   const FALLBACK = {
     name: 'Marrowick Logistics Group LLC',
     mc: 'MC-637•••',
@@ -2715,10 +2686,10 @@ function InTheWildCard({ featured }: { featured?: LandingFeaturedScan }) {
     entity: 'BROKER',
     flagCount: 4,
     flags: [
-      { sev: 'critical' as const, title: 'Authority reactivated 12 days ago', desc: 'Dormant 3 years prior',     pts: 30 },
-      { sev: 'warning'  as const, title: 'Address flipped 3× this year',     desc: 'Chicago → Atlanta → Miami',  pts: 30 },
-      { sev: 'warning'  as const, title: 'Insurance lapsed 8 days ago',      desc: 'No replacement policy filed', pts: 20 },
-      { sev: 'info'     as const, title: '2 trade-press fraud mentions',     desc: 'FreightWaves · TruckersReport',  pts: 30 },
+      { sev: 'critical' as const, title: tr("Authority reactivated 12 days ago"), desc: tr("Dormant 3 years prior"),     pts: 30 },
+      { sev: 'warning'  as const, title: tr("Address flipped 3× this year"),     desc: tr("Chicago → Atlanta → Miami"),  pts: 30 },
+      { sev: 'warning'  as const, title: tr("Insurance lapsed 8 days ago"),      desc: tr("No replacement policy filed"), pts: 20 },
+      { sev: 'info'     as const, title: tr("2 trade-press fraud mentions"),     desc: tr("FreightWaves · TruckersReport"),  pts: 30 },
     ] as LandingFeaturedFlag[],
     isReal: false,
   };
@@ -2737,7 +2708,7 @@ function InTheWildCard({ featured }: { featured?: LandingFeaturedScan }) {
       }
     : FALLBACK;
 
-  const verdictLabel = s.verdict === 'high' ? 'Do not book' : s.verdict === 'medium' ? 'Proceed with care' : 'Safe to book';
+  const verdictLabel = s.verdict === 'high' ? tr("Do not book") : s.verdict === 'medium' ? tr("Proceed with care") : tr("Safe to book");
   const verdictBg = s.verdict === 'high' ? 'bg-[#DC2626]/10 border-[#DC2626]/30' : s.verdict === 'medium' ? 'bg-[#F59E0B]/10 border-[#F59E0B]/30' : 'bg-[#16A34A]/10 border-[#16A34A]/30';
   const verdictText = s.verdict === 'high' ? 'text-[#DC2626]' : s.verdict === 'medium' ? 'text-[#F59E0B]' : 'text-[#16A34A]';
   const flagDot = (sev: string) => sev === 'critical' ? '#DC2626' : sev === 'warning' ? '#F59E0B' : 'rgba(11,30,63,0.4)';
@@ -2747,23 +2718,21 @@ function InTheWildCard({ featured }: { featured?: LandingFeaturedScan }) {
       <div className="flex items-center justify-between mb-6">
         <div className="text-[#0B1E3F]">
           <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/50 mb-1 flex items-center gap-2 flex-wrap">
-            <span>{s.entity ? `${s.entity.toLowerCase()} scan` : 'Haulock scan'}</span>
+            <span>{s.entity ? tr(`${s.entity.toLowerCase()} scan`) : tr("Haulock scan")}</span>
             {s.isReal ? (
               <span className="px-1.5 py-0.5 rounded-full text-[9px] mono uppercase tracking-wider bg-[#16A34A]/10 text-[#16A34A] flex items-center gap-1">
                 <span className="relative flex w-1.5 h-1.5">
                   <span className="absolute inline-flex w-full h-full bg-[#16A34A] rounded-full opacity-75 animate-ping" />
                   <span className="relative inline-flex w-1.5 h-1.5 bg-[#16A34A] rounded-full" />
-                </span>
-                Live
-              </span>
+                </span>{tr("Live")}</span>
             ) : (
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] mono uppercase tracking-wider bg-[#0B1E3F]/5 text-[#0B1E3F]/55">Sample</span>
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] mono uppercase tracking-wider bg-[#0B1E3F]/5 text-[#0B1E3F]/55">{tr("Sample")}</span>
             )}
           </div>
           <div
             className="text-2xl font-semibold text-[#0B1E3F]"
             style={s.isReal ? { filter: 'blur(6px)', userSelect: 'none' } : undefined}
-            aria-label={s.isReal ? 'Company name redacted' : undefined}
+            aria-label={s.isReal ? tr("Company name redacted") : undefined}
           >
             {s.name}
           </div>
@@ -2778,8 +2747,8 @@ function InTheWildCard({ featured }: { featured?: LandingFeaturedScan }) {
         </div>
         <div className="text-sm font-medium text-[#0B1E3F]">
           {s.flagCount > 0
-            ? `${s.flagCount} red flag${s.flagCount === 1 ? '' : 's'} · scored using ${(s.entity || '').toLowerCase()} rules`
-            : `Scored using ${(s.entity || '').toLowerCase()} rules`}
+            ? (s.flagCount === 1 ? tr(`1 red flag · scored using ${(s.entity || '').toLowerCase()} rules`) : tr(`{0} red flags · scored using ${(s.entity || '').toLowerCase()} rules`, { 0: s.flagCount }))
+            : tr(`Scored using ${(s.entity || '').toLowerCase()} rules`)}
         </div>
       </div>
 
@@ -2797,7 +2766,7 @@ function InTheWildCard({ featured }: { featured?: LandingFeaturedScan }) {
           ))}
         </div>
       ) : (
-        <div className="text-sm text-[#0B1E3F]/55 italic">No red flags on this scan — the scoring engine considered every signal and found nothing actionable.</div>
+        <div className="text-sm text-[#0B1E3F]/55 italic">{tr("No red flags on this scan — the scoring engine considered every signal and found nothing actionable.")}</div>
       )}
     </div>
   );
@@ -2873,6 +2842,7 @@ function blurName(s: string): string {
 }
 
 function RateConMockup() {
+  const tr = useT();
   // Randomize on mount only (avoids SSR/CSR mismatch warnings).
   const [idx, setIdx] = useState<number | null>(null);
   useEffect(() => {
@@ -2881,9 +2851,7 @@ function RateConMockup() {
   const s = RATE_CON_TEMPLATES[idx ?? 0];
   return (
     <div className="relative">
-      <div className="absolute -top-3 left-8 z-10 px-3 py-1 bg-[#FF6B35] text-white text-xs mono uppercase tracking-wider rounded-full">
-        The bait
-      </div>
+      <div className="absolute -top-3 left-8 z-10 px-3 py-1 bg-[#FF6B35] text-white text-xs mono uppercase tracking-wider rounded-full">{tr("The bait")}</div>
       <div className="bg-white rounded-2xl p-7 relative overflow-hidden card-shadow-lg text-[#0B1E3F]" style={{ aspectRatio: '8.5/11', maxHeight: '580px' }}>
         <div className="absolute left-0 right-0 h-16 pointer-events-none scan-line" style={{ background: 'linear-gradient(180deg, transparent, rgba(255,107,53,0.25), transparent)' }} />
         <div className="relative text-[#0B1E3F]">
@@ -2897,53 +2865,51 @@ function RateConMockup() {
               <div>{s.dot}</div>
             </div>
           </div>
-          <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/60 mb-3">RATE CONFIRMATION</div>
+          <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/60 mb-3">{tr("RATE CONFIRMATION")}</div>
           <div className="space-y-3 text-sm text-[#0B1E3F]">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <div className="text-xs text-[#0B1E3F]/60 mb-0.5">Load #</div>
+                <div className="text-xs text-[#0B1E3F]/60 mb-0.5">{tr("Load #")}</div>
                 <div className="mono font-medium text-[#0B1E3F]">{s.loadId}</div>
               </div>
               <div>
-                <div className="text-xs text-[#0B1E3F]/60 mb-0.5">Date</div>
+                <div className="text-xs text-[#0B1E3F]/60 mb-0.5">{tr("Date")}</div>
                 <div className="mono font-medium text-[#0B1E3F]">{s.date}</div>
               </div>
             </div>
             <div className="p-3 rounded text-[#0B1E3F]" style={{ backgroundColor: 'rgba(11,30,63,0.05)' }}>
-              <div className="text-xs text-[#0B1E3F]/60 mb-1">PICKUP</div>
+              <div className="text-xs text-[#0B1E3F]/60 mb-1">{tr("PICKUP")}</div>
               <div className="font-medium text-[#0B1E3F]">{s.pickup.name}</div>
               <div className="text-xs mono text-[#0B1E3F]/70">{s.pickup.line}</div>
             </div>
             <div className="p-3 rounded text-[#0B1E3F]" style={{ backgroundColor: 'rgba(11,30,63,0.05)' }}>
-              <div className="text-xs text-[#0B1E3F]/60 mb-1">DELIVERY</div>
+              <div className="text-xs text-[#0B1E3F]/60 mb-1">{tr("DELIVERY")}</div>
               <div className="font-medium text-[#0B1E3F]">{s.delivery.name}</div>
               <div className="text-xs mono text-[#0B1E3F]/70">{s.delivery.line}</div>
             </div>
             <div className="grid grid-cols-2 gap-3 pt-2">
               <div>
-                <div className="text-xs text-[#0B1E3F]/60">Miles</div>
+                <div className="text-xs text-[#0B1E3F]/60">{tr("Miles")}</div>
                 <div className="mono text-[#0B1E3F]">{s.miles}</div>
               </div>
               <div>
-                <div className="text-xs text-[#0B1E3F]/60">Rate</div>
+                <div className="text-xs text-[#0B1E3F]/60">{tr("Rate")}</div>
                 <div className="mono font-bold text-lg text-[#0B1E3F]">{s.rate}</div>
               </div>
             </div>
             <div className="pt-4 mt-4 border-t border-[#0B1E3F]/15 text-xs text-[#0B1E3F]">
-              <div className="text-[#0B1E3F]/60 mb-1">Contact</div>
-              <div className="mono text-[#0B1E3F]">dispatch@••••••••••{s.emailDomainTld}</div>
+              <div className="text-[#0B1E3F]/60 mb-1">{tr("Contact")}</div>
+              <div className="mono text-[#0B1E3F]"><Trans k={"dispatch@••••••••••{0}"} v={[s.emailDomainTld]} /></div>
               <div className="mono text-[#0B1E3F]/70">{s.phone}</div>
             </div>
           </div>
           <div className="absolute top-28 -right-2 flex items-center gap-2 px-2 py-1 bg-[#DC2626] text-white text-xs mono rounded-full">
-            <XCircle className="w-3 h-3 text-white" /> spoofed
-          </div>
+            <XCircle className="w-3 h-3 text-white" />{' '}{tr("spoofed")}</div>
           {/* Anchored to the email-row bottom of the mockup. Was at
               bottom-20, which overlapped the rate dollar amount on shorter
               cards — bottom-8 sits cleanly next to the "Contact" block. */}
           <div className="absolute bottom-8 -right-2 flex items-center gap-2 px-2 py-1 bg-[#DC2626] text-white text-xs mono rounded-full">
-            <XCircle className="w-3 h-3 text-white" /> wrong domain
-          </div>
+            <XCircle className="w-3 h-3 text-white" />{' '}{tr("wrong domain")}</div>
         </div>
       </div>
     </div>
@@ -3029,6 +2995,7 @@ const WHAT_WE_CHECK: { icon: any; color: string; title: string; desc: string; st
 ];
 
 function WhatWeCheck() {
+  const tr = useT();
   const row = React.useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   const onScroll = () => {
@@ -3041,14 +3008,13 @@ function WhatWeCheck() {
     <section id="product" className="py-16 md:py-20 bg-[#F5F3EE] text-[#0B1E3F] scroll-mt-20 overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
         <div className="max-w-2xl">
-          <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">— What we check</div>
-          <h2 className="text-3xl md:text-4xl leading-tight">
-            Built for carriers and brokers who&apos;ve already <span className="serif italic">been burned.</span>
+          <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">{tr("— What we check")}</div>
+          <h2 className="text-3xl md:text-4xl leading-tight"><Trans k={"Built for carriers and brokers who've already <0>been burned.</0>"} c={[<span className="serif italic"></span>]} />
           </h2>
-          <p className="text-[#0B1E3F]/60 mt-2 text-sm md:text-base">{WHAT_WE_CHECK.length} checks on every lookup and rate con. Scroll to see them all.</p>
+          <p className="text-[#0B1E3F]/60 mt-2 text-sm md:text-base"><Trans k={"{0} checks on every lookup and rate con. Scroll to see them all."} v={[WHAT_WE_CHECK.length]} /></p>
         </div>
         <div className="hidden sm:flex items-center gap-2 shrink-0">
-          {[{ d: -1, off: edge.start, label: 'Scroll left' }, { d: 1, off: edge.end, label: 'Scroll right' }].map((b) => (
+          {[{ d: -1, off: edge.start, label: tr("Scroll left") }, { d: 1, off: edge.end, label: tr("Scroll right") }].map((b) => (
             <button key={b.d} onClick={() => page(b.d)} disabled={b.off} aria-label={b.label} className="w-10 h-10 rounded-full border border-[#0B1E3F]/15 bg-white flex items-center justify-center hover:bg-[#0B1E3F] hover:text-white hover:border-[#0B1E3F] transition disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-[#0B1E3F]">
               <ArrowRight className={`w-4 h-4 ${b.d === -1 ? 'rotate-180' : ''}`} />
             </button>
@@ -3069,13 +3035,13 @@ function WhatWeCheck() {
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${c.color}14` }}>
                     <Icon className="w-5 h-5" style={{ color: c.color }} />
                   </div>
-                  {c.isNew && <span className="text-[10px] mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FF6B35]/15 text-[#FF6B35] font-bold">New</span>}
+                  {c.isNew && <span className="text-[10px] mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FF6B35]/15 text-[#FF6B35] font-bold">{tr("New")}</span>}
                 </div>
-                <div className="text-base font-semibold leading-snug mb-1.5">{c.title}</div>
-                <p className="text-[#0B1E3F]/60 text-sm leading-relaxed line-clamp-4">{c.desc}</p>
+                <div className="text-base font-semibold leading-snug mb-1.5">{tr(c.title)}</div>
+                <p className="text-[#0B1E3F]/60 text-sm leading-relaxed line-clamp-4">{tr(c.desc)}</p>
                 <div className="mt-auto pt-4 flex items-baseline gap-2 border-t border-[#0B1E3F]/[0.07]">
-                  <span className="serif italic text-2xl whitespace-nowrap" style={{ color: c.color }}>{c.stat}</span>
-                  <span className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/45 truncate">{c.statLabel}</span>
+                  <span className="serif italic text-2xl whitespace-nowrap" style={{ color: c.color }}>{tr(c.stat)}</span>
+                  <span className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/45 truncate">{tr(c.statLabel)}</span>
                 </div>
               </div>
             );
@@ -3090,6 +3056,7 @@ function WhatWeCheck() {
 }
 
 function PriceCard({ tier, price, annual, desc, features, popular, cta, onClick, planId }: any) {
+  const tr = useT();
   const monthlySale = campaignFor('monthly');
   const annualSale = campaignFor('annual');
   const salePriceText = monthlySale && planId ? salePrice(planId, monthlySale) : null;
@@ -3097,22 +3064,22 @@ function PriceCard({ tier, price, annual, desc, features, popular, cta, onClick,
   if (popular) {
     return (
       <div className="relative p-7 rounded-2xl border bg-white text-[#0B1E3F] border-[#FF6B35] lg:scale-105 card-shadow-lg">
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-[#FF6B35] text-white text-xs mono uppercase tracking-wider rounded-full">Most popular</div>
-        <div className="text-sm uppercase tracking-wider mb-2 text-[#0B1E3F]/60">{tier}</div>
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-[#FF6B35] text-white text-xs mono uppercase tracking-wider rounded-full">{tr("Most popular")}</div>
+        <div className="text-sm uppercase tracking-wider mb-2 text-[#0B1E3F]/60">{tr(tier)}</div>
         <div className="flex items-baseline gap-1">
           <div className="serif italic text-5xl text-[#0B1E3F]">{salePriceText || price}</div>
           {salePriceText && <div className="text-lg text-[#0B1E3F]/40 line-through">{price}</div>}
-          <div className="text-[#0B1E3F]/60">{planId === 'free' ? '/check' : '/mo'}</div>
+          <div className="text-[#0B1E3F]/60">{planId === 'free' ? tr('/check') : tr('/mo')}</div>
         </div>
         {saleTags.map((c) => <SalePriceTag key={c.id} planId={planId} c={c} />)}
-        {annual && annual !== '$0' && !(annualSale && saleTags.length) && <div className="text-xs mono text-[#16A34A] mb-2">or {annual}/yr</div>}
+        {annual && annual !== '$0' && !(annualSale && saleTags.length) && <div className="text-xs mono text-[#16A34A] mb-2"><Trans k={"or {0}/yr"} v={[annual]} /></div>}
         {(!annual || annual === '$0') && <div className="mb-2" />}
-        <div className="text-sm mb-6 text-[#0B1E3F]/70">{desc}</div>
+        <div className="text-sm mb-6 text-[#0B1E3F]/70">{tr(desc)}</div>
         <button onClick={onClick} className="w-full py-3 rounded-full font-medium mb-6 transition bg-[#0B1E3F] text-white hover:bg-[#0B1E3F]/90">{cta}</button>
         <div className="space-y-2.5">
           {features.map((f: string, i: number) => (
             <div key={i} className="flex items-center gap-2.5 text-sm text-[#0B1E3F]">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#16A34A]" /> {f}
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#16A34A]" /> {tr(f)}
             </div>
           ))}
         </div>
@@ -3121,21 +3088,21 @@ function PriceCard({ tier, price, annual, desc, features, popular, cta, onClick,
   }
   return (
     <div className="relative p-7 rounded-2xl border bg-white/10 border-white/20 text-white backdrop-blur">
-      <div className="text-sm uppercase tracking-wider mb-2 text-white/70">{tier}</div>
+      <div className="text-sm uppercase tracking-wider mb-2 text-white/70">{tr(tier)}</div>
       <div className="flex items-baseline gap-1">
         <div className="serif italic text-5xl text-white">{salePriceText || price}</div>
         {salePriceText && <div className="text-lg text-white/40 line-through">{price}</div>}
-        <div className="text-white/70">{planId === 'free' ? '/check' : '/mo'}</div>
+        <div className="text-white/70">{planId === 'free' ? tr('/check') : tr('/mo')}</div>
       </div>
       {saleTags.map((c) => <SalePriceTag key={c.id} planId={planId} c={c} dark />)}
-      {annual && annual !== '$0' && !(annualSale && saleTags.length) && <div className="text-xs mono text-[#FF6B35] mb-2">or {annual}/yr</div>}
+      {annual && annual !== '$0' && !(annualSale && saleTags.length) && <div className="text-xs mono text-[#FF6B35] mb-2"><Trans k={"or {0}/yr"} v={[annual]} /></div>}
       {(!annual || annual === '$0') && <div className="mb-2" />}
-      <div className="text-sm mb-6 text-white/80">{desc}</div>
+      <div className="text-sm mb-6 text-white/80">{tr(desc)}</div>
       <button onClick={onClick} className="w-full py-3 rounded-full font-medium mb-6 transition bg-white text-[#0B1E3F] hover:bg-white/90">{cta}</button>
       <div className="space-y-2.5">
         {features.map((f: string, i: number) => (
           <div key={i} className="flex items-center gap-2.5 text-sm text-white">
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#FF6B35]" /> {f}
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#FF6B35]" /> {tr(f)}
           </div>
         ))}
       </div>
@@ -3144,17 +3111,18 @@ function PriceCard({ tier, price, annual, desc, features, popular, cta, onClick,
 }
 
 function Testimonial({ quote, name, role, location, initials, bg }: any) {
+  const tr = useT();
   return (
     <div className="bg-white rounded-2xl p-7 border border-[#0B1E3F]/10 card-shadow hover:card-shadow-lg transition text-[#0B1E3F]">
       <Quote className="w-8 h-8 text-[#FF6B35] mb-4" />
-      <div className="text-[#0B1E3F] text-lg leading-snug mb-6 min-h-[5rem]">&ldquo;{quote}&rdquo;</div>
+      <div className="text-[#0B1E3F] text-lg leading-snug mb-6 min-h-[5rem]">&ldquo;{tr(quote)}&rdquo;</div>
       <div className="flex items-center gap-3 pt-4 border-t border-[#0B1E3F]/10">
         <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm" style={{ backgroundColor: bg }}>
           {initials}
         </div>
         <div className="flex-1 min-w-0">
           <div className="font-semibold text-[#0B1E3F] text-sm">{name}</div>
-          <div className="text-xs text-[#0B1E3F]/60">{role} · {location}</div>
+          <div className="text-xs text-[#0B1E3F]/60">{tr(role)} · {location}</div>
         </div>
       </div>
     </div>
@@ -3162,6 +3130,7 @@ function Testimonial({ quote, name, role, location, initials, bg }: any) {
 }
 
 function FaqItem({ q, a }: any) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   return (
     <div className="bg-white border border-[#0B1E3F]/10 rounded-2xl overflow-hidden card-shadow text-[#0B1E3F]">
@@ -3179,6 +3148,7 @@ function FaqItem({ q, a }: any) {
 // The live sale (lib/promo.ts), as a bar above the nav. Signed-in users go
 // straight to checkout (the code applies there by itself); visitors sign up.
 function SaleBanner({ navigate, user }: { navigate: any; user?: any }) {
+  const tr = useT();
   const sales = liveCampaigns();
   if (!sales.length) return null;
   const claim = (c: Campaign) => {
@@ -3193,11 +3163,11 @@ function SaleBanner({ navigate, user }: { navigate: any; user?: any }) {
           const list = c.billing === 'annual' ? `${PLANS.carrier.priceAnnual}/yr` : `${PLANS.carrier.price}/mo`;
           return (
             <span key={c.id} className="inline-flex items-center gap-2 flex-wrap justify-center">
-              {i > 0 && <span className="text-white/40">or</span>}
-              <span><strong className="font-semibold">{c.headline}</strong><span className="hidden lg:inline text-white/70"> · Carrier {salePrice('carrier', c)}{c.billing === 'annual' ? '/yr' : '/mo'} instead of {list}</span></span>
+              {i > 0 && <span className="text-white/40">{tr("or")}</span>}
+              <span><strong className="font-semibold">{c.headline}</strong><span className="hidden lg:inline text-white/70">{' '}<Trans k={"· Carrier {0}{1} instead of {2}"} v={[salePrice('carrier', c), c.billing === 'annual' ? '/yr' : '/mo', list]} /></span></span>
               <span className="hidden md:inline text-white/50 mono text-xs uppercase tracking-wider">{c.endsLabel}</span>
               <button onClick={() => claim(c)} className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#0B1E3F] text-xs font-semibold hover:bg-white/90 transition">
-                {sales.length > 1 ? `${c.billing === 'annual' ? 'Annual' : 'Monthly'} −${c.percentOff}%` : `Claim ${c.percentOff}% off`} <ArrowRight className="w-3.5 h-3.5" />
+                {sales.length > 1 ? `${c.billing === 'annual' ? tr("Annual") : tr("Monthly")} −${c.percentOff}%` : `Claim ${c.percentOff}% off`} <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </span>
           );
@@ -3277,19 +3247,21 @@ function SalePopup({ route, user, navigate }: { route: string; user: any; naviga
 // Sale price block for a pricing card: the sale price, the list price struck
 // through, and what it goes back to.
 function SalePriceTag({ planId, c, dark = false }: { planId: PlanId; c: Campaign; dark?: boolean }) {
+  const tr = useT();
   const sale = salePrice(planId, c);
   if (!sale) return null;
   return (
     <div className={`text-xs mono mb-1 ${dark ? 'text-white/70' : 'text-[#0B1E3F]/60'}`}>
       <span className="px-1.5 py-0.5 rounded-full bg-[#FF6B35] text-white text-[10px] uppercase tracking-wider font-bold mr-1.5">−{c.percentOff}%</span>
       {c.billing === 'annual'
-        ? <>annual: <strong className={dark ? 'text-white' : 'text-[#0B1E3F]'}>{sale}/yr</strong> <span className="line-through">{PLANS[planId].priceAnnual}</span>, first year</>
-        : <>first {c.months} months, then {PLANS[planId].price}/mo</>}
+        ? <>{tr("annual:")}{' '}<strong className={dark ? 'text-white' : 'text-[#0B1E3F]'}><Trans k={"{0}/yr"} v={[sale]} /></strong> <span className="line-through">{PLANS[planId].priceAnnual}</span>{tr(", first year")}</>
+        : <><Trans k={"first {0} months, then {1}/mo"} v={[c.months, PLANS[planId].price]} /></>}
     </div>
   );
 }
 
-function Nav({ navigate, user }: any) {
+function Nav({ navigate, user, langs = false }: any) {
+  const tr = useT();
   const scrollTo = (id: string) => {
     const el = typeof document !== 'undefined' ? document.getElementById(id) : null;
     if (el) {
@@ -3310,22 +3282,22 @@ function Nav({ navigate, user }: any) {
             be an unwrapped <Logo /> which felt broken on /blog, /about,
             /terms, /privacy etc. — the standard convention every
             user expects. */}
-        <button onClick={() => { navigate('landing'); setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 60); }} aria-label="Haulock home" className="hover:opacity-80 transition min-w-0">
+        <button onClick={() => { navigate('landing'); setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 60); }} aria-label={tr("Haulock home")} className="hover:opacity-80 transition min-w-0">
           <Logo className="h-8 sm:h-10" />
         </button>
         <div className="hidden md:flex items-center gap-8 text-sm text-[#0B1E3F]/70">
-          <button onClick={() => { navigate('landing'); setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 60); }} className="hover:text-[#0B1E3F]">Home</button>
-          <button onClick={() => scrollTo('product')} className="hover:text-[#0B1E3F]">What we check</button>
+          <button onClick={() => { navigate('landing'); setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 60); }} className="hover:text-[#0B1E3F]">{tr("Home")}</button>
+          <button onClick={() => scrollTo('product')} className="hover:text-[#0B1E3F]">{tr("What we check")}</button>
           {COI_CHECK_ON && (
-            <button onClick={() => scrollTo('coi-check')} className="hover:text-[#0B1E3F] flex items-center gap-1.5">
-              COI check <span className="text-[9px] mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#FF6B35]/15 text-[#FF6B35] font-bold">New</span>
+            <button onClick={() => scrollTo('coi-check')} className="hover:text-[#0B1E3F] flex items-center gap-1.5"><Trans k={"COI check <0>New</0>"} c={[<span className="text-[9px] mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#FF6B35]/15 text-[#FF6B35] font-bold"></span>]} />
             </button>
           )}
-          {REPORTS_ON && <a href="/directory" className="hover:text-[#0B1E3F]">Directory</a>}
-          <button onClick={() => scrollTo('pricing')} className="hover:text-[#0B1E3F]">Pricing</button>
-          <button onClick={() => navigate('blog')} className="hover:text-[#0B1E3F]">Blog</button>
+          {REPORTS_ON && <a href="/directory" className="hover:text-[#0B1E3F]">{tr("Directory")}</a>}
+          <button onClick={() => scrollTo('pricing')} className="hover:text-[#0B1E3F]">{tr("Pricing")}</button>
+          <button onClick={() => navigate('blog')} className="hover:text-[#0B1E3F]">{tr("Blog")}</button>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {langs && <LanguageSwitch className="hidden md:inline-flex mr-1" />}
           {user ? (
             <button
               onClick={() => navigate('dashboard')}
@@ -3336,7 +3308,7 @@ function Nav({ navigate, user }: any) {
                 {initial}
               </div>
               <div className="text-left leading-tight hidden sm:block">
-                <div className="text-[11px] mono text-[#0B1E3F]/55 uppercase tracking-wider">Signed in</div>
+                <div className="text-[11px] mono text-[#0B1E3F]/55 uppercase tracking-wider">{tr("Signed in")}</div>
                 <div className="text-xs font-semibold text-[#0B1E3F] max-w-[160px] truncate">{user.name || user.email}</div>
               </div>
               <ArrowRight className="w-3.5 h-3.5 text-[#0B1E3F]/45 hidden sm:inline" />
@@ -3348,14 +3320,14 @@ function Nav({ navigate, user }: any) {
               <button
                 onClick={() => navigate('login')}
                 className="group flex items-center gap-1.5 sm:gap-2 pl-1 sm:pl-1.5 pr-3 sm:pr-4 py-1 bg-white border border-[#0B1E3F]/15 hover:border-[#0B1E3F]/40 rounded-full transition card-shadow whitespace-nowrap"
-                title="Log in to your account"
+                title={tr("Log in to your account")}
               >
                 <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#0B1E3F]/[0.07] text-[#0B1E3F] group-hover:bg-[#0B1E3F] group-hover:text-white flex items-center justify-center transition">
                   <LogIn className="w-3.5 h-3.5" />
                 </span>
-                <span className="text-sm font-semibold text-[#0B1E3F]">Log in</span>
+                <Trans k={"<0>Log in</0>"} c={[<span className="text-sm font-semibold text-[#0B1E3F]"></span>]} />
               </button>
-              <button onClick={() => navigate('signup')} className="px-3.5 sm:px-4 py-2 bg-[#0B1E3F] text-white text-sm rounded-full hover:bg-[#0B1E3F]/90 transition whitespace-nowrap">Get started</button>
+              <button onClick={() => navigate('signup')} className="px-3.5 sm:px-4 py-2 bg-[#0B1E3F] text-white text-sm rounded-full hover:bg-[#0B1E3F]/90 transition whitespace-nowrap">{tr("Get started")}</button>
             </>
           )}
         </div>
@@ -3376,6 +3348,7 @@ function Logo({ white, className = 'h-10' }: any) {
 }
 
 function NewsletterSignup() {
+  const tr = useT();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'already' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
@@ -3397,7 +3370,7 @@ function NewsletterSignup() {
         body: JSON.stringify({ email: trimmed }),
       });
       const j = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(j?.error || 'Could not subscribe. Try again in a minute.');
+      if (!r.ok) throw new Error(j?.error || tr("Could not subscribe. Try again in a minute."));
       if (j?.alreadyExisted) {
         setStatus('already');
         setMessage('You are already on the list. The next briefing arrives Thursday.');
@@ -3409,7 +3382,7 @@ function NewsletterSignup() {
       setEmail('');
     } catch (err: any) {
       setStatus('error');
-      setMessage(err?.message || 'Could not subscribe. Try again in a minute.');
+      setMessage(err?.message || tr("Could not subscribe. Try again in a minute."));
     }
   };
 
@@ -3417,23 +3390,18 @@ function NewsletterSignup() {
     <section className="px-6 py-20 bg-[#0B1E3F] border-t border-[#0B1E3F]/10 text-white">
       <div className="max-w-3xl mx-auto text-center">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs mono uppercase tracking-wider text-white/80 mb-6">
-          <Mail className="w-3.5 h-3.5" /> Free weekly newsletter
-        </div>
-        <h2 className="text-4xl md:text-6xl serif italic leading-[1.05] mb-5">
-          Know what scams are hitting the industry this week.
-        </h2>
-        <p className="text-lg text-white/70 max-w-2xl mx-auto mb-10">
-          Every Thursday we send a short briefing on the freight fraud we are seeing across Haulock and the wider industry: new identity tricks, double-brokering patterns, rate con scams, and what to watch out for before you book a load. No fluff, no spam. One email a week.
-        </p>
+          <Mail className="w-3.5 h-3.5" />{' '}{tr("Free weekly newsletter")}</div>
+        <h2 className="text-4xl md:text-6xl serif italic leading-[1.05] mb-5">{tr("Know what scams are hitting the industry this week.")}</h2>
+        <p className="text-lg text-white/70 max-w-2xl mx-auto mb-10">{tr("Every Thursday we send a short briefing on the freight fraud we are seeing across Haulock and the wider industry: new identity tricks, double-brokering patterns, rate con scams, and what to watch out for before you book a load. No fluff, no spam. One email a week.")}</p>
         <form onSubmit={submit} className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto">
           <input
             type="email"
             value={email}
             onChange={(e) => { setEmail(e.target.value); if (status !== 'idle') { setStatus('idle'); setMessage(null); } }}
-            placeholder="you@yourcarrier.com"
+            placeholder={tr("you@yourcarrier.com")}
             disabled={status === 'sending'}
             className="flex-1 px-5 py-3.5 rounded-full bg-white text-[#0B1E3F] placeholder:text-[#0B1E3F]/40 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B35] disabled:opacity-60"
-            aria-label="Email address"
+            aria-label={tr("Email address")}
           />
           <button
             type="submit"
@@ -3441,46 +3409,45 @@ function NewsletterSignup() {
             className="px-7 py-3.5 rounded-full bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#FF6B35]/90 transition flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {status === 'sending' ? (
-              <><div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Subscribing…</>
+              <><div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />{' '}{tr("Subscribing…")}</>
             ) : (
-              <>Get the briefing <ArrowRight className="w-4 h-4" /></>
+              <>{tr("Get the briefing")}{' '}<ArrowRight className="w-4 h-4" /></>
             )}
           </button>
         </form>
         {message && (
           <div className={`mt-4 text-sm ${status === 'ok' ? 'text-[#16A34A]' : status === 'already' ? 'text-white/85' : 'text-[#FF6B35]'}`}>{message}</div>
         )}
-        <div className="mt-6 text-xs text-white/50">
-          One short email every Thursday. Unsubscribe with one click, anytime.
-        </div>
+        <div className="mt-6 text-xs text-white/50">{tr("One short email every Thursday. Unsubscribe with one click, anytime.")}</div>
       </div>
     </section>
   );
 }
 
-function Footer({ navigate }: any) {
+function Footer({ navigate, langs = false }: any) {
+  const tr = useT();
   // Each item is { label, route?, data?, href? }. `route` triggers in-app
   // navigation (no full page reload, optional `data` payload like the
   // VerifyTool tab or a Landing scroll target). `href` is for plain mailtos
   // / external links / Next.js routes that live outside the SPA shell.
   type Col = { t: string; items: { label: string; route?: string; data?: any; href?: string }[] };
   const cols: Col[] = [
-    { t: 'Product', items: [
-      { label: 'Verify broker / carrier', route: 'verify', data: { tab: 'quick' } },
-      { label: 'Full rate con check',  route: 'verify',  data: { tab: 'ratecon' } },
-      { label: 'PDF forensics',      route: 'pdf-forensics' },
-      ...(REPORTS_ON ? [{ label: 'Broker & carrier directory', href: '/directory' }] : []),
+    { t: tr("Product"), items: [
+      { label: tr("Verify broker / carrier"), route: 'verify', data: { tab: 'quick' } },
+      { label: tr("Full rate con check"),  route: 'verify',  data: { tab: 'ratecon' } },
+      { label: tr("PDF forensics"),      route: 'pdf-forensics' },
+      ...(REPORTS_ON ? [{ label: tr("Broker & carrier directory"), href: '/directory' }] : []),
       { label: 'API',                href: '/docs/api' },
     ] },
-    { t: 'Company', items: [
-      { label: 'About',     route: 'about' },
-      { label: 'Blog',      route: 'blog' },
-      { label: 'Affiliates', route: 'affiliate' },
-      { label: 'Contact',   href: 'mailto:contact@haulock.com' },
+    { t: tr("Company"), items: [
+      { label: tr("About"),     route: 'about' },
+      { label: tr("Blog"),      route: 'blog' },
+      { label: tr("Affiliates"), route: 'affiliate' },
+      { label: tr("Contact"),   href: 'mailto:contact@haulock.com' },
     ] },
-    { t: 'Legal', items: [
-      { label: 'Terms of Use',    route: 'terms' },
-      { label: 'Privacy Policy',  route: 'privacy' },
+    { t: tr("Legal"), items: [
+      { label: tr("Terms of Use"),    route: 'terms' },
+      { label: tr("Privacy Policy"),  route: 'privacy' },
     ] },
   ];
   const go = (route: string, data?: any) => {
@@ -3492,10 +3459,11 @@ function Footer({ navigate }: any) {
       <div className="max-w-7xl mx-auto">
         <div className="grid md:grid-cols-5 gap-12 pb-12 border-b border-white/10">
           <div className="md:col-span-2">
-            <button onClick={() => go('landing')} aria-label="Haulock home" className="hover:opacity-80 transition w-fit">
+            <button onClick={() => go('landing')} aria-label={tr("Haulock home")} className="hover:opacity-80 transition w-fit">
               <Logo white />
             </button>
-            <div className="text-sm text-white/70 mt-4 max-w-xs">Know who&apos;s on the other end of every rate con.</div>
+            <div className="text-sm text-white/70 mt-4 max-w-xs">{tr("Know who's on the other end of every rate con.")}</div>
+            {langs && <LanguageSwitch dark className="mt-5" />}
           </div>
           {cols.map((col, i) => (
             <div key={i}>
@@ -3525,18 +3493,17 @@ function Footer({ navigate }: any) {
                       </a>
                     );
                   }
-                  return <div key={j} className="hover:text-white cursor-default text-white/60" title="Coming soon">{item.label}</div>;
+                  return <div key={j} className="hover:text-white cursor-default text-white/60" title={tr("Coming soon")}>{item.label}</div>;
                 })}
               </div>
             </div>
           ))}
         </div>
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pt-8">
-          <div className="text-sm text-white/50">© 2026 Haulock, a trade name of Ella AI LLC. All rights reserved.</div>
+          <div className="text-sm text-white/50">{tr("© 2026 Haulock, a trade name of Ella AI LLC. All rights reserved.")}</div>
           <div className="flex items-center gap-4 text-xs mono text-white/50">
-            <span className="flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5" /> Official FMCSA data</span>
-            <span>·</span>
-            <span>Not affiliated with FMCSA or USDOT</span>
+            <span className="flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5" />{' '}{tr("Official FMCSA data")}</span>
+            <Trans k={"<0>·</0><1>Not affiliated with FMCSA or USDOT</1>"} c={[<span></span>, <span></span>]} />
           </div>
         </div>
       </div>
@@ -16145,14 +16112,15 @@ function CarrierReport({ report, navigate }: any) {
 // SMS Overview page so the user can verify directly.
 // Homepage example of the Load planner (made-up load and numbers).
 function PlannerShowcase({ navigate }: { navigate: any }) {
+  const tr = useT();
   return (
     <section id="load-planner" className="py-24 px-6 bg-white border-t border-[#0B1E3F]/10 text-[#0B1E3F] scroll-mt-20">
       <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
         {/* Example planner card */}
         <div className="order-2 lg:order-1 bg-[#F5F3EE] rounded-3xl p-5 md:p-6 border border-[#0B1E3F]/10 card-shadow-lg">
           <div className="flex items-center justify-between mb-3">
-            <div className="text-sm font-semibold">Joliet, IL → Dallas, TX</div>
-            <span className="px-2 py-0.5 rounded-full bg-white text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60">Example</span>
+            <div className="text-sm font-semibold">{tr("Joliet, IL → Dallas, TX")}</div>
+            <Trans k={"<0>Example</0>"} c={[<span className="px-2 py-0.5 rounded-full bg-white text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60"></span>]} />
           </div>
           {/* Stylized route (illustration, not a real map) */}
           <div className="relative rounded-2xl overflow-hidden bg-[#E8EEE6] border border-[#0B1E3F]/10" style={{ height: 210 }} aria-hidden="true">
@@ -16173,29 +16141,29 @@ function PlannerShowcase({ navigate }: { navigate: any }) {
               <text x="92" y="186" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">D</text>
             </svg>
             <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-              <span className="px-2.5 py-1 rounded-full bg-white/95 shadow text-[11px] font-semibold flex items-center gap-1.5"><span className="w-3.5 border-t-[3px] border-dashed border-[#2563EB]" />44 mi empty</span>
-              <span className="px-2.5 py-1 rounded-full bg-white/95 shadow text-[11px] font-semibold flex items-center gap-1.5"><span className="w-3.5 border-t-[3px] border-[#FF6B35]" />927 mi loaded</span>
-              <span className="px-2.5 py-1 rounded-full bg-white/95 shadow text-[11px] font-semibold">15h 10m driving</span>
+              <span className="px-2.5 py-1 rounded-full bg-white/95 shadow text-[11px] font-semibold flex items-center gap-1.5"><span className="w-3.5 border-t-[3px] border-dashed border-[#2563EB]" />{tr("44 mi empty")}</span>
+              <span className="px-2.5 py-1 rounded-full bg-white/95 shadow text-[11px] font-semibold flex items-center gap-1.5"><span className="w-3.5 border-t-[3px] border-[#FF6B35]" />{tr("927 mi loaded")}</span>
+              <Trans k={"<0>15h 10m driving</0>"} c={[<span className="px-2.5 py-1 rounded-full bg-white/95 shadow text-[11px] font-semibold"></span>]} />
             </div>
           </div>
           <div className="mt-4 rounded-2xl p-4 text-white" style={{ background: 'linear-gradient(135deg, #0B1E3F 0%, #14305F 100%)' }}>
-            <div className="text-[10px] mono uppercase tracking-wider text-white/60">What&apos;s left after costs</div>
+            <div className="text-[10px] mono uppercase tracking-wider text-white/60">{tr("What's left after costs")}</div>
             <div className="flex items-end justify-between gap-3">
               <div className="text-4xl font-semibold">$865</div>
-              <div className="text-right text-xs text-white/75 leading-relaxed">Rate $2,400<br />Fuel −$904<br />Driver ($0.65/mi) −$631</div>
+              <div className="text-right text-xs text-white/75 leading-relaxed"><Trans k={"Rate $2,400<0/>Fuel −$904<1/>Driver ($0.65/mi) −$631"} c={[<br />, <br />]} /></div>
             </div>
             <div className="flex h-2.5 rounded-full overflow-hidden mt-3" style={{ gap: 2 }}>
               <div style={{ flexGrow: 904, background: '#F59E0B' }} />
               <div style={{ flexGrow: 631, background: '#64748B' }} />
               <div style={{ flexGrow: 865, background: '#16A34A' }} />
             </div>
-            <div className="text-[11px] text-white/60 mt-2">$0.89/mi after costs · break-even $1.58/mi</div>
+            <div className="text-[11px] text-white/60 mt-2">{tr("$0.89/mi after costs · break-even $1.58/mi")}</div>
           </div>
           <div className="grid grid-cols-3 gap-2 mt-3">
             {[
-              { k: 'Rate per mile', v: '$2.59', s: '$2.47 with empty miles' },
-              { k: 'Diesel', v: '$6.05', s: 'EIA weekly, by region' },
-              { k: 'Drive time', v: '15h 10m', s: '1 required 10-hr break' },
+              { k: tr("Rate per mile"), v: '$2.59', s: tr("$2.47 with empty miles") },
+              { k: tr("Diesel"), v: '$6.05', s: tr("EIA weekly, by region") },
+              { k: tr("Drive time"), v: tr("15h 10m"), s: tr("1 required 10-hr break") },
             ].map((x) => (
               <div key={x.k} className="p-2.5 rounded-xl bg-white border border-[#0B1E3F]/10">
                 <div className="text-[9px] mono uppercase tracking-wider text-[#0B1E3F]/55">{x.k}</div>
@@ -16204,28 +16172,25 @@ function PlannerShowcase({ navigate }: { navigate: any }) {
               </div>
             ))}
           </div>
-          <div className="mt-3 text-[10px] text-[#0B1E3F]/45">Example numbers. Real plans use truck routes and this week&apos;s diesel prices.</div>
+          <div className="mt-3 text-[10px] text-[#0B1E3F]/45">{tr("Example numbers. Real plans use truck routes and this week's diesel prices.")}</div>
         </div>
 
         <div className="order-1 lg:order-2">
-          <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— For dispatchers &amp; owner-operators</div>
-          <h2 className="text-4xl md:text-5xl leading-[1.05] mb-6">Is this load <span className="serif italic">worth it?</span></h2>
-          <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed">
-            Drop the rate con, add where the truck is, and see the real numbers before you book: empty miles, loaded miles, drive time, fuel at this week&apos;s diesel price, and what&apos;s left of the rate.
-          </p>
+          <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">{tr("— For dispatchers & owner-operators")}</div>
+          <h2 className="text-4xl md:text-5xl leading-[1.05] mb-6"><Trans k={"Is this load <0>worth it?</0>"} c={[<span className="serif italic"></span>]} /></h2>
+          <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed">{tr("Drop the rate con, add where the truck is, and see the real numbers before you book: empty miles, loaded miles, drive time, fuel at this week's diesel price, and what's left of the rate.")}</p>
           <ul className="space-y-3 mb-6 text-[#0B1E3F]/80">
-            <li className="flex items-start gap-3"><Upload className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><span>Upload the rate con: pickup, delivery and rate fill in, and the broker gets checked at the same time.</span></li>
-            <li className="flex items-start gap-3"><RouteIcon className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><span>Truck route on the map, with empty miles from the truck&apos;s location to the pickup.</span></li>
-            <li className="flex items-start gap-3"><Fuel className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><span>Fuel at this week&apos;s EIA diesel average for the region, or your own fuel card price.</span></li>
-            <li className="flex items-start gap-3"><Truck className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><span>Company or owner-operator: driver pay as a flat amount, per mile or a % of the rate, and who buys the fuel.</span></li>
-            <li className="flex items-start gap-3"><Clock className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><span>Drive time with the required 10-hour breaks, and your break-even rate per mile.</span></li>
+            <li className="flex items-start gap-3"><Upload className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><Trans k={"<0>Upload the rate con: pickup, delivery and rate fill in, and the broker gets checked at the same time.</0>"} c={[<span></span>]} /></li>
+            <li className="flex items-start gap-3"><RouteIcon className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><Trans k={"<0>Truck route on the map, with empty miles from the truck's location to the pickup.</0>"} c={[<span></span>]} /></li>
+            <li className="flex items-start gap-3"><Fuel className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><Trans k={"<0>Fuel at this week's EIA diesel average for the region, or your own fuel card price.</0>"} c={[<span></span>]} /></li>
+            <li className="flex items-start gap-3"><Truck className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><Trans k={"<0>Company or owner-operator: driver pay as a flat amount, per mile or a % of the rate, and who buys the fuel.</0>"} c={[<span></span>]} /></li>
+            <li className="flex items-start gap-3"><Clock className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-1" /><Trans k={"<0>Drive time with the required 10-hour breaks, and your break-even rate per mile.</0>"} c={[<span></span>]} /></li>
           </ul>
-          <p className="text-[#0B1E3F]/55 text-sm mb-8 leading-relaxed">US loads only. Type-ahead for every US city and ZIP code.</p>
+          <p className="text-[#0B1E3F]/55 text-sm mb-8 leading-relaxed">{tr("US loads only. Type-ahead for every US city and ZIP code.")}</p>
           <div className="flex flex-col sm:flex-row gap-3">
-            <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">
-              Sign up free &amp; plan a load <ArrowRight className="w-4 h-4" />
+            <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">{tr("Sign up free & plan a load")}{' '}<ArrowRight className="w-4 h-4" />
             </button>
-            <div className="text-xs text-[#0B1E3F]/55 self-center">Try 1 load plan free · unlimited on paid plans</div>
+            <div className="text-xs text-[#0B1E3F]/55 self-center">{tr("Try 1 load plan free · unlimited on paid plans")}</div>
           </div>
         </div>
       </div>
@@ -16243,51 +16208,49 @@ const SHOWCASE_MONTHS = {
 };
 
 function InspectionShowcase({ navigate }: { navigate: any }) {
+  const tr = useT();
   const m = SHOWCASE_MONTHS;
   const max = Math.max(...m.clean.map((c, i) => c + m.viol[i] + m.oos[i]));
   const [open, setOpen] = useState(true);
   const rows = [
-    { date: 'Oct 9', place: 'Ehrenberg, AZ', level: 'Level III · driver only', result: 'Clean', cls: 'bg-[#16A34A]/10 text-[#16A34A]' },
-    { date: 'Oct 6', place: 'Gary, IN', level: 'Level II · walk-around', result: '2 violations', cls: 'bg-[#F59E0B]/15 text-[#B45309]' },
-    { date: 'Oct 2', place: 'Joplin, MO', level: 'Level II · walk-around', result: 'Out of service · vehicle', cls: 'bg-[#DC2626]/10 text-[#DC2626]', details: [
-      { desc: 'Brake out of adjustment', oos: true, unit: 'vehicle' },
-      { desc: 'Inoperable required lamp', oos: false, unit: 'vehicle' },
+    { date: tr("Oct 9"), place: tr("Ehrenberg, AZ"), level: 'Level III · driver only', result: tr("Clean"), cls: 'bg-[#16A34A]/10 text-[#16A34A]' },
+    { date: tr("Oct 6"), place: tr("Gary, IN"), level: 'Level II · walk-around', result: tr("2 violations"), cls: 'bg-[#F59E0B]/15 text-[#B45309]' },
+    { date: tr("Oct 2"), place: tr("Joplin, MO"), level: 'Level II · walk-around', result: tr("Out of service · vehicle"), cls: 'bg-[#DC2626]/10 text-[#DC2626]', details: [
+      { desc: tr("Brake out of adjustment"), oos: true, unit: 'vehicle' },
+      { desc: tr("Inoperable required lamp"), oos: false, unit: 'vehicle' },
     ] },
-    { date: 'Sep 24', place: 'Laramie, WY', level: 'Level I · full inspection', result: 'Clean', cls: 'bg-[#16A34A]/10 text-[#16A34A]' },
+    { date: tr("Sep 24"), place: tr("Laramie, WY"), level: 'Level I · full inspection', result: tr("Clean"), cls: 'bg-[#16A34A]/10 text-[#16A34A]' },
   ];
   return (
     <section id="inspections" className="py-24 px-6 bg-[#F5F3EE] border-t border-[#0B1E3F]/10 text-[#0B1E3F] scroll-mt-20">
-      <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center [&>*]:min-w-0">
         <div>
-          <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">— Inspections, crashes &amp; alerts</div>
-          <h2 className="text-4xl md:text-5xl leading-[1.05] mb-6">Every roadside inspection. <span className="serif italic">Every crash.</span></h2>
-          <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed">
-            Totals only tell you so much. Every Haulock carrier report lists each roadside inspection and crash from the last 24 months, straight from FMCSA&apos;s daily files: when, where, what the officer found, and whether a truck or driver was put out of service.
-          </p>
+          <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-4">{tr("— Inspections, crashes & alerts")}</div>
+          <h2 className="text-4xl md:text-5xl leading-[1.05] mb-6"><Trans k={"Every roadside inspection. <0>Every crash.</0>"} c={[<span className="serif italic"></span>]} /></h2>
+          <p className="text-[#0B1E3F]/70 text-lg mb-6 leading-relaxed">{tr("Totals only tell you so much. Every Haulock carrier report lists each roadside inspection and crash from the last 24 months, straight from FMCSA's daily files: when, where, what the officer found, and whether a truck or driver was put out of service.")}</p>
           <ul className="space-y-3 mb-6 text-[#0B1E3F]/80">
-            <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#DC2626] flex-shrink-0 mt-2" /><span>See whether out-of-service results are getting better or worse, month by month.</span></li>
-            <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] flex-shrink-0 mt-2" /><span>Open any inspection to see each violation: brakes, lights, tires, hours of service, speeding.</span></li>
-            <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#0B1E3F] flex-shrink-0 mt-2" /><span>Crashes by date and place, with injuries, fatalities and tow-aways.</span></li>
+            <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#DC2626] flex-shrink-0 mt-2" /><Trans k={"<0>See whether out-of-service results are getting better or worse, month by month.</0>"} c={[<span></span>]} /></li>
+            <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] flex-shrink-0 mt-2" /><Trans k={"<0>Open any inspection to see each violation: brakes, lights, tires, hours of service, speeding.</0>"} c={[<span></span>]} /></li>
+            <li className="flex items-start gap-3"><div className="w-1.5 h-1.5 rounded-full bg-[#0B1E3F] flex-shrink-0 mt-2" /><Trans k={"<0>Crashes by date and place, with injuries, fatalities and tow-aways.</0>"} c={[<span></span>]} /></li>
           </ul>
           <div className="mb-6 p-5 rounded-2xl bg-white border-2 border-[#FF6B35]/40 card-shadow">
-            <div className="flex items-center gap-2 text-xs mono uppercase tracking-wider text-[#FF6B35] font-semibold"><Bell className="w-4 h-4" /> Email alerts for your own company</div>
-            <div className="mt-2 text-lg font-semibold leading-snug">Know as soon as FMCSA posts a new inspection or crash on your DOT.</div>
-            <p className="text-sm text-[#0B1E3F]/70 mt-1.5">We check FMCSA&apos;s files every day. When a new roadside inspection or crash shows up on your DOT, you get an email with the date, place, result and each violation, so you can fix it, tell your insurer, or challenge it through FMCSA&apos;s DataQs before it weighs on your safety scores.</p>
+            <div className="flex items-center gap-2 text-xs mono uppercase tracking-wider text-[#FF6B35] font-semibold"><Bell className="w-4 h-4" />{' '}{tr("Email alerts for your own company")}</div>
+            <div className="mt-2 text-lg font-semibold leading-snug">{tr("Know as soon as FMCSA posts a new inspection or crash on your DOT.")}</div>
+            <p className="text-sm text-[#0B1E3F]/70 mt-1.5">{tr("We check FMCSA's files every day. When a new roadside inspection or crash shows up on your DOT, you get an email with the date, place, result and each violation, so you can fix it, tell your insurer, or challenge it through FMCSA's DataQs before it weighs on your safety scores.")}</p>
             <div className="mt-4 rounded-xl border border-[#0B1E3F]/10 bg-[#F5F3EE] p-3.5 text-sm">
-              <div className="text-[11px] text-[#0B1E3F]/50">Haulock · Your company · FMCSA safety record</div>
-              <div className="font-semibold mt-0.5">Out-of-service inspection on your DOT</div>
-              <div className="mt-2 flex items-center justify-between gap-2 flex-wrap"><span><strong>Oct 2</strong> <span className="text-[#0B1E3F]/60">· Joplin, MO · Level II walk-around</span></span><span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#DC2626]/10 text-[#DC2626]">Out of service · vehicle</span></div>
-              <div className="text-xs text-[#0B1E3F]/65 mt-1">• Brake out of adjustment <strong className="text-[#DC2626]">(out of service)</strong></div>
-              <div className="text-xs text-[#0B1E3F]/65">• Inoperable required lamp</div>
+              <div className="text-[11px] text-[#0B1E3F]/50">{tr("Haulock · Your company · FMCSA safety record")}</div>
+              <div className="font-semibold mt-0.5">{tr("Out-of-service inspection on your DOT")}</div>
+              <div className="mt-2 flex items-center justify-between gap-2 flex-wrap"><span><Trans k={"<0>Oct 2</0> <1>· Joplin, MO · Level II walk-around</1>"} c={[<strong></strong>, <span className="text-[#0B1E3F]/60"></span>]} /></span><Trans k={"<0>Out of service · vehicle</0>"} c={[<span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#DC2626]/10 text-[#DC2626]"></span>]} /></div>
+              <div className="text-xs text-[#0B1E3F]/65 mt-1"><Trans k={"• Brake out of adjustment <0>(out of service)</0>"} c={[<strong className="text-[#DC2626]"></strong>]} /></div>
+              <div className="text-xs text-[#0B1E3F]/65">{tr("• Inoperable required lamp")}</div>
             </div>
-            <div className="mt-3 text-[11px] text-[#0B1E3F]/55">Paid plans · plus an email when your FMCSA record changes: insurance, authority, address, phone, email or officers. Example data.</div>
+            <div className="mt-3 text-[11px] text-[#0B1E3F]/55">{tr("Paid plans · plus an email when your FMCSA record changes: insurance, authority, address, phone, email or officers. Example data.")}</div>
           </div>
-          <p className="text-[#0B1E3F]/55 text-sm mb-8 leading-relaxed">Inspections reach FMCSA a few days after they happen. Crash records don&apos;t say who was at fault.</p>
+          <p className="text-[#0B1E3F]/55 text-sm mb-8 leading-relaxed">{tr("Inspections reach FMCSA a few days after they happen. Crash records don't say who was at fault.")}</p>
           <div className="flex flex-col sm:flex-row gap-3">
-            <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">
-              Sign up free &amp; check a carrier <ArrowRight className="w-4 h-4" />
+            <button onClick={() => navigate('signup')} className="px-6 py-3.5 bg-[#0B1E3F] text-white rounded-full font-medium hover:bg-[#0B1E3F]/90 transition inline-flex items-center justify-center gap-2">{tr("Sign up free & check a carrier")}{' '}<ArrowRight className="w-4 h-4" />
             </button>
-            <div className="text-xs text-[#0B1E3F]/55 self-center">Included in every carrier report, on every plan</div>
+            <div className="text-xs text-[#0B1E3F]/55 self-center">{tr("Included in every carrier report, on every plan")}</div>
           </div>
         </div>
 
@@ -16295,18 +16258,18 @@ function InspectionShowcase({ navigate }: { navigate: any }) {
         <div className="bg-white rounded-3xl p-6 md:p-7 card-shadow-lg border border-[#0B1E3F]/10">
           <div className="flex items-start justify-between gap-3 pb-4 mb-4 border-b border-[#0B1E3F]/10">
             <div>
-              <div className="font-semibold">Example Trucking LLC</div>
-              <div className="text-[11px] mono text-[#0B1E3F]/50">Roadside inspections &amp; crashes · last 24 months</div>
+              <div className="font-semibold">{tr("Example Trucking LLC")}</div>
+              <div className="text-[11px] mono text-[#0B1E3F]/50">{tr("Roadside inspections & crashes · last 24 months")}</div>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-[#0B1E3F]/5 text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60 whitespace-nowrap">Example data</span>
+            <Trans k={"<0>Example data</0>"} c={[<span className="px-2 py-0.5 rounded-full bg-[#0B1E3F]/5 text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/60 whitespace-nowrap"></span>]} />
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              { label: 'Inspections', value: '90', sub: '3 in last 30 days', cls: 'bg-[#0B1E3F]/[0.04]', tone: '' },
-              { label: 'Clean', value: '63%', sub: '57 no violations', cls: 'bg-[#16A34A]/[0.07]', tone: 'text-[#16A34A]' },
-              { label: 'Out of service', value: '8', sub: '6 vehicle · 2 driver', cls: 'bg-[#DC2626]/[0.07]', tone: 'text-[#DC2626]' },
-              { label: 'Crashes', value: '3', sub: '1 with injuries', cls: 'bg-[#0B1E3F]/[0.04]', tone: '' },
+              { label: tr("Inspections"), value: '90', sub: tr("3 in last 30 days"), cls: 'bg-[#0B1E3F]/[0.04]', tone: '' },
+              { label: tr("Clean"), value: '63%', sub: tr("57 no violations"), cls: 'bg-[#16A34A]/[0.07]', tone: 'text-[#16A34A]' },
+              { label: tr("Out of service"), value: '8', sub: tr("6 vehicle · 2 driver"), cls: 'bg-[#DC2626]/[0.07]', tone: 'text-[#DC2626]' },
+              { label: tr("Crashes"), value: '3', sub: tr("1 with injuries"), cls: 'bg-[#0B1E3F]/[0.04]', tone: '' },
             ].map((x) => (
               <div key={x.label} className={`p-3 rounded-xl ${x.cls}`}>
                 <div className="text-[9px] mono uppercase tracking-wider text-[#0B1E3F]/55">{x.label}</div>
@@ -16318,12 +16281,12 @@ function InspectionShowcase({ navigate }: { navigate: any }) {
 
           <div className="mt-5" aria-hidden="true">
             <div className="flex items-center justify-between mb-1.5">
-              <div className="text-[11px] text-[#0B1E3F]/60">Inspections per month</div>
+              <div className="text-[11px] text-[#0B1E3F]/60">{tr("Inspections per month")}</div>
               <div className="flex items-center gap-2.5 text-[10px] text-[#0B1E3F]/55">
-                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#16A34A]" />Clean</span>
-                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#F59E0B]" />Violations</span>
-                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#DC2626]" />OOS</span>
-                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#0B1E3F]" />Crash</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#16A34A]" />{tr("Clean")}</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#F59E0B]" />{tr("Violations")}</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#DC2626]" />{tr("OOS")}</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#0B1E3F]" />{tr("Crash")}</span>
               </div>
             </div>
             <div className="flex items-end h-20" style={{ gap: 2 }}>
@@ -16347,7 +16310,7 @@ function InspectionShowcase({ navigate }: { navigate: any }) {
             </div>
           </div>
 
-          <div className="mt-5 text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55 mb-1.5">Latest inspections</div>
+          <div className="mt-5 text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55 mb-1.5">{tr("Latest inspections")}</div>
           <div className="divide-y divide-[#0B1E3F]/5 border border-[#0B1E3F]/10 rounded-xl overflow-hidden text-sm">
             {rows.map((r) => (
               <div key={r.date + r.place}>
@@ -16355,7 +16318,7 @@ function InspectionShowcase({ navigate }: { navigate: any }) {
                   <div className="w-12 flex-shrink-0 font-medium">{r.date}</div>
                   <div className="flex-1 min-w-0">
                     <div className="truncate">{r.place}</div>
-                    <div className="text-[10px] text-[#0B1E3F]/50 truncate">{r.level}</div>
+                    <div className="text-[10px] text-[#0B1E3F]/50 truncate">{tr(r.level)}</div>
                   </div>
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap ${r.cls}`}>{r.result}</span>
                   {r.details ? <ChevronRight className={`w-3.5 h-3.5 text-[#0B1E3F]/35 transition-transform ${open ? 'rotate-90' : ''}`} /> : <span className="w-3.5" />}
@@ -16365,7 +16328,7 @@ function InspectionShowcase({ navigate }: { navigate: any }) {
                     {r.details.map((v) => (
                       <div key={v.desc} className="text-[11px] text-[#0B1E3F]/75 flex items-start gap-2">
                         <span className={`mt-1 w-1.5 h-1.5 rounded-full flex-shrink-0 ${v.oos ? 'bg-[#DC2626]' : 'bg-[#F59E0B]'}`} />
-                        <span>{v.desc}{v.oos && <strong className="text-[#DC2626]"> · out of service</strong>}<span className="text-[#0B1E3F]/40"> · {v.unit}</span></span>
+                        <span>{v.desc}{v.oos && <strong className="text-[#DC2626]">{' '}{tr("· out of service")}</strong>}<span className="text-[#0B1E3F]/40"> · {tr(v.unit)}</span></span>
                       </div>
                     ))}
                   </div>
@@ -16374,14 +16337,13 @@ function InspectionShowcase({ navigate }: { navigate: any }) {
             ))}
           </div>
 
-          <div className="mt-4 text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55 mb-1.5">Crashes</div>
+          <div className="mt-4 text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55 mb-1.5">{tr("Crashes")}</div>
           <div className="flex items-center gap-3 px-3 py-2 border border-[#0B1E3F]/10 rounded-xl text-sm">
-            <div className="w-12 flex-shrink-0 font-medium">Jul 18</div>
-            <div className="flex-1 min-w-0 truncate">Amarillo, TX</div>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F59E0B]/15 text-[#B45309]">1 injury</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#0B1E3F]/5 text-[#0B1E3F]/70">Tow-away</span>
+            <div className="w-12 flex-shrink-0 font-medium">{tr("Jul 18")}</div>
+            <div className="flex-1 min-w-0 truncate">{tr("Amarillo, TX")}</div>
+            <Trans k={"<0>1 injury</0><1>Tow-away</1>"} c={[<span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F59E0B]/15 text-[#B45309]"></span>, <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#0B1E3F]/5 text-[#0B1E3F]/70"></span>]} />
           </div>
-          <div className="mt-3 text-[10px] text-[#0B1E3F]/45">Made-up example. Real reports use FMCSA&apos;s inspection and crash files.</div>
+          <div className="mt-3 text-[10px] text-[#0B1E3F]/45">{tr("Made-up example. Real reports use FMCSA's inspection and crash files.")}</div>
         </div>
       </div>
     </section>
@@ -17848,6 +17810,7 @@ function FlagRow({ sev, title, desc, pts, details, metrics, recommendation, webH
 }
 
 function RiskGauge({ score, size = 'lg' }: any) {
+  const tr = useT();
   const clamped = Math.max(0, Math.min(100, score || 0));
   const theta = Math.PI * (clamped / 100);
   const endX = 100 - 80 * Math.cos(theta);
