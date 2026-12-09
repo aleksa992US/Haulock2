@@ -12396,9 +12396,9 @@ function LoadPlanner({ navigate }: { navigate: any }) {
         </div>
       </div>
 
-      <div className="grid xl:grid-cols-[400px_minmax(0,1fr)] gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[400px_minmax(0,1fr)] gap-6 items-start">
         {/* Inputs */}
-        <form onSubmit={calculate} className="bg-white rounded-3xl border border-[#0B1E3F]/10 p-2 card-shadow">
+        <form onSubmit={calculate} className="bg-white rounded-3xl border border-[#0B1E3F]/10 p-2 card-shadow min-w-0">
           <PlannerStep n={1} title="The load" hint="Drop the rate con and we fill this in, or type it.">
             {/* Rate con upload */}
             {rateConLocked ? (
