@@ -30,14 +30,35 @@ const AUTH_ROUTES = ['login', 'signup', 'pricing'];
 const PUBLIC_ROUTES = ['terms', 'privacy', 'blog', 'about', 'affiliate', 'pdf-forensics'];
 const ALL_ROUTES = [...APP_ROUTES, ...AUTH_ROUTES, ...PUBLIC_ROUTES, 'landing'];
 
+// Pages with translated versions, and the languages each one has. A translated
+// copy lives under a language prefix: /ru is the home page in Russian,
+// /es/pdf-forensics the PDF forensics page in Spanish. Text goes through
+// lib/i18n.tsx; every other page is English only.
+const LOCALIZED_ROUTES: Record<string, Locale[]> = {
+  landing: ['en', 'ru'],
+  'pdf-forensics': ['en', 'es', 'ru'],
+};
+function routeLocales(route: string): Locale[] {
+  return LOCALIZED_ROUTES[route] || ['en'];
+}
+function localizedPath(route: string, locale: Locale): string {
+  const base = route === 'landing' ? '' : `/${route}`;
+  return locale === 'en' || !routeLocales(route).includes(locale) ? (base || '/') : `/${locale}${base}`;
+}
+function stripLocale(pathname: string): string {
+  const parts = (pathname || '/').split('/').filter(Boolean);
+  if (parts[0] && (LOCALES as string[]).includes(parts[0])) parts.shift();
+  return '/' + parts.join('/');
+}
+
 function pathToRoute(pathname: string): string {
-  const seg = (pathname || '/').split('/').filter(Boolean)[0] || 'landing';
+  const seg = stripLocale(pathname).split('/').filter(Boolean)[0] || 'landing';
   return ALL_ROUTES.includes(seg) ? seg : 'landing';
 }
 
 // Pull the second path segment for nested routes (only `/blog/<slug>` for now).
 function pathToSlug(pathname: string): string | null {
-  const parts = (pathname || '/').split('/').filter(Boolean);
+  const parts = stripLocale(pathname).split('/').filter(Boolean);
   return parts.length >= 2 ? parts[1] : null;
 }
 
@@ -192,16 +213,16 @@ export default function Haulock() {
     if (typeof window === 'undefined') return pathToSlug(initialPath || '/');
     return pathToSlug(window.location.pathname);
   });
-  // Landing page language: /es and /ru serve the landing page in Spanish and Russian
-  // (lib/i18n.tsx). It sticks while the visitor browses, so "Home" leads back to /es or /ru;
-  // every other page stays in English.
+  // Language of the translated pages (LOCALIZED_ROUTES), taken from the URL prefix.
+  // It sticks while the visitor browses, so "Home" leads back to /ru; pages
+  // without that language show in English.
   const [locale, setLocale] = useState<Locale>(() => localeFromPath(initialPath));
   useEffect(() => {
     const onPop = () => {
       const r = pathToRoute(window.location.pathname);
       setRoute(r);
       setBlogSlug(pathToSlug(window.location.pathname));
-      if (r === 'landing') setLocale(localeFromPath(window.location.pathname));
+      if (LOCALIZED_ROUTES[r]) setLocale(localeFromPath(window.location.pathname));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -392,7 +413,7 @@ export default function Haulock() {
     }
     const slug = to === 'blog' ? (data?.slug ?? null) : null;
     if (to === 'blog') setBlogSlug(slug);
-    const path = to === 'landing' && locale !== 'en' ? `/${locale}` : routeToPath(to, slug);
+    const path = LOCALIZED_ROUTES[to] ? localizedPath(to, locale) : routeToPath(to, slug);
     if (typeof window !== 'undefined' && window.location.pathname !== path) {
       window.history.pushState({}, '', path);
     }
@@ -400,7 +421,7 @@ export default function Haulock() {
     if (typeof window !== 'undefined') window.scrollTo(0, 0);
   };
 
-  const pageLocale: Locale = route === 'landing' ? locale : 'en';
+  const pageLocale: Locale = routeLocales(route).includes(locale) ? locale : 'en';
   return (
     <LocaleProvider value={pageLocale}>
     <HtmlLang locale={pageLocale} />
@@ -448,13 +469,14 @@ function HtmlLang({ locale }: { locale: Locale }) {
   return null;
 }
 
-// EN · ES · RU on the landing page: a client-side switch to /, /es or /ru.
-function LanguageSwitch({ dark = false, className = '' }: { dark?: boolean; className?: string }) {
+// EN · ES · RU on a translated page: a client-side switch between its languages
+// (LOCALIZED_ROUTES), e.g. /pdf-forensics, /es/pdf-forensics, /ru/pdf-forensics.
+function LanguageSwitch({ route = 'landing', dark = false, className = '' }: { route?: string; dark?: boolean; className?: string }) {
   const locale = useLocale();
   const go = (l: Locale) => (e: React.MouseEvent) => {
     e.preventDefault();
     if (l === locale) return;
-    const path = l === 'en' ? '/' : `/${l}`;
+    const path = localizedPath(route, l);
     try { sessionStorage.setItem('haulock:lang', l); } catch {}
     window.history.pushState({}, '', path);
     window.dispatchEvent(new PopStateEvent('popstate'));
@@ -462,10 +484,10 @@ function LanguageSwitch({ dark = false, className = '' }: { dark?: boolean; clas
   };
   return (
     <div className={`inline-flex items-center rounded-full border p-0.5 text-[11px] mono uppercase tracking-wider ${dark ? 'border-white/20' : 'border-[#0B1E3F]/15 bg-white'} ${className}`} role="group" aria-label="Language">
-      {LOCALES.map((l) => (
+      {routeLocales(route).map((l) => (
         <a
           key={l}
-          href={l === 'en' ? '/' : `/${l}`}
+          href={localizedPath(route, l)}
           hrefLang={l}
           lang={l}
           title={LOCALE_LABELS[l]}
@@ -3297,7 +3319,7 @@ function Nav({ navigate, user, langs = false }: any) {
           <button onClick={() => navigate('blog')} className="hover:text-[#0B1E3F]">{tr("Blog")}</button>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {langs && <LanguageSwitch className="hidden md:inline-flex mr-1" />}
+          {langs && <LanguageSwitch route={typeof langs === 'string' ? langs : 'landing'} className="hidden md:inline-flex mr-1" />}
           {user ? (
             <button
               onClick={() => navigate('dashboard')}
@@ -3463,7 +3485,7 @@ function Footer({ navigate, langs = false }: any) {
               <Logo white />
             </button>
             <div className="text-sm text-white/70 mt-4 max-w-xs">{tr("Know who's on the other end of every rate con.")}</div>
-            {langs && <LanguageSwitch dark className="mt-5" />}
+            {langs && <LanguageSwitch route={typeof langs === 'string' ? langs : 'landing'} dark className="mt-5" />}
           </div>
           {cols.map((col, i) => (
             <div key={i}>
@@ -4374,6 +4396,7 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
 // the change it finds. Loops; holds on the result with reduced motion.
 const SCAN_STEPS = ['Reading the file structure', 'Rebuilding 3 saved versions', 'Comparing every line', 'Found 1 change'];
 function PdfScanAnimation() {
+  const tr = useT();
   const [step, setStep] = useState(0); // 0..3 working, 4..5 showing the result
   useEffect(() => {
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setStep(5); return; }
@@ -4383,18 +4406,18 @@ function PdfScanAnimation() {
   const found = step >= 3 && step <= 6;
   const scanning = step < 3;
   const rows = [
-    { k: 'Pickup', v: 'Dallas, TX' },
-    { k: 'Delivery', v: 'Atlanta, GA' },
-    { k: 'Equipment', v: "53' dry van" },
+    { k: tr("Pickup"), v: tr("Dallas, TX") },
+    { k: tr("Delivery"), v: tr("Atlanta, GA") },
+    { k: tr("Equipment"), v: tr("53' dry van") },
   ];
   return (
     <div className="relative max-w-lg mx-auto lg:mr-0">
       <div className="flex items-center justify-between gap-3 mb-8 pr-8">
         <span className="text-[10px] mono uppercase tracking-[0.18em] text-white/55 flex items-center gap-2">
           <span className={`w-1.5 h-1.5 rounded-full ${scanning ? 'bg-[#4ADE80] animate-pulse' : 'bg-[#DC2626]'}`} />
-          {scanning ? 'Checking…' : 'Check complete'}
+          {scanning ? tr("Checking…") : tr("Check complete")}
         </span>
-        <span className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] mono uppercase tracking-wider text-white/60">Example</span>
+        <Trans k={"<0>Example</0>"} c={[<span className="px-2 py-0.5 rounded-full border border-white/20 text-[10px] mono uppercase tracking-wider text-white/60"></span>]} />
       </div>
 
       {/* The saved versions fan out behind the page while they're rebuilt. */}
@@ -4409,10 +4432,10 @@ function PdfScanAnimation() {
           <div className="px-5 py-4 bg-[#F5F3EE] border-b border-[#0B1E3F]/10 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#FF6B35]/10 flex items-center justify-center shrink-0"><FileText className="w-5 h-5 text-[#FF6B35]" /></div>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold truncate">rate-con-load-4821.pdf</div>
-              <div className="text-[11px] mono text-[#0B1E3F]/55 truncate">{step >= 1 ? '3 saved versions' : 'Reading…'} · 1 page</div>
+              <div className="text-sm font-semibold truncate">{tr("rate-con-load-4821.pdf")}</div>
+              <div className="text-[11px] mono text-[#0B1E3F]/55 truncate"><Trans k={"{0} · 1 page"} v={[step >= 1 ? tr("3 saved versions") : tr("Reading…")]} /></div>
             </div>
-            <span className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] mono uppercase tracking-wider font-semibold transition-all duration-500 ${found ? 'bg-[#DC2626]/10 text-[#DC2626] opacity-100 scale-100' : 'opacity-0 scale-90'}`}>Likely edited · 85</span>
+            <Trans k={"<0>Likely edited · 85</0>"} c={[<span className={`shrink-0 max-w-[8.5rem] text-center leading-tight px-2.5 py-1 rounded-full text-[10px] mono uppercase tracking-wider font-semibold transition-all duration-500 ${found ? 'bg-[#DC2626]/10 text-[#DC2626] opacity-100 scale-100' : 'opacity-0 scale-90'}`}></span>]} />
           </div>
 
           <div className="relative p-5">
@@ -4422,23 +4445,21 @@ function PdfScanAnimation() {
                 <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#FF6B35]/10 to-transparent" />
               </div>
             )}
-            <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/45 mb-2">Rate confirmation · Load #4821</div>
+            <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/45 mb-2">{tr("Rate confirmation · Load #4821")}</div>
             {rows.map((r) => (
               <div key={r.k} className="flex justify-between text-sm py-2 border-b border-dashed border-[#0B1E3F]/10">
                 <span className="text-[#0B1E3F]/60">{r.k}</span><span className="font-medium">{r.v}</span>
               </div>
             ))}
             <div className={`relative flex items-center justify-between gap-3 text-sm py-2.5 px-3 -mx-3 mt-1 rounded-xl transition-all duration-500 ${found ? 'bg-[#DC2626]/[0.07] ring-2 ring-[#DC2626]' : step === 2 ? 'bg-[#FF6B35]/[0.08]' : ''}`}>
-              <span className="text-[#0B1E3F]/60">Line haul</span>
+              <Trans k={"<0>Line haul</0>"} c={[<span className="text-[#0B1E3F]/60"></span>]} />
               <span className="flex items-center gap-2 whitespace-nowrap">
                 <span className={`transition-all duration-500 ${found ? 'line-through text-[#0B1E3F]/40 text-xs' : 'max-w-0 opacity-0 overflow-hidden'}`}>$3,100.00</span>
                 <span className={`font-semibold ${found ? 'text-[#DC2626]' : ''}`}>$2,500.00</span>
               </span>
               <span className={`absolute -bottom-4 right-3 px-2.5 py-1 rounded-lg bg-[#DC2626] text-white text-sm font-semibold shadow-lg transition-all duration-500 whitespace-nowrap ${found ? 'opacity-100 -rotate-3 scale-100' : 'opacity-0 scale-50'}`}>&minus;$600</span>
             </div>
-            <div className={`text-xs text-[#0B1E3F]/60 mt-5 pr-16 transition-opacity duration-500 ${found ? 'opacity-100' : 'opacity-0'}`}>
-              The original $3,100.00 is still inside the file, in version 1. Changed in version 3 with an online editor.
-            </div>
+            <div className={`text-xs text-[#0B1E3F]/60 mt-5 pr-16 transition-opacity duration-500 ${found ? 'opacity-100' : 'opacity-0'}`}>{tr("The original $3,100.00 is still inside the file, in version 1. Changed in version 3 with an online editor.")}</div>
           </div>
 
           {/* The steps, ticked off as they finish. */}
@@ -4450,7 +4471,7 @@ function PdfScanAnimation() {
                 <div key={s} className={`flex items-center gap-2 text-[11px] mono transition-opacity duration-300 ${done || active ? 'opacity-100' : 'opacity-35'}`}>
                   {done ? (i === 3 ? <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />)
                     : <span className={`w-3.5 h-3.5 rounded-full border border-white/40 shrink-0 ${active ? 'border-t-[#FF6B35] animate-spin' : ''}`} />}
-                  <span className="truncate">{s}</span>
+                  <span className="truncate">{tr(s)}</span>
                 </div>
               );
             })}
@@ -4462,54 +4483,58 @@ function PdfScanAnimation() {
 }
 
 function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) {
+  const tr = useT();
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const original = document.title;
-    document.title = 'PDF forensics: check if your rate con was edited · Haulock';
-    setMeta('description', 'Upload a rate con PDF and see in seconds if it was edited, what changed and where. Try it free, then $2.99 a check with a broker lookup. No subscription.');
+    // On the way out, the site's default title (the server title of this
+    // page, in whichever language, would stick to the next page otherwise).
+    const original = 'Haulock: Verify any broker or carrier. Stop freight fraud.';
+    document.title = tr("PDF forensics: check if your rate con was edited · Haulock");
+    setMeta('description', tr('Upload a rate con PDF and see in seconds if it was edited, what changed and where. Try it free, then $2.99 a check with a broker lookup. No subscription.'));
     return () => { document.title = original; };
-  }, []);
+  }, [tr]);
   const start = () => (user ? navigate('verify', { tab: 'forensics' }) : navigate('signup'));
-  const cta = user ? 'Check a PDF' : 'Check a PDF free';
+  const cta = user ? tr("Check a PDF") : tr("Check a PDF free");
   const stats = [
-    { v: 'Seconds', k: 'from upload to answer' },
-    { v: '0', k: 'files stored on our servers' },
-    { v: '1 free', k: 'check for every new account' },
-    { v: '$2.99', k: 'a check after that' },
+    { v: tr("Seconds"), k: tr("from upload to answer") },
+    { v: '0', k: tr("files stored on our servers") },
+    { v: tr("1 free"), k: tr("check for every new account") },
+    { v: '$2.99', k: tr("a check after that") },
   ];
   const steps = [
-    { icon: Upload, t: 'Drop the PDF', d: 'The rate con as the broker or your company sent it, up to 15 MB. Not a screenshot: a picture has no history inside it.' },
-    { icon: ScanLine, t: 'We look inside the file', d: 'Every saved version is rebuilt and compared line by line, and the page is checked for cover-ups.' },
-    { icon: Eye, t: 'See what changed and where', d: 'The before and after in plain English, with every finding boxed on a preview of your page.' },
+    { icon: Upload, t: tr("Drop the PDF"), d: tr("The rate con as the broker or your company sent it, up to 15 MB. Not a screenshot: a picture has no history inside it.") },
+    { icon: ScanLine, t: tr("We look inside the file"), d: tr("Every saved version is rebuilt and compared line by line, and the page is checked for cover-ups.") },
+    { icon: Eye, t: tr("See what changed and where"), d: tr("The before and after in plain English, with every finding boxed on a preview of your page.") },
   ];
   const finds = [
-    'Text changed in a later save',
-    'White-out boxes with new text on top',
-    'Text boxes typed over the page',
-    'Hidden or invisible text',
-    'Changes made after signing',
-    'Pages removed in a later save',
-    'Online editors in the file history',
-    'Dates that don’t add up',
-    'What’s normal, so a clean file reads clean',
+    tr("Text changed in a later save"),
+    tr("White-out boxes with new text on top"),
+    tr("Text boxes typed over the page"),
+    tr("Hidden or invisible text"),
+    tr("Changes made after signing"),
+    tr("Pages removed in a later save"),
+    tr("Online editors in the file history"),
+    tr("Dates that don’t add up"),
+    tr("What’s normal, so a clean file reads clean"),
   ];
   const who = [
-    { icon: Truck, t: 'Drivers on percentage pay', d: 'If you’re paid 25% of the load, or 88% as a leased owner-operator, the rate con you’re shown is your paycheck. Make sure it’s the one the broker sent.' },
-    { icon: UserCheck, t: 'Owner-operators', d: 'Booking your own freight? Check the rate con before you sign, and look up the broker that sent it. The lookup comes with every check.' },
-    { icon: Building2, t: 'Dispatchers and small carriers', d: 'Check every rate con before it goes to a driver, so nobody can say the number was changed on your end.' },
+    { icon: Truck, t: tr("Drivers on percentage pay"), d: tr("If you’re paid 25% of the load, or 88% as a leased owner-operator, the rate con you’re shown is your paycheck. Make sure it’s the one the broker sent.") },
+    { icon: UserCheck, t: tr("Owner-operators"), d: tr("Booking your own freight? Check the rate con before you sign, and look up the broker that sent it. The lookup comes with every check.") },
+    { icon: Building2, t: tr("Dispatchers and small carriers"), d: tr("Check every rate con before it goes to a driver, so nobody can say the number was changed on your end.") },
   ];
   const faq = [
-    { q: 'Is my file stored?', a: 'No. The PDF is checked and not stored on our servers. No AI reads it: the check looks at how the file itself was built and saved.' },
-    { q: 'Do I need a subscription?', a: 'No. Try 1 check free, then buy checks only when you need them. Credits never expire.' },
-    { q: 'What if my PDF can’t be read?', a: 'If it’s password-protected or broken, you get the credit back.' },
-    { q: 'Will it flag an honest rate con?', a: 'It tells you what’s normal too, like filled-in form fields, signatures and scans, so a clean file reads clean.' },
-    { q: 'Can it tell who made the edit?', a: 'No. It checks only the file you upload, so it can\u2019t say whether a change was made by the broker, a dispatcher or anyone else who had the file before you. It shows what changed and where.' },
-    { q: 'What if it finds an edit?', a: 'Keep both versions and get the rate con straight from the broker. Confirm the rate on the phone number FMCSA has for them. Rates do get renegotiated, so ask before you accuse.' },
+    { q: tr("Is my file stored?"), a: tr("No. The PDF is checked and not stored on our servers. No AI reads it: the check looks at how the file itself was built and saved.") },
+    { q: tr("Do I need a subscription?"), a: tr("No. Try 1 check free, then buy checks only when you need them. Credits never expire.") },
+    { q: tr("What if my PDF can’t be read?"), a: tr("If it’s password-protected or broken, you get the credit back.") },
+    { q: tr("Will it flag an honest rate con?"), a: tr("It tells you what’s normal too, like filled-in form fields, signatures and scans, so a clean file reads clean.") },
+    { q: tr("Can it tell who made the edit?"), a: tr("No. It checks only the file you upload, so it can’t say whether a change was made by the broker, a dispatcher or anyone else who had the file before you. It shows what changed and where.") },
+    { q: tr("What if it finds an edit?"), a: tr("Keep both versions and get the rate con straight from the broker. Confirm the rate on the phone number FMCSA has for them. Rates do get renegotiated, so ask before you accuse.") },
   ];
   return (
     <div className="min-h-screen bg-[#F5F3EE] text-[#0B1E3F]">
-      <Nav navigate={navigate} user={user} />
+      <Nav navigate={navigate} user={user} langs="pdf-forensics" />
 
+      <div className="md:hidden flex justify-end px-4 pt-4"><LanguageSwitch route="pdf-forensics" /></div>
       <section className="px-4 sm:px-6 pt-6 pb-10">
         <div className="relative max-w-7xl mx-auto rounded-[2rem] overflow-hidden bg-[#0B1E3F] card-shadow-lg">
           <div className="absolute inset-0 grid-bg-dark opacity-50 pointer-events-none" />
@@ -4518,24 +4543,16 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
           <div className="relative grid lg:grid-cols-12 gap-10 lg:gap-12 items-center px-6 sm:px-10 lg:px-14 py-14 lg:py-20">
             <div className="lg:col-span-6 min-w-0 fade-up fade-up-1">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 border border-white/15 backdrop-blur text-white rounded-full text-xs mono uppercase tracking-wider mb-6">
-                <Sparkles className="w-3.5 h-3.5 text-[#FF6B35]" /> PDF forensics · Pay as you go
-              </div>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5">
-                Was your rate con <span className="serif italic bg-gradient-to-r from-[#FFD9C7] to-[#FF6B35] bg-clip-text text-transparent pr-1">edited?</span>
+                <Sparkles className="w-3.5 h-3.5 text-[#FF6B35]" />{' '}{tr("PDF forensics · Pay as you go")}</div>
+              <h1 className="text-4xl md:text-5xl lg:text-6xl leading-[0.98] tracking-tight text-white mb-5"><Trans k={"Was your rate con <0>edited?</0>"} c={[<span className="serif italic bg-gradient-to-r from-[#FFD9C7] to-[#FF6B35] bg-clip-text text-transparent pr-1"></span>]} />
               </h1>
-              <p className="text-lg text-white/70 max-w-xl mb-4 leading-relaxed">
-                A changed number looks exactly like the real one. You can&apos;t tell by reading it. You can tell by looking inside the file.
-              </p>
-              <p className="text-base text-white/55 max-w-xl mb-8 leading-relaxed">
-                Upload the PDF and in a few seconds Haulock shows if it was changed, what changed and where, with the before and after.
-              </p>
+              <p className="text-lg text-white/70 max-w-xl mb-4 leading-relaxed">{tr("A changed number looks exactly like the real one. You can't tell by reading it. You can tell by looking inside the file.")}</p>
+              <p className="text-base text-white/55 max-w-xl mb-8 leading-relaxed">{tr("Upload the PDF and in a few seconds Haulock shows if it was changed, what changed and where, with the before and after.")}</p>
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 <button onClick={start} className="group relative px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition inline-flex items-center justify-center gap-2 shadow-[0_10px_40px_-8px_rgba(255,107,53,0.7)] whitespace-nowrap">
                   {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
                 </button>
-                <div className="text-sm text-white/60 leading-snug">
-                  Then <strong className="text-white">$2.99 a check</strong>, broker lookup included.<br className="hidden sm:block" /> No subscription.
-                </div>
+                <div className="text-sm text-white/60 leading-snug"><Trans k={"Then <0>$2.99 a check</0>, broker lookup included.<1/> No subscription."} c={[<strong className="text-white"></strong>, <br className="hidden sm:block" />]} /></div>
               </div>
             </div>
             <div className="lg:col-span-6 min-w-0 fade-up fade-up-3">
@@ -4561,11 +4578,9 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
       <section className="px-6 pb-20">
         <div className="max-w-5xl mx-auto">
           <Reveal className="text-center mb-10">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">How it works</div>
-            <h2 className="text-3xl md:text-4xl mb-4">Three steps. <span className="serif italic">A few seconds.</span></h2>
-            <p className="text-[#0B1E3F]/60 max-w-2xl mx-auto leading-relaxed">
-              When most programs save changes to a PDF, they add them to the end and keep the original underneath. So the earlier version of your rate con is often still inside the file, word for word. Haulock finds it.
-            </p>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">{tr("How it works")}</div>
+            <h2 className="text-3xl md:text-4xl mb-4"><Trans k={"Three steps. <0>A few seconds.</0>"} c={[<span className="serif italic"></span>]} /></h2>
+            <p className="text-[#0B1E3F]/60 max-w-2xl mx-auto leading-relaxed">{tr("When most programs save changes to a PDF, they add them to the end and keep the original underneath. So the earlier version of your rate con is often still inside the file, word for word. Haulock finds it.")}</p>
           </Reveal>
           <div className="grid md:grid-cols-3 gap-4">
             {steps.map((s, i) => {
@@ -4586,15 +4601,13 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
           </div>
           <Reveal delay={150}>
             <div className="mt-6 bg-white rounded-2xl border border-[#0B1E3F]/10 p-6 card-shadow">
-              <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/50 mb-3">What it catches</div>
+              <div className="text-[10px] mono uppercase tracking-[0.18em] text-[#0B1E3F]/50 mb-3">{tr("What it catches")}</div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2.5">
                 {finds.map((f) => (
                   <div key={f} className="flex items-start gap-2.5 text-sm"><CheckCircle2 className="w-4 h-4 text-[#16A34A] mt-0.5 shrink-0" /><span>{f}</span></div>
                 ))}
               </div>
-              <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 text-xs text-[#0B1E3F]/55 leading-relaxed">
-                The check is based only on the file you upload. It shows what changed in that file, not who changed it or whether it happened before or after the broker sent it.
-              </div>
+              <div className="mt-5 pt-4 border-t border-[#0B1E3F]/10 text-xs text-[#0B1E3F]/55 leading-relaxed">{tr("The check is based only on the file you upload. It shows what changed in that file, not who changed it or whether it happened before or after the broker sent it.")}</div>
             </div>
           </Reveal>
         </div>
@@ -4605,28 +4618,24 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
         <div className="aurora-a absolute top-0 right-1/4 w-[24rem] h-[24rem] rounded-full bg-[#FF6B35]/20 blur-[120px] pointer-events-none" />
         <div className="relative max-w-5xl mx-auto grid lg:grid-cols-2 gap-10 items-center">
           <Reveal>
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">Why it matters</div>
-            <h2 className="text-3xl md:text-4xl mb-5">One number. <span className="serif italic text-[#FFD9C7]">Hundreds of dollars.</span></h2>
-            <p className="text-white/65 leading-relaxed mb-4">
-              A rate con is a PDF, and a PDF takes about thirty seconds to change in a free online editor. Most companies are honest. But if you never see the broker&apos;s copy, you have no way to know.
-            </p>
-            <p className="text-white/65 leading-relaxed">
-              Say the broker pays $3,100 and the rate con you&apos;re shown says $2,500. Here is what that one load costs you.
-            </p>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">{tr("Why it matters")}</div>
+            <h2 className="text-3xl md:text-4xl mb-5"><Trans k={"One number. <0>Hundreds of dollars.</0>"} c={[<span className="serif italic text-[#FFD9C7]"></span>]} /></h2>
+            <p className="text-white/65 leading-relaxed mb-4">{tr("A rate con is a PDF, and a PDF takes about thirty seconds to change in a free online editor. Most companies are honest. But if you never see the broker's copy, you have no way to know.")}</p>
+            <p className="text-white/65 leading-relaxed">{tr("Say the broker pays $3,100 and the rate con you're shown says $2,500. Here is what that one load costs you.")}</p>
           </Reveal>
           <Reveal delay={150}>
             <div className="bg-white/[0.06] border border-white/10 rounded-2xl p-6 backdrop-blur">
               {[
-                { k: 'Line haul cut', v: '$600' },
-                { k: 'Leased owner-operator at 88%', v: '$528 less' },
-                { k: 'Company driver at 25%', v: '$150 less' },
+                { k: tr("Line haul cut"), v: '$600' },
+                { k: tr("Leased owner-operator at 88%"), v: tr("$528 less") },
+                { k: tr("Company driver at 25%"), v: tr("$150 less") },
               ].map((r) => (
                 <div key={r.k} className="flex items-center justify-between py-3 border-b border-white/10">
                   <span className="text-white/70 text-sm">{r.k}</span><span className="text-lg font-semibold text-[#FCA5A5]">{r.v}</span>
                 </div>
               ))}
               <div className="flex items-center justify-between pt-4">
-                <span className="text-white text-sm font-semibold">The check</span><span className="serif italic text-4xl text-[#4ADE80]">$2.99</span>
+                <Trans k={"<0>The check</0><1>$2.99</1>"} c={[<span className="text-white text-sm font-semibold"></span>, <span className="serif italic text-4xl text-[#4ADE80]"></span>]} />
               </div>
             </div>
           </Reveal>
@@ -4636,8 +4645,8 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
       <section className="px-6 py-20">
         <div className="max-w-5xl mx-auto">
           <Reveal className="text-center mb-10">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">Who it&apos;s for</div>
-            <h2 className="text-3xl md:text-4xl">Anyone paid by <span className="serif italic">the number on the page.</span></h2>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">{tr("Who it's for")}</div>
+            <h2 className="text-3xl md:text-4xl"><Trans k={"Anyone paid by <0>the number on the page.</0>"} c={[<span className="serif italic"></span>]} /></h2>
           </Reveal>
           <div className="grid md:grid-cols-3 gap-4">
             {who.map((w, i) => {
@@ -4659,9 +4668,9 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
       <section className="px-6 py-20 bg-white border-y border-[#0B1E3F]/10">
         <div className="max-w-5xl mx-auto">
           <Reveal className="text-center mb-10">
-            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">Pay as you go</div>
-            <h2 className="text-3xl md:text-4xl mb-3">Buy just what you need.</h2>
-            <p className="text-[#0B1E3F]/60">Try it free first. Credits never expire. Booking a load from a broker you don&apos;t know? The full load adds a full rate con check and a load plan.</p>
+            <div className="text-xs mono uppercase tracking-[0.2em] text-[#FF6B35] mb-3">{tr("Pay as you go")}</div>
+            <h2 className="text-3xl md:text-4xl mb-3">{tr("Buy just what you need.")}</h2>
+            <p className="text-[#0B1E3F]/60">{tr("Try it free first. Credits never expire. Booking a load from a broker you don't know? The full load adds a full rate con check and a load plan.")}</p>
           </Reveal>
           <Reveal delay={100}><PaygPackages navigate={navigate} user={user} /></Reveal>
         </div>
@@ -4669,7 +4678,7 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
 
       <section className="px-6 py-20">
         <div className="max-w-4xl mx-auto">
-          <Reveal><h2 className="text-3xl md:text-4xl text-center mb-8">Questions</h2></Reveal>
+          <Reveal><h2 className="text-3xl md:text-4xl text-center mb-8">{tr("Questions")}</h2></Reveal>
           <div className="grid sm:grid-cols-2 gap-4">
             {faq.map((x, i) => (
               <Reveal key={x.q} delay={(i % 2) * 100}>
@@ -4689,8 +4698,8 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
             <div className="absolute inset-0 grid-bg-dark opacity-50 pointer-events-none" />
             <div className="aurora-b absolute -bottom-32 left-1/3 w-[24rem] h-[24rem] rounded-full bg-[#FF6B35]/25 blur-[120px] pointer-events-none" />
             <div className="relative">
-              <h2 className="text-3xl md:text-5xl text-white mb-4">Check the rate con <span className="serif italic text-[#FFD9C7]">before you haul.</span></h2>
-              <p className="text-white/60 mb-8">A few seconds and $2.99. Your first check is free.</p>
+              <h2 className="text-3xl md:text-5xl text-white mb-4"><Trans k={"Check the rate con <0>before you haul.</0>"} c={[<span className="serif italic text-[#FFD9C7]"></span>]} /></h2>
+              <p className="text-white/60 mb-8">{tr("A few seconds and $2.99. Your first check is free.")}</p>
               <button onClick={start} className="group px-7 py-4 bg-[#FF6B35] text-white text-base font-semibold rounded-full hover:bg-[#FF6B35]/90 transition inline-flex items-center justify-center gap-2 shadow-[0_10px_40px_-8px_rgba(255,107,53,0.7)]">
                 {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
               </button>
@@ -4699,7 +4708,7 @@ function PdfForensicsLanding({ navigate, user }: { navigate: any; user?: any }) 
         </Reveal>
       </section>
 
-      <Footer navigate={navigate} />
+      <Footer navigate={navigate} langs="pdf-forensics" />
     </div>
   );
 }
