@@ -76,7 +76,18 @@ export async function GET(req: Request) {
   }
 
   orders.sort((a, b) => b.at - a.at);
-  const body = { ...summarizeRevenue(byMonth, allTime), recentOrders: orders.slice(0, 25), paygNote, truncated, computedAt: new Date().toISOString() };
+  // Money per day for the last 90 days (Eastern time), after refunds, for the
+  // sales chart in Admin → Stats & analytics. Cents.
+  const dayKey = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
+  const dailyMap = new Map<string, { day: string; subscription: number; payg: number; orders: number }>();
+  for (let i = 89; i >= 0; i -= 1) { const k = dayKey(Date.now() - i * 86_400_000); dailyMap.set(k, { day: k, subscription: 0, payg: 0, orders: 0 }); }
+  for (const o of orders) {
+    const row = dailyMap.get(dayKey(o.at * 1000));
+    if (!row) continue;
+    row[o.kind === 'payg' ? 'payg' : 'subscription'] += Math.max(0, o.amount - o.refunded);
+    row.orders += 1;
+  }
+  const body = { ...summarizeRevenue(byMonth, allTime), recentOrders: orders.slice(0, 25), daily: Array.from(dailyMap.values()), paygNote, truncated, computedAt: new Date().toISOString() };
   cache = { at: Date.now(), body };
   return NextResponse.json(body);
 }

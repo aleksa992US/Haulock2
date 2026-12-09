@@ -9848,7 +9848,7 @@ function SalesCampaigns() {
   );
 }
 
-type AdminTab = 'overview' | 'users' | 'affiliates' | 'fmcsa' | 'data' | 'newsletter' | 'emails' | 'support' | 'reports';
+type AdminTab = 'overview' | 'analytics' | 'users' | 'affiliates' | 'fmcsa' | 'data' | 'newsletter' | 'emails' | 'support' | 'reports';
 
 type PlanFilter = 'all' | 'free' | 'carrier' | 'team' | 'fleet';
 type RoleFilter = 'all' | 'admin' | 'affiliate' | 'regular';
@@ -10013,6 +10013,306 @@ function CancellationDetails({ b, planNow }: { b: any; planNow: string }) {
           <span className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/50 mr-2">Reason</span>{b.cancelReason}
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Admin → Stats & analytics ───────────────────────────────────────────
+// Growth (our database), sales & funnel (Stripe + the credits ledger), and
+// website traffic (Google Analytics 4). One range switch drives all three.
+
+type StatSeries = { key: string; label: string; color: string };
+const STAT_NAVY = '#0B1E3F';
+// Two-series sales stack. Checked with the dataviz palette validator: both
+// pass lightness, chroma and colorblind separation; orange is under 3:1 on
+// white, so the chart always has a legend, a readout and a table view.
+const SALES_SERIES: StatSeries[] = [
+  { key: 'subscription', label: 'Subscriptions', color: '#257de0' },
+  { key: 'payg', label: 'Pay as you go', color: '#f47230' },
+];
+
+const statDayLabel = (day: string, withYear = false) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+};
+
+// Bars per day. One series → no legend (the title names it); two or more →
+// a legend above, stacked with a 2px white gap between segments. The whole
+// day column is the hover target; the readout above the chart shows every
+// series for that day, and "Show as a table" has every value.
+function StatDailyBars({ title, rows, series, format = (n: number) => n.toLocaleString('en-US'), height = 120 }: {
+  title: string;
+  rows: any[];
+  series: StatSeries[];
+  format?: (n: number) => string;
+  height?: number;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const sum = (r: any) => series.reduce((s, x) => s + (Number(r?.[x.key]) || 0), 0);
+  const max = Math.max(1, ...rows.map(sum));
+  const total = rows.reduce((s, r) => s + sum(r), 0);
+  const h = hover != null ? rows[hover] : null;
+  const ticks = rows.length > 1 ? [0, Math.floor((rows.length - 1) / 2), rows.length - 1] : [0];
+  return (
+    <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-5 card-shadow text-[#0B1E3F]">
+      <div className="flex items-baseline justify-between gap-3 mb-1 flex-wrap">
+        <div className="text-sm font-semibold">{title}</div>
+        <div className="text-xs text-[#0B1E3F]/55"><span className="mono font-semibold text-[#0B1E3F]">{format(total)}</span> in {rows.length} days</div>
+      </div>
+      {series.length > 1 && (
+        <div className="flex gap-4 text-xs text-[#0B1E3F]/70 mb-1">
+          {series.map((s) => <span key={s.key} className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: s.color }} />{s.label}</span>)}
+        </div>
+      )}
+      <div className="h-5 text-xs text-[#0B1E3F]/60 mono">
+        {h && (
+          <span>
+            {statDayLabel(h.day, true)}:{' '}
+            {series.length > 1
+              ? series.map((s, i) => <span key={s.key}>{i > 0 && ' · '}<span className="font-semibold text-[#0B1E3F]">{format(Number(h[s.key]) || 0)}</span> {s.label.toLowerCase()}</span>)
+              : <span className="font-semibold text-[#0B1E3F]">{format(sum(h))}</span>}
+          </span>
+        )}
+      </div>
+      <div className="relative flex items-end border-b border-[#0B1E3F]/10" style={{ height, gap: rows.length > 60 ? 1 : 2 }} role="img" aria-label={`${title}: ${format(total)} in ${rows.length} days`} onMouseLeave={() => setHover(null)}>
+        {rows.map((r, i) => {
+          const v = sum(r);
+          return (
+            <div key={r.day} className="flex-1 h-full flex items-end justify-center cursor-default" onMouseEnter={() => setHover(i)}>
+              <div className="w-full flex flex-col-reverse" style={{ maxWidth: 24, height: `${v > 0 ? Math.max(2, (v / max) * 100) : 0}%`, gap: series.length > 1 ? 2 : 0, opacity: hover == null || hover === i ? 1 : 0.55 }}>
+                {series.map((s, si) => {
+                  const sv = Number(r[s.key]) || 0;
+                  if (!sv) return null;
+                  const isTop = series.slice(si + 1).every((x) => !(Number(r[x.key]) || 0));
+                  return <div key={s.key} style={{ flexGrow: sv, flexBasis: 0, minHeight: 2, background: s.color, borderRadius: isTop ? '4px 4px 0 0' : 0 }} />;
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="relative h-4 mt-1 text-[10px] mono text-[#0B1E3F]/45">
+        {ticks.map((t, i) => (
+          <span key={t} className="absolute whitespace-nowrap" style={{ left: `${((t + 0.5) / rows.length) * 100}%`, transform: i === 0 ? 'translateX(-10%)' : i === ticks.length - 1 ? 'translateX(-90%)' : 'translateX(-50%)' }}>{statDayLabel(rows[t].day)}</span>
+        ))}
+      </div>
+      <details className="mt-2 text-sm">
+        <summary className="cursor-pointer text-xs text-[#0B1E3F]/60 hover:text-[#0B1E3F]">Show as a table</summary>
+        <div className="max-h-64 overflow-auto mt-2">
+          <table className="w-full text-xs">
+            <thead><tr className="text-left text-[#0B1E3F]/55 mono uppercase tracking-wider"><th className="py-1.5">Day</th>{series.map((s) => <th key={s.key} className="text-right">{s.label}</th>)}{series.length > 1 && <th className="text-right">Total</th>}</tr></thead>
+            <tbody>
+              {[...rows].reverse().map((r) => (
+                <tr key={r.day} className="border-t border-[#0B1E3F]/5"><td className="py-1.5">{statDayLabel(r.day, true)}</td>{series.map((s) => <td key={s.key} className="text-right mono">{format(Number(r[s.key]) || 0)}</td>)}{series.length > 1 && <td className="text-right mono font-semibold">{format(sum(r))}</td>}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+// A headline number with the change from the period before.
+function StatTile({ label, value, prev, days, note, format = (n: number) => n.toLocaleString('en-US') }: { label: string; value: number | null; prev?: number | null; days?: number; note?: string; format?: (n: number) => string }) {
+  let change: React.ReactNode = null;
+  if (value != null && prev != null && days) {
+    if (prev === 0) change = value > 0 ? <span className="text-[#16A34A]">new · none the {days} days before</span> : <span>none the {days} days before either</span>;
+    else {
+      const pct = Math.round(((value - prev) / prev) * 100);
+      change = <span><span className={pct > 0 ? 'text-[#16A34A] font-semibold' : pct < 0 ? 'text-[#DC2626] font-semibold' : ''}>{pct > 0 ? '▲' : pct < 0 ? '▼' : ''} {Math.abs(pct)}%</span> vs {format(prev)} the {days} days before</span>;
+    }
+  }
+  return (
+    <div className="p-4 bg-white border border-[#0B1E3F]/10 rounded-xl">
+      <div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55">{label}</div>
+      <div className="text-2xl font-semibold mt-1">{value == null ? '—' : format(value)}</div>
+      {(change || note) && <div className="text-[11px] text-[#0B1E3F]/55 mt-0.5 leading-snug">{change || note}</div>}
+    </div>
+  );
+}
+
+function StatSection({ title, sub, children, right }: { title: string; sub?: string; children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-end justify-between gap-3 flex-wrap">
+        <div>
+          <h2 className="text-2xl serif italic">{title}</h2>
+          {sub && <p className="text-sm text-[#0B1E3F]/55 mt-0.5">{sub}</p>}
+        </div>
+        {right}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// Ranked list with an inline bar (one series, so one color, no legend).
+function StatRankList({ title, rows, valueLabel }: { title: string; rows: { label: string; value: number; sub?: string }[]; valueLabel: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-5 card-shadow text-[#0B1E3F]">
+      <div className="flex items-baseline justify-between mb-3"><div className="text-sm font-semibold">{title}</div><div className="text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/50">{valueLabel}</div></div>
+      {rows.length === 0 ? <div className="text-sm text-[#0B1E3F]/50">No data in this period.</div> : (
+        <div className="space-y-2">
+          {rows.map((r) => (
+            <div key={r.label} title={r.sub}>
+              <div className="flex justify-between gap-3 text-xs"><span className="truncate">{r.label}</span><span className="mono font-semibold">{r.value.toLocaleString('en-US')}</span></div>
+              <div className="h-1.5 mt-1 rounded-full bg-[#0B1E3F]/[0.06]"><div className="h-full rounded-full" style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%`, background: STAT_NAVY }} /></div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AnalyticsAdminPanel() {
+  const [days, setDays] = useState<7 | 30 | 90>(30);
+  const [stats, setStats] = useState<any | null>(null);
+  const [revenue, setRevenue] = useState<any | null>(null);
+  const [ga, setGa] = useState<any | null>(null);
+  const [errors, setErrors] = useState<{ stats?: string; revenue?: string; ga?: string }>({});
+  const [loading, setLoading] = useState(false);
+
+  const getJson = async (url: string) => {
+    const r = await fetch(url);
+    const j = await r.json().catch(() => null);
+    if (!r.ok && !(j && j.configured === true && j.error)) throw new Error(j?.error || `Failed (${r.status})`);
+    return j;
+  };
+  const load = async (fresh = false) => {
+    setLoading(true);
+    const q = `days=${days}${fresh ? '&fresh=1' : ''}`;
+    const [s, r, g] = await Promise.allSettled([
+      getJson(`/api/admin/analytics?${q}`),
+      getJson(`/api/admin/revenue${fresh ? '?fresh=1' : ''}`),
+      getJson(`/api/admin/ga4?${q}`),
+    ]);
+    setStats(s.status === 'fulfilled' ? s.value : null);
+    setRevenue(r.status === 'fulfilled' ? r.value : null);
+    setGa(g.status === 'fulfilled' ? g.value : null);
+    setErrors({
+      stats: s.status === 'rejected' ? s.reason?.message : undefined,
+      revenue: r.status === 'rejected' ? r.reason?.message : undefined,
+      ga: g.status === 'rejected' ? g.reason?.message : g.value?.error,
+    });
+    setLoading(false);
+  };
+  useEffect(() => { load(); }, [days]);
+
+  const money = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: cents >= 100000 ? 0 : 2 }).format((cents || 0) / 100);
+  const t = stats?.total;
+  const p = stats?.prev;
+  const salesRows: any[] = (revenue?.daily || []).slice(-days);
+  const salesTotal = salesRows.reduce((s, r) => s + r.subscription + r.payg, 0);
+  const prevSalesRows: any[] = days <= 45 ? (revenue?.daily || []).slice(-2 * days, -days) : [];
+  const prevSales = prevSalesRows.length === days ? prevSalesRows.reduce((s, r) => s + r.subscription + r.payg, 0) : null;
+  const f = stats?.funnel;
+  const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '—');
+
+  return (
+    <div className="space-y-10 text-[#0B1E3F]">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex p-0.5 bg-[#0B1E3F]/5 rounded-full text-sm">
+          {([7, 30, 90] as const).map((d) => (
+            <button key={d} onClick={() => setDays(d)} className={`px-4 py-1.5 rounded-full font-medium ${days === d ? 'bg-[#0B1E3F] text-white' : 'text-[#0B1E3F]/60 hover:text-[#0B1E3F]'}`}>Last {d} days</button>
+          ))}
+        </div>
+        <div className="flex items-center gap-3 text-xs text-[#0B1E3F]/50">
+          <span>Days are Eastern time. Admin accounts aren&apos;t counted.</span>
+          <button onClick={() => load(true)} disabled={loading} className="px-3 py-1.5 border border-[#0B1E3F]/15 bg-white rounded-full font-medium text-[#0B1E3F] hover:bg-[#0B1E3F]/5 disabled:opacity-50">{loading ? 'Loading…' : 'Refresh'}</button>
+        </div>
+      </div>
+
+      {/* GROWTH */}
+      <StatSection title="Growth" sub="New accounts and the checks people ran, from Haulock's database.">
+        {errors.stats && <div className="text-sm text-[#DC2626]">{errors.stats}</div>}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <StatTile label="New sign-ups" value={t?.signups ?? null} prev={p?.signups} days={days} />
+          <StatTile label="Active users" value={t?.activeUsers ?? null} prev={p?.activeUsers} days={days} />
+          <StatTile label="Lookups" value={t?.lookups ?? null} prev={p?.lookups} days={days} />
+          <StatTile label="PDF forensics checks" value={t?.pdf ?? null} prev={p?.pdf} days={days} />
+          <StatTile label="Rate con checks" value={t?.ratecon ?? null} prev={p?.ratecon} days={days} />
+          <StatTile label="COI checks" value={t?.coi ?? null} prev={p?.coi} days={days} />
+          <StatTile label="Load plans this month" value={stats?.loadPlans?.thisMonth ?? null} note={stats ? `${stats.loadPlans.allTime.toLocaleString('en-US')} all time (counted per month, not per day)` : undefined} />
+          <StatTile label="All accounts" value={stats?.allUsers ?? null} note="Every account, not just this period" />
+        </div>
+        {stats && (
+          <div className="grid md:grid-cols-2 gap-4">
+            <StatDailyBars title="New sign-ups per day" rows={stats.daily} series={[{ key: 'signups', label: 'Sign-ups', color: STAT_NAVY }]} />
+            <StatDailyBars title="Lookups per day" rows={stats.daily} series={[{ key: 'lookups', label: 'Lookups', color: STAT_NAVY }]} />
+            <StatDailyBars title="PDF forensics checks per day" rows={stats.daily} series={[{ key: 'pdf', label: 'PDF forensics checks', color: STAT_NAVY }]} />
+            <StatDailyBars title="Rate con checks per day" rows={stats.daily} series={[{ key: 'ratecon', label: 'Rate con checks', color: STAT_NAVY }]} />
+          </div>
+        )}
+        <p className="text-[11px] text-[#0B1E3F]/45">Active users ran at least one lookup or check in the period. Lookups include API lookups; automatic refreshes of a company&apos;s own record aren&apos;t counted. COI checks per day are in the tile only.</p>
+      </StatSection>
+
+      {/* SALES & FUNNEL */}
+      <StatSection title="Sales & funnel" sub="Money collected from Stripe, and how many new accounts go on to pay.">
+        {errors.revenue && <div className="text-sm text-[#DC2626]">{errors.revenue}</div>}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <StatTile label="Collected" value={revenue ? salesTotal : null} prev={prevSales} days={days} format={money} />
+          <StatTile label="Pay as you go orders" value={stats?.sales?.orders ?? null} prev={stats?.sales?.prevOrders} days={days} />
+          <StatTile label="PDF forensics packs" value={stats?.sales?.pdfOrders ?? null} note="$2.99 checks, any quantity" />
+          <StatTile label="Full load packs" value={stats?.sales?.loadOrders ?? null} note="$4.99 full loads, any quantity" />
+        </div>
+        {revenue && <StatDailyBars title="Money collected per day" rows={salesRows} series={SALES_SERIES} format={money} />}
+        {f && (
+          <div className="bg-white rounded-2xl border border-[#0B1E3F]/10 p-5 card-shadow">
+            <div className="text-sm font-semibold mb-1">Funnel for accounts created in the last {days} days</div>
+            <p className="text-xs text-[#0B1E3F]/55 mb-4">Of the people who signed up in this period, how many ran a check and how many paid. Recent sign-ups may still convert.</p>
+            <div className="space-y-3">
+              {[
+                { label: 'Signed up', n: f.signedUp, of: '' },
+                { label: 'Ran a lookup, check or load plan', n: f.ranCheck, of: `${pct(f.ranCheck, f.signedUp)} of sign-ups` },
+                { label: 'Paid (credits or a plan)', n: f.paid, of: `${pct(f.paid, f.signedUp)} of sign-ups · ${pct(f.paid, f.ranCheck)} of those who ran a check` },
+              ].map((s) => (
+                <div key={s.label}>
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-3 text-sm"><span>{s.label}</span><span><span className="mono font-semibold">{s.n.toLocaleString('en-US')}</span>{s.of && <span className="text-xs text-[#0B1E3F]/55"> · {s.of}</span>}</span></div>
+                  <div className="h-3 mt-1 rounded bg-[#0B1E3F]/[0.06]"><div className="h-full rounded" style={{ width: `${f.signedUp ? Math.max(s.n ? 1.5 : 0, (s.n / f.signedUp) * 100) : 0}%`, background: STAT_NAVY }} /></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <p className="text-[11px] text-[#0B1E3F]/45">Collected is paid Stripe invoices for Haulock plans plus Pay as you go purchases, after refunds (same source as Overview → Revenue). Order counts come from the credits ledger.</p>
+      </StatSection>
+
+      {/* WEBSITE TRAFFIC */}
+      <StatSection title="Website traffic" sub="Visitors and where they come from, from Google Analytics.">
+        {errors.ga && <div className="text-sm text-[#DC2626]">Google Analytics: {errors.ga}{ga?.serviceAccountEmail && <> Check that <span className="mono">{ga.serviceAccountEmail}</span> is a Viewer on the GA4 property and the Google Analytics Data API is turned on.</>}</div>}
+        {ga && ga.configured === false && (
+          <div className="bg-white rounded-2xl border border-dashed border-[#0B1E3F]/20 p-5 text-sm space-y-2">
+            <div className="font-semibold">Connect Google Analytics</div>
+            <ol className="list-decimal pl-5 space-y-1 text-[#0B1E3F]/75">
+              <li>In Google Cloud, create a service account, turn on the <b>Google Analytics Data API</b>, and download a JSON key for it.</li>
+              <li>In GA4 → Admin → <b>Property access management</b>, add the service account&apos;s email as a <b>Viewer</b>.{ga.serviceAccountEmail && <> (Already set: <span className="mono">{ga.serviceAccountEmail}</span>)</>}</li>
+              <li>In Vercel → Settings → Environment Variables, add {ga.missing?.map((m: string, i: number) => <span key={m}>{i > 0 && ' and '}<span className="mono">{m}</span></span>)}. The property ID is the number in GA4 → Admin → Property details. The key can be pasted as JSON or base64.</li>
+              <li>Redeploy, then refresh this tab.</li>
+            </ol>
+          </div>
+        )}
+        {ga?.configured && ga.total && (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+              <StatTile label="Visitors" value={ga.total.visitors} />
+              <StatTile label="New visitors" value={ga.total.newVisitors} />
+              <StatTile label="Visits" value={ga.total.sessions} />
+              <StatTile label="Page views" value={ga.total.views} />
+              <StatTile label="Engaged visits" value={Math.round(ga.total.engagementRate * 100)} format={(n) => `${n}%`} note="Stayed 10s+, saw 2+ pages, or converted" />
+            </div>
+            <StatDailyBars title="Visitors per day" rows={ga.daily} series={[{ key: 'visitors', label: 'Visitors', color: STAT_NAVY }]} />
+            <div className="grid md:grid-cols-3 gap-4">
+              <StatRankList title="Where visits come from" valueLabel="Visits" rows={(ga.sources || []).map((s: any) => ({ label: s.source, value: s.sessions, sub: `${s.visitors} visitors` }))} />
+              <StatRankList title="Most viewed pages" valueLabel="Views" rows={(ga.pages || []).map((s: any) => ({ label: s.path, value: s.views, sub: `${s.visitors} visitors` }))} />
+              <StatRankList title="Devices" valueLabel="Visitors" rows={(ga.devices || []).map((s: any) => ({ label: s.device.charAt(0).toUpperCase() + s.device.slice(1), value: s.visitors }))} />
+            </div>
+            <p className="text-[11px] text-[#0B1E3F]/45">From GA4, in the property&apos;s time zone. Visitors with ad blockers aren&apos;t counted.{ga.cached ? ' Cached up to 15 minutes; Refresh pulls live.' : ''}</p>
+          </>
+        )}
+      </StatSection>
     </div>
   );
 }
@@ -10207,6 +10507,7 @@ function AdminPage({ navigate }: any) {
   // `count` (optional) renders a small badge — handy for the user count.
   const TABS: { id: AdminTab; label: string; count?: number }[] = [
     { id: 'overview',   label: 'Overview' },
+    { id: 'analytics',  label: 'Stats & analytics' },
     { id: 'users',      label: 'Users',         count: users?.length ?? undefined },
     { id: 'affiliates', label: 'Affiliates' },
     { id: 'fmcsa',      label: 'FMCSA' },
@@ -10311,6 +10612,7 @@ function AdminPage({ navigate }: any) {
       )}
 
       {/* NEWSLETTER: Resend contacts + email_log per-contact send count */}
+      {tab === 'analytics' && <AnalyticsAdminPanel />}
       {tab === 'newsletter' && <NewsletterAdminPanel />}
 
       {/* EMAIL STATS: sends per email type, Resend delivery/opens/clicks, sale emails + code redemptions */}
