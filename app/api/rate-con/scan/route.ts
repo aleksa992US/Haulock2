@@ -8,7 +8,7 @@ import { isDocAiConfigured } from '@/lib/google-docai';
 import { isAnthropicConfigured } from '@/lib/anthropic';
 import { analyzeRateConText, ocrForScan, PipelineError } from '@/lib/rate-con-pipeline';
 import { isAdmin } from '@/lib/admin';
-import { analyzePdfForensics } from '@/lib/pdf-forensics';
+import { analyzePdfForensics, withoutEvidenceImages } from '@/lib/pdf-forensics';
 import { LOAD_PRICE, creditBalance, trialStatus } from '@/lib/pdf-credits';
 
 export const runtime = 'nodejs';
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
 
   // PDF forensics runs alongside, on the same file: every full rate con check
   // also says whether the PDF was changed (no extra credit, no AI).
-  const editCheck = mime === 'application/pdf' ? analyzePdfForensics(bytes).catch(() => null) : Promise.resolve(null);
+  const editCheck = mime === 'application/pdf' ? analyzePdfForensics(bytes, { evidenceImages: true }).catch(() => null) : Promise.resolve(null);
 
   // 1) OCR, 2) Claude extraction, 3–5) FMCSA + domain checks and flags.
   let scan;
@@ -106,7 +106,8 @@ export async function POST(req: Request) {
     verdict: merged.verdict,
     email_query: extraction.broker_email || null,
     source: 'ratecon' as const,
-    data: merged,
+    // Pictures of what's under a cover-up are shown now, not kept.
+    data: (merged as any).pdfCheck ? { ...merged, pdfCheck: withoutEvidenceImages((merged as any).pdfCheck) } : merged,
   };
   try { await (getServiceSupabase() || supabase).from('lookups').insert(row); } catch {}
   if (chargeCredit) {

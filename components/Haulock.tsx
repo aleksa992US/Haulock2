@@ -14338,7 +14338,7 @@ function PdfForensicsPanel() {
         <CheckCircle2 className="w-5 h-5 text-[#16A34A] flex-shrink-0 mt-0.5" />
         <div className="text-sm text-[#0B1E3F]">
           <div className="font-medium mb-0.5">PDF forensics{pdf && !pdf.payPerUse ? ' · unlimited on your plan' : ''}</div>
-          <div className="text-[#0B1E3F]/70">Opens up the file itself: every saved version inside it, what text or drawing changed between them, white-out boxes, typed-on-top text, hidden text, signatures, fonts, and the hidden metadata. We tell you what&apos;s suspicious and what&apos;s normal. No AI, no broker lookup.</div>
+          <div className="text-[#0B1E3F]/70">Opens up the file itself: every saved version inside it, what text or drawing changed between them, white-out boxes and what&apos;s under them (on scans too), typed-on-top text, hidden text, AI labels, signatures, fonts, and the hidden metadata. We tell you what&apos;s suspicious and what&apos;s normal. No AI, no broker lookup.</div>
         </div>
       </div>
 
@@ -14429,6 +14429,7 @@ const FORENSIC_KIND: Record<string, { label: string; tone: 'bad' | 'warn' | 'ok'
   form: { label: 'Form filled', tone: 'ok' },
   signature: { label: 'Signed', tone: 'ok' },
   metadata: { label: 'Re-saved', tone: 'ok' },
+  credentials: { label: 'Content Credentials', tone: 'warn' },
   unknown: { label: 'Changed', tone: 'warn' },
 };
 const FORENSIC_TONE = {
@@ -14767,6 +14768,8 @@ function ForensicsResultBody({ result, file }: { result: any; file?: File | null
   const normal: any[] = Array.isArray(r.normal) ? r.normal : [];
   const revisions: any[] = Array.isArray(r.revisions) ? r.revisions : [];
   const regions: any[] = Array.isArray(r.regions) ? r.regions : [];
+  const evidence: any[] = Array.isArray(r.evidence) ? r.evidence : [];
+  const limits: string[] = Array.isArray(r.limits) ? r.limits : [];
   const md = r.metadata || {};
   const [showMeta, setShowMeta] = useState(false);
 
@@ -14808,8 +14811,49 @@ function ForensicsResultBody({ result, file }: { result: any; file?: File | null
         <div className="mt-3 text-xs text-[#0B1E3F]/55">Tamper score: 0–19 clean · 20–49 worth a look · 50+ likely edited. Higher means more signs of editing.</div>
       </div>
 
+      {/* What the check can't see (a scan's own pixels), so "nothing found" isn't read as "proven genuine" */}
+      {limits.length > 0 && (
+        <div className="p-4 rounded-xl bg-[#0B1E3F]/[0.04] border border-[#0B1E3F]/10">
+          <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/55 mb-1">What this check can&apos;t see</div>
+          {limits.map((t, i) => <div key={i} className="text-sm text-[#0B1E3F]/75 mt-1">{t}</div>)}
+        </div>
+      )}
+
       {/* The PDF itself, with the changed areas marked */}
       {(file || regions.length > 0) && <ForensicsPreview file={file || null} regions={regions} fileSha256={r.fileSha256 || null} />}
+
+      {/* Side by side: what's hidden under each cover-up, and what the page shows */}
+      {evidence.length > 0 && (
+        <div>
+          <div className="text-xs mono uppercase tracking-wider text-[#0B1E3F]/55 mb-3">What&apos;s under the cover-up</div>
+          <div className="space-y-3">
+            {evidence.map((e: any, i: number) => (
+              <div key={i} className="rounded-xl border border-[#DC2626]/25 overflow-hidden text-sm">
+                <div className="px-3 py-1.5 text-[10px] mono uppercase tracking-wider text-[#0B1E3F]/55 bg-[#DC2626]/[0.05]">Page {e.page} · {e.label}</div>
+                <div className="grid sm:grid-cols-2">
+                  <div className="px-3 py-2.5 bg-[#DC2626]/[0.03] sm:border-r border-[#0B1E3F]/10">
+                    <div className="text-[10px] mono uppercase tracking-wider text-[#DC2626] mb-1.5">{e.kind === 'text' ? 'Hidden underneath (still in the file)' : 'Underneath, in the original scan'}</div>
+                    {e.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={e.image} alt={`What the scan shows under the cover on page ${e.page}`} className="w-full max-w-[360px] h-auto rounded border border-[#0B1E3F]/10 bg-white" />
+                    )}
+                    {e.hiddenText && (e.image
+                      ? <div className="mt-1.5 text-xs text-[#0B1E3F]/65 break-words">The scan&apos;s text layer reads “{e.hiddenText}”</div>
+                      : <div className="font-semibold text-base break-words">{e.hiddenText}</div>)}
+                    {!e.image && !e.hiddenText && (
+                      <div className="text-xs text-[#0B1E3F]/55">The picture of this spot isn&apos;t kept in your history. Open the same PDF above to see it.</div>
+                    )}
+                  </div>
+                  <div className="px-3 py-2.5">
+                    <div className="text-[10px] mono uppercase tracking-wider text-[#16A34A] mb-1.5">{e.kind === 'typed' ? 'Typed on top' : 'What the page shows'}</div>
+                    <div className="font-semibold text-base break-words">{e.shownText || <span className="text-[#0B1E3F]/45 font-normal text-sm">A blank white box</span>}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Findings */}
       {flags.length > 0 && (

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase/server';
 import { getServiceSupabase } from '@/lib/supabase/service';
-import { analyzePdfForensics } from '@/lib/pdf-forensics';
+import { analyzePdfForensics, withoutEvidenceImages } from '@/lib/pdf-forensics';
 import { monthStart, enforcedPlanId } from '@/lib/plans';
 import { resolveTeamContext } from '@/lib/teams';
 import { isAdmin } from '@/lib/admin';
@@ -83,7 +83,9 @@ export async function POST(req: Request) {
 
   const buffer = Buffer.from(await file.arrayBuffer());
   try {
-    const result = await analyzePdfForensics(buffer);
+    // The pictures of what's under a cover-up go back to the browser only;
+    // the saved copy (history) keeps the text of each finding, not the pictures.
+    const result = await analyzePdfForensics(buffer, { evidenceImages: true });
 
     // Record usage against monthly quota. Reuses the `lookups` table with
     // source='forensics' so usage stats naturally fold into existing counters.
@@ -97,7 +99,7 @@ export async function POST(req: Request) {
         score: result.score,
         verdict: result.verdict === 'likely_tampered' ? 'high' : result.verdict === 'suspicious' ? 'medium' : 'low',
         source: 'forensics',
-        data: { kind: 'forensics', filename: file.name, ...result },
+        data: { kind: 'forensics', filename: file.name, ...withoutEvidenceImages(result) },
       });
     } catch { /* usage logging non-fatal */ }
 

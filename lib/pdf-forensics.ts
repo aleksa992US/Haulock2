@@ -1,7 +1,9 @@
 import { createHash } from 'crypto';
 import {
-  PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFRef, PDFStream, PDFString, decodePDFRawStream,
+  PDFArray, PDFBool, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString, decodePDFRawStream,
 } from 'pdf-lib';
+import { jpegC2pa, readC2pa, sourceTypeLabel, type C2paInfo } from './c2pa';
+import { grayCropPng, imageGray, inkIn, type Gray, type GrayResult, type Ink } from './pdf-pixels';
 
 // PDF tamper analysis. Two layers:
 //   1. Metadata: dates, producer/creator, XMP vs Info, editing tools.
@@ -10,9 +12,19 @@ import {
 //      white boxes drawn over text; typed-on-top text boxes; invisible text;
 //      leftover duplicate objects; signatures with changes after signing;
 //      document IDs; duplicate font subsets; JavaScript.
+//   3. Concealment: what a white box or pasted patch actually covers — text
+//      still in the file underneath it, or (on a scanned page) writing in
+//      the scan's pixels — and what was typed on top.
+//   4. Leftovers: an earlier copy of a page's drawing still inside the file,
+//      unused, compared with what the page shows now.
+//   5. Content Credentials (C2PA): the label AI tools such as ChatGPT attach
+//      to what they produce, on the file or on an image inside it.
 // Every check that passes — or that finds something normal, like filled-in
 // form fields or an OCR text layer — is reported in `normal` with a plain
 // explanation, so the user knows what's fine as well as what isn't.
+// What a check can't see (edits made to a scanned picture before it went
+// into the PDF) is reported in `limits`, so "nothing found" isn't read as
+// "proven genuine".
 // Indicator ideas follow PDFRecon (MIT, github.com/Rasmus-Riis/PDFRecon);
 // this is an independent TypeScript implementation on pdf-lib (MIT).
 
@@ -42,8 +54,31 @@ export type RevisionInfo = {
   pagesRemoved?: number;       // pages dropped since the previous version
   // Filled-in form values changed in this save (not first-time filling).
   fieldEdits?: { field: string; page: number | null; before: string; after: string }[];
-  kind: 'original' | 'content' | 'graphics' | 'structure' | 'markup' | 'form' | 'signature' | 'metadata' | 'unknown';
+  kind: 'original' | 'content' | 'graphics' | 'structure' | 'markup' | 'form' | 'signature' | 'metadata' | 'credentials' | 'unknown';
   summary: string;
+};
+
+// Side-by-side proof for a cover-up: what's hidden underneath and what the
+// page shows on top.
+export type ForensicEvidence = {
+  page: number;                              // 1-based
+  rect: [number, number, number, number];    // the cover, in PDF user space
+  kind: 'scan' | 'text' | 'typed';           // white box on a scan · white box over text · typed over a scan
+  label: string;
+  hiddenText?: string;   // text underneath: still in the file, or the scan's OCR layer
+  shownText?: string;    // what's written on top
+  image?: string;        // PNG data URL of the scan under the cover (only when asked for)
+  inkPct?: number;       // share of the covered area with writing in the scan
+};
+
+export type ContentCredentials = {
+  ai: boolean;
+  aiAgent: string | null;
+  agents: string[];
+  actions: string[];
+  sourceTypes: string[];
+  when: string | null;
+  where: 'file' | 'image';
 };
 
 // Where on the page a finding is, in PDF user space (origin bottom-left),
@@ -77,6 +112,9 @@ export type PdfForensics = {
   normal?: NormalNote[];
   revisions?: RevisionInfo[];
   regions?: ForensicRegion[];
+  evidence?: ForensicEvidence[];
+  contentCredentials?: ContentCredentials;
+  limits?: string[];
   fileSha256?: string;
   summary?: string;
   score: number; // 0-100, higher = more likely tampered
@@ -99,6 +137,11 @@ const LEGITIMATE_PRODUCERS = [
   'mcleod', 'tmw', 'truckbase', 'rose rocket', 'tai software', 'prophesy', 'axon', 'transflo', 'truckingoffice',
   'dispatchware', 'docusign', 'adobe sign', 'acord',
 ];
+
+// Programming libraries. Brokers' systems and PDF apps don't save files
+// with these; scripts do, including the ones AI chat assistants (ChatGPT
+// and others) run when asked to edit a PDF.
+const SCRIPT_TOOLS = ['pypdf', 'pikepdf', 'pymupdf', 'pdfrw', 'img2pdf', 'borb'];
 
 const MAX_REVISIONS = 8;
 const MAX_PAGES_HASHED = 40;
@@ -191,6 +234,7 @@ type RawScan = {
   encrypted: boolean;
   touchUpRaw: boolean;
   xmpPackets: string[];
+  c2paAt: number[];           // byte offsets of Content Credentials (C2PA) markers
 };
 
 // The literal strings after each /JS key (a script's source). PDF allows
@@ -254,6 +298,7 @@ function scanRaw(buf: Buffer): RawScan {
     encrypted: /\/Encrypt\s+(\d+\s+\d+\s+R|<<)/.test(s),
     touchUpRaw: /TouchUp_TextEdit/.test(s),
     xmpPackets,
+    c2paAt: Array.from(s.matchAll(/\/C2PA_Manifest\b|\/application#2Fc2pa\b|\(application\/c2pa\)/g)).map((m) => m.index as number).slice(0, 20),
   };
 }
 
@@ -318,6 +363,9 @@ type PageScan = {
   fonts: string[];             // BaseFont names
   width: number;
   height: number;
+  images: Map<string, PDFRawStream>;   // image XObjects by resource name
+  maskedImages: Set<string>;           // images with transparency (signatures, logos)
+  gstates: Map<string, { ca?: number; normal?: boolean }>; // fill opacity and blend mode by name
 };
 
 function pageStreams(doc: PDFDocument, page: any): string[] {
@@ -374,6 +422,9 @@ function scanPage(doc: PDFDocument, page: any): PageScan {
   const fonts: string[] = [];
   const formStreams: string[] = [];
   let formBytes = 0;
+  const images = new Map<string, PDFRawStream>();
+  const maskedImages = new Set<string>();
+  const gstates = new Map<string, { ca?: number; normal?: boolean }>();
   try {
     const arr = page.node.Annots();
     for (const ref of arr ? arr.asArray() : []) {
@@ -396,16 +447,36 @@ function scanPage(doc: PDFDocument, page: any): PageScan {
     const res = page.node.Resources();
     const xo = res?.lookup(PDFName.of('XObject'));
     if (xo instanceof PDFDict) {
-      for (const [, v] of xo.entries()) {
+      for (const [k, v] of xo.entries()) {
         const o = v instanceof PDFRef ? doc.context.lookup(v) : v;
         const dict = o instanceof PDFStream ? o.dict : null;
         const sub = dict ? nameOf(dict.get(PDFName.of('Subtype'))) : null;
         if (sub === 'Image') hasImage = true;
+        if (sub === 'Image' && o instanceof PDFRawStream && dict) {
+          const resName = k.asString().replace(/^\//, '');
+          images.set(resName, o);
+          const im = dict.lookup(PDFName.of('ImageMask'));
+          if (dict.get(PDFName.of('SMask')) || dict.get(PDFName.of('Mask')) || dict.get(PDFName.of('SMaskInData')) || (im instanceof PDFBool && im.asBoolean())) maskedImages.add(resName);
+        }
         // Edits inside a form XObject leave the page's own stream untouched.
         if (sub === 'Form' && formBytes < 2_000_000) {
           const bytes = decodeStream(o);
           if (bytes) { formBytes += bytes.length; formStreams.push(latin1(bytes)); }
         }
+      }
+    }
+    const eg = res?.lookup(PDFName.of('ExtGState'));
+    if (eg instanceof PDFDict) {
+      for (const [k, v] of eg.entries()) {
+        const g = v instanceof PDFRef ? doc.context.lookup(v) : v;
+        if (!(g instanceof PDFDict)) continue;
+        const ca = g.lookup(PDFName.of('ca'));
+        const bmRaw = g.lookup(PDFName.of('BM'));
+        const bm = bmRaw instanceof PDFArray ? nameOf(bmRaw.lookup(0)) : nameOf(bmRaw);
+        gstates.set(k.asString().replace(/^\//, ''), {
+          ...(ca instanceof PDFNumber ? { ca: ca.asNumber() } : {}),
+          ...(bm ? { normal: bm === 'Normal' || bm === 'Compatible' } : {}),
+        });
       }
     }
     const fd = res?.lookup(PDFName.of('Font'));
@@ -445,6 +516,7 @@ function scanPage(doc: PDFDocument, page: any): PageScan {
     // changing what's drawn; a new box, line or image still shows.
     drawSig: sha(drawStatements(stripStructure(joined)).filter(isPaintStatement).sort().join('\n')),
     annots, annotRects, freeTextContents, type0Fonts, toUnicode, hasImage, fonts, width, height,
+    images, maskedImages, gstates,
   };
 }
 
@@ -452,9 +524,14 @@ function scanPage(doc: PDFDocument, page: any): PageScan {
 
 type Mat = [number, number, number, number, number, number];
 type Box = [number, number, number, number];
-type LaidRun = { raw: string; text: string; box: Box; invisible: boolean; touchup: boolean; white?: boolean };
-type LaidRect = { key: string; box: Box; white: boolean; filled: boolean };
-type Layout = { runs: LaidRun[]; rects: LaidRect[]; images: { key: string; box: Box }[] };
+// `seq` is the drawing order across runs, rectangles and images: what's
+// drawn later sits on top. `lum` is the fill brightness (0 black – 1 white;
+// null for patterns), `opaque` means it hides what's under it (no
+// transparency, normal blending).
+type LaidRun = { raw: string; text: string; box: Box; invisible: boolean; touchup: boolean; white?: boolean; seq: number };
+type LaidRect = { key: string; box: Box; white: boolean; filled: boolean; lum: number | null; opaque: boolean; seq: number };
+type LaidImage = { key: string; box: Box; name: string; ctm: Mat; seq: number; opaque: boolean };
+type Layout = { runs: LaidRun[]; rects: LaidRect[]; images: LaidImage[] };
 
 const IDENTITY: Mat = [1, 0, 0, 1, 0, 0];
 const mul = (m: Mat, n: Mat): Mat => [
@@ -485,11 +562,30 @@ function layoutOf(page: PageScan): Layout {
   if (hit) return hit;
   const out: Layout = { runs: [], rects: [], images: [] };
   const content = page.streams.join('\n').replace(/\bBI\b[\s\S]*?\bID\b[\s\S]*?\bEI\b/g, ' __INLINE_IMAGE__ ');
-  type GS = { ctm: Mat; white: boolean; Tr: number; font: string; Tfs: number; TL: number; Th: number; Tc: number; Trise: number };
-  let gs: GS = { ctm: IDENTITY, white: false, Tr: 0, font: '', Tfs: 12, TL: 0, Th: 1, Tc: 0, Trise: 0 };
+  type GS = { ctm: Mat; white: boolean; lum: number | null; alpha: number; normal: boolean; Tr: number; font: string; Tfs: number; TL: number; Th: number; Tc: number; Trise: number };
+  let gs: GS = { ctm: IDENTITY, white: false, lum: 0, alpha: 1, normal: true, Tr: 0, font: '', Tfs: 12, TL: 0, Th: 1, Tc: 0, Trise: 0 };
+  let seq = 0;
+  const opaque = () => gs.alpha >= 0.95 && gs.normal;
+  const rgbLum = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+  const cmykLum = (c: number, m: number, y: number, k: number) => rgbLum((1 - c) * (1 - k), (1 - m) * (1 - k), (1 - y) * (1 - k));
   const stack: GS[] = [];
   let Tm: Mat = IDENTITY, Tlm: Mat = IDENTITY;
   let pending: { key: string; box: Box }[] = [];
+  // Rectangles drawn as paths (m … l … h) rather than with `re`, as pdf-lib
+  // and some editors do: one point list per subpath, in page space.
+  let subpaths: [number, number][][] = [];
+  const at = (x: number, y: number): [number, number] => [gs.ctm[0] * x + gs.ctm[2] * y + gs.ctm[4], gs.ctm[1] * x + gs.ctm[3] * y + gs.ctm[5]];
+  const pathRects = (): { key: string; box: Box }[] => subpaths.flatMap((pts) => {
+    if (pts.length < 3 || pts.length > 40) return [];
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const box: Box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const bw = box[2] - box[0], bh = box[3] - box[1];
+    if (!(bw > 0.5 && bh > 0.5)) return [];
+    // Filled area close to its bounding box: a rectangle (corners may be rounded).
+    let a = 0;
+    for (let i = 0; i < pts.length; i++) { const p = pts[i], n = pts[(i + 1) % pts.length]; a += p[0] * n[1] - n[0] * p[1]; }
+    return Math.abs(a) / 2 >= 0.85 * bw * bh ? [{ key: `path ${box.map((v) => v.toFixed(1)).join(' ')}`, box }] : [];
+  });
   let touchupNext = false;
   let ops: string[] = [];
   let depth = 0;
@@ -519,7 +615,7 @@ function layoutOf(page: PageScan): Layout {
     const advance = n * (0.5 * gs.Tfs + gs.Tc) * gs.Th;
     const m = mul(Tm, gs.ctm);
     const box = boxOf(m, 0, gs.Trise - 0.22 * gs.Tfs, Math.max(advance, 0.3 * gs.Tfs), gs.Trise + 0.9 * gs.Tfs);
-    out.runs.push({ raw: tok.startsWith('<') ? `<${tok.slice(1, -1).replace(/\s+/g, '')}>` : tok, text, box, invisible: gs.Tr === 3 || gs.Tr === 7, touchup: touchupNext, white: gs.white });
+    out.runs.push({ raw: tok.startsWith('<') ? `<${tok.slice(1, -1).replace(/\s+/g, '')}>` : tok, text, box, invisible: gs.Tr === 3 || gs.Tr === 7, touchup: touchupNext, white: gs.white, seq: seq++ });
     Tm = mul([1, 0, 0, 1, advance, 0], Tm);
   };
   const nextLine = (tx: number, ty: number) => { Tlm = mul([1, 0, 0, 1, tx, ty], Tlm); Tm = Tlm; };
@@ -542,29 +638,39 @@ function layoutOf(page: PageScan): Layout {
         case 'q': stack.push({ ...gs }); break;
         case 'Q': gs = stack.pop() || gs; break;
         case 'cm': gs.ctm = mul([num(6), num(5), num(4), num(3), num(2), num(1)], gs.ctm); break;
-        case 'rg': gs.white = num(3) === 1 && num(2) === 1 && num(1) === 1; break;
-        case 'g': gs.white = num(1) === 1; break;
-        case 'k': gs.white = num(4) === 0 && num(3) === 0 && num(2) === 0 && num(1) === 0; break;
+        case 'rg': gs.white = num(3) === 1 && num(2) === 1 && num(1) === 1; gs.lum = rgbLum(num(3), num(2), num(1)); break;
+        case 'g': gs.white = num(1) === 1; gs.lum = num(1); break;
+        case 'k': gs.white = num(4) === 0 && num(3) === 0 && num(2) === 0 && num(1) === 0; gs.lum = cmykLum(num(4), num(3), num(2), num(1)); break;
         case 'sc': case 'scn': {
           const vals = ops.filter((o) => !o.startsWith('/')).map(Number).filter((x) => isFinite(x));
           gs.white = vals.length > 0 && (vals.length === 4 ? vals.every((v) => v === 0) : vals.every((v) => v === 1));
+          gs.lum = ops.some((o) => o.startsWith('/')) ? null // a pattern
+            : vals.length === 1 ? vals[0] : vals.length === 3 ? rgbLum(vals[0], vals[1], vals[2]) : vals.length === 4 ? cmykLum(vals[0], vals[1], vals[2], vals[3]) : null;
           break;
         }
-        case 'cs': gs.white = false; break;
+        case 'cs': gs.white = false; gs.lum = 0; break;
+        case 'gs': {
+          const st = page.gstates.get(String(ops[ops.length - 1] || '').replace(/^\//, ''));
+          if (st?.ca != null) gs.alpha = st.ca;
+          if (st?.normal != null) gs.normal = st.normal;
+          break;
+        }
         case 're': {
           const [x, y, w, h] = [num(4), num(3), num(2), num(1)];
           pending.push({ key: `${ops.slice(-4).join(' ')}`, box: boxOf(gs.ctm, x, y, x + w, y + h) });
           break;
         }
+        case 'm': subpaths.push([at(num(2), num(1))]); break;
+        case 'l': case 'c': case 'v': case 'y': subpaths[subpaths.length - 1]?.push(at(num(2), num(1))); break;
         case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*':
-          for (const r of pending) out.rects.push({ key: r.key, box: r.box, white: gs.white, filled: true });
-          pending = []; break;
+          for (const r of [...pending, ...pathRects()]) out.rects.push({ key: r.key, box: r.box, white: gs.white, filled: true, lum: gs.lum, opaque: opaque(), seq: seq++ });
+          pending = []; subpaths = []; break;
         case 'S': case 's':
-          for (const r of pending) out.rects.push({ key: r.key, box: r.box, white: false, filled: false });
-          pending = []; break;
-        case 'n': pending = []; break;
-        case 'Do': out.images.push({ key: `${ops[ops.length - 1]} ${gs.ctm.map((v) => v.toFixed(1)).join(' ')}`, box: boxOf(gs.ctm, 0, 0, 1, 1) }); break;
-        case '__INLINE_IMAGE__': out.images.push({ key: `inline ${gs.ctm.map((v) => v.toFixed(1)).join(' ')}`, box: boxOf(gs.ctm, 0, 0, 1, 1) }); break;
+          for (const r of pending) out.rects.push({ key: r.key, box: r.box, white: false, filled: false, lum: null, opaque: false, seq: seq++ });
+          pending = []; subpaths = []; break;
+        case 'n': pending = []; subpaths = []; break;
+        case 'Do': out.images.push({ key: `${ops[ops.length - 1]} ${gs.ctm.map((v) => v.toFixed(1)).join(' ')}`, box: boxOf(gs.ctm, 0, 0, 1, 1), name: String(ops[ops.length - 1] || '').replace(/^\//, ''), ctm: gs.ctm, seq: seq++, opaque: opaque() }); break;
+        case '__INLINE_IMAGE__': out.images.push({ key: `inline ${gs.ctm.map((v) => v.toFixed(1)).join(' ')}`, box: boxOf(gs.ctm, 0, 0, 1, 1), name: '', ctm: gs.ctm, seq: seq++, opaque: opaque() }); break;
         case 'BT': Tm = IDENTITY; Tlm = IDENTITY; break;
         case 'ET': touchupNext = false; break; // the edit marker covers one text block
         case 'Tf': gs.font = String(ops[ops.length - 2] || '').replace(/^\//, ''); gs.Tfs = num(1) || gs.Tfs; break;
@@ -872,6 +978,342 @@ function coverBoxes(stream: string, pageW: number, pageH: number, textInEarlierL
   return hits;
 }
 
+// ---------- concealment: what a cover hides, and what's typed on top ----------
+
+const boxArea = (b: Box) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+
+// Share of `a`'s area that lies inside `b`.
+function share(a: Box, b: Box): number {
+  const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+  const h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+  const area = boxArea(a);
+  return w > 0 && h > 0 && area > 0 ? (w * h) / area : 0;
+}
+
+// A light, opaque, filled rectangle smaller than a quarter of the page: the
+// shape a white-out box takes.
+function isCoverRect(r: LaidRect, page: PageScan): boolean {
+  const w = r.box[2] - r.box[0], h = r.box[3] - r.box[1];
+  return r.filled && r.opaque && r.lum != null && r.lum >= 0.85 && w >= 3 && h >= 3 && w * h <= page.width * page.height * 0.25;
+}
+
+// The words of a run that sit inside `box`. Glyph widths are estimated, so
+// a word counts when its middle is inside: that picks out “$3,500.00” from
+// “Total: $3,500.00” even when narrow and wide letters throw positions off.
+function textInside(run: LaidRun, box: Box): string {
+  const t = run.text;
+  if (!t) return '';
+  const x0 = run.box[0], w = run.box[2] - run.box[0];
+  if (w <= 0 || (box[0] <= run.box[0] && box[2] >= run.box[2])) return t;
+  const xAt = (i: number) => x0 + (i / t.length) * w;
+  const words = Array.from(t.matchAll(/\S+/g)).filter((m) => {
+    const mid = xAt((m.index as number) + m[0].length / 2);
+    return mid >= box[0] && mid <= box[2];
+  });
+  if (words.length) return t.slice(words[0].index as number, (words[words.length - 1].index as number) + words[words.length - 1][0].length);
+  const a = Math.max(0, Math.floor(((Math.max(box[0], x0) - x0) / w) * t.length + 0.25));
+  const b = Math.min(t.length, Math.ceil(((Math.min(box[2], run.box[2]) - x0) / w) * t.length - 0.25));
+  return t.slice(a, Math.max(a, b));
+}
+
+// Pieces of text in reading order.
+function readRuns(parts: { box: Box; text: string }[]): string {
+  return mergeBoxes(parts.filter((p) => p.text), 40).map((m) => m.text.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ').slice(0, 120);
+}
+
+const looksMoney = (s: string) => /\$\s?\d|\d[\d,]*\.\d{2}\b|\bUSD\b/i.test(s);
+const normText = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+
+type TextCover = { page: number; box: Box; hidden: string; shown: string };
+
+// A white box drawn over text that's still in the file, maybe with new text
+// on top. Drawing order decides it: the text first, the box over it, then
+// the new text. Generators draw a cell's background before its text, so
+// ordinary tables don't trigger it, however the file is saved.
+function textCovers(page: PageScan, pageNo: number): TextCover[] {
+  const L = layoutOf(page);
+  const out: TextCover[] = [];
+  for (const r of L.rects) {
+    if (out.length >= 12 || !isCoverRect(r, page)) continue;
+    const under = L.runs.filter((x) => x.seq < r.seq && !x.invisible && !x.white && overlapRatio(x.box, r.box) >= 0.6
+      && Math.min(x.box[3], r.box[3]) - Math.max(x.box[1], r.box[1]) >= 0.6 * (x.box[3] - x.box[1]));
+    if (!under.length) continue;
+    let hidden = readRuns(under.map((x) => ({ box: x.box, text: textInside(x, r.box) })));
+    if (!hidden) {
+      if (!under.some((x) => !x.text && x.raw.replace(/[()<>\s]/g, ''))) continue;
+      hidden = '(text we can’t read)';
+    }
+    const shown = readRuns(L.runs.filter((x) => x.seq > r.seq && !x.invisible && !x.white && share(x.box, r.box) >= 0.5).map((x) => ({ box: x.box, text: x.text })));
+    if (shown && normText(shown) === normText(hidden)) continue; // the same text drawn again
+    out.push({ page: pageNo, box: r.box, hidden, shown });
+  }
+  return out;
+}
+
+type ScanHit = {
+  page: number;
+  box: Box;
+  kind: 'box' | 'patch' | 'typed';
+  state: 'ink' | 'blank' | 'unknown'; // writing underneath · blank paper · couldn't read the scan
+  why?: string;                        // why the scan couldn't be read
+  ink?: Ink;
+  shown: string;                       // text drawn on top
+  hidden: string;                      // the scan's own (OCR) text layer underneath, if any
+  image?: string | null;
+};
+type PixelCache = { map: Map<PDFRawStream, GrayResult>; decoded: number };
+
+function invertMat(m: Mat): Mat | null {
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (!det || !isFinite(det)) return null;
+  return [m[3] / det, -m[1] / det, -m[2] / det, m[0] / det, (m[2] * m[5] - m[3] * m[4]) / det, (m[1] * m[4] - m[0] * m[5]) / det];
+}
+
+// A page box in the image's pixels. The image fills the unit square of its
+// own space, first row at the top.
+function pixelBox(img: LaidImage, box: Box, g: Gray): [number, number, number, number] | null {
+  const inv = invertMat(img.ctm);
+  if (!inv) return null;
+  const pts = [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]].map(([x, y]) => {
+    const u = inv[0] * x + inv[2] * y + inv[4], v = inv[1] * x + inv[3] * y + inv[5];
+    return [u * g.w, (1 - v) * g.h];
+  });
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+// A scanned page is one big picture; anything drawn after it is an
+// addition. For each white box or opaque patch on it, read the scan's pixels
+// underneath: blank paper is harmless (a date typed into an empty field),
+// writing underneath means something was hidden. Text typed straight onto
+// the scan is checked the same way.
+function scanOverlays(doc: PDFDocument, page: PageScan, pageNo: number, cache: PixelCache, wantImages: boolean): { hits: ScanHit[]; scanned: boolean } {
+  const L = layoutOf(page);
+  const area = page.width * page.height;
+  const bgs = L.images.filter((im) => im.name && page.images.has(im.name) && boxArea(im.box) >= area * 0.5);
+  if (!bgs.length) return { hits: [], scanned: false };
+  const visible = L.runs.filter((r) => !r.invisible && !r.white && (r.text || r.raw.replace(/[()<>\s]/g, '')));
+  const scanned = bgs.some((b) => boxArea(b.box) >= area * 0.8) && visible.length <= 40;
+  const bgUnder = (box: Box, seq: number): LaidImage | null => {
+    let best: LaidImage | null = null;
+    for (const b of bgs) if (b.seq < seq && share(box, b.box) >= 0.9) best = b;
+    return best;
+  };
+  const pixels = (img: LaidImage): GrayResult => {
+    const stream = page.images.get(img.name)!;
+    const hit = cache.map.get(stream);
+    if (hit) return hit;
+    if (cache.decoded >= 12) return { unsupported: 'too many scanned pages to check' };
+    cache.decoded += 1;
+    let r: GrayResult;
+    try { r = imageGray(doc.context, stream); } catch { r = { unsupported: 'image' }; }
+    cache.map.set(stream, r);
+    return r;
+  };
+  const measure = (img: LaidImage, box: Box, minRatio: number, minDark: number) => {
+    const g = pixels(img);
+    if ('unsupported' in g) return { state: 'unknown' as const, why: g.unsupported };
+    const pb = pixelBox(img, box, g);
+    if (!pb) return { state: 'unknown' as const, why: 'position' };
+    const px: [number, number, number, number] = [pb[0] + 1, pb[1] + 1, pb[2] - 1, pb[3] - 1];
+    const ink = inkIn(g, px);
+    if (!ink) return { state: 'unknown' as const, why: 'too small to measure' };
+    return { state: ink.ratio >= minRatio && ink.dark >= minDark ? 'ink' as const : 'blank' as const, ink, g, px };
+  };
+  const hits: ScanHit[] = [];
+  const covers = [
+    ...L.rects.filter((r) => isCoverRect(r, page)).map((r) => ({ box: r.box, seq: r.seq, kind: 'box' as const })),
+    ...L.images.filter((im) => !bgs.includes(im) && im.name && im.opaque && page.images.has(im.name) && !page.maskedImages.has(im.name)
+      && boxArea(im.box) <= area * 0.25 && im.box[2] - im.box[0] >= 3 && im.box[3] - im.box[1] >= 3)
+      .map((im) => ({ box: im.box, seq: im.seq, kind: 'patch' as const })),
+  ].slice(0, 30);
+  for (const c of covers) {
+    const bg = bgUnder(c.box, c.seq);
+    if (!bg) continue;
+    const shown = readRuns(L.runs.filter((x) => x.seq > c.seq && !x.invisible && !x.white && share(x.box, c.box) >= 0.5).map((x) => ({ box: x.box, text: x.text })));
+    // The scan's invisible OCR layer: what the scan said there, whatever the drawing order.
+    const hidden = readRuns(L.runs.filter((x) => x.invisible && overlapRatio(x.box, c.box) >= 0.5).map((x) => ({ box: x.box, text: textInside(x, c.box) })));
+    const m = measure(bg, c.box, 0.03, 20);
+    hits.push({
+      page: pageNo, box: c.box, kind: c.kind, state: m.state, why: 'why' in m ? m.why : undefined, ink: 'ink' in m ? m.ink : undefined, shown, hidden,
+      image: wantImages && m.state === 'ink' && 'g' in m && m.g ? grayCropPng(m.g, m.px) : undefined,
+    });
+  }
+  // Text typed straight onto the scan. Only on a mostly-scanned page: a
+  // picture with lots of text drawn over it is a generated form.
+  const typed = visible.filter((x) => bgUnder(x.box, x.seq) && !covers.some((c) => c.seq < x.seq && share(x.box, c.box) >= 0.5));
+  const lines = mergeBoxes(typed.map((x) => ({ box: x.box, text: x.text })), 40).filter((t) => t.text.replace(/\s/g, '').length >= 2);
+  if (lines.length <= 8) {
+    for (const t of lines) {
+      const bg = bgUnder(t.box, Infinity);
+      if (!bg) continue;
+      const m = measure(bg, t.box, 0.08, 40);
+      if (m.state === 'unknown') continue; // nothing hidden by it, as far as we can tell
+      const hidden = readRuns(L.runs.filter((x) => x.invisible && overlapRatio(x.box, t.box) >= 0.5).map((x) => ({ box: x.box, text: textInside(x, t.box) })));
+      hits.push({
+        page: pageNo, box: t.box, kind: 'typed', state: m.state, ink: m.ink, shown: t.text.replace(/\s+/g, ' ').trim(), hidden,
+        image: wantImages && m.state === 'ink' && m.g ? grayCropPng(m.g, m.px) : undefined,
+      });
+    }
+  }
+  return { hits, scanned };
+}
+
+// ---------- leftovers: an earlier copy of a page still inside the file ----------
+
+// Drawing streams that nothing in the document uses any more. A program
+// that rewrites a page (rather than saving a new version on top) sometimes
+// leaves the page's old drawing behind like this.
+function unusedContentStreams(doc: PDFDocument): { num: number; text: string }[] {
+  const ctx = doc.context;
+  const seen = new Set<string>();
+  const t = (ctx as any).trailerInfo || {};
+  const stack: unknown[] = [t.Root, t.Info, t.Encrypt].filter(Boolean);
+  let steps = 0;
+  while (stack.length) {
+    if (++steps > 400_000) return []; // too big to walk: skip the check
+    const v = stack.pop();
+    if (v instanceof PDFRef) {
+      if (seen.has(v.tag)) continue;
+      seen.add(v.tag);
+      const o = ctx.lookup(v);
+      if (o) stack.push(o);
+    } else if (v instanceof PDFDict) {
+      for (const [, x] of v.entries()) stack.push(x);
+    } else if (v instanceof PDFArray) {
+      for (const x of v.asArray()) stack.push(x);
+    } else if (v instanceof PDFStream) {
+      stack.push(v.dict);
+    }
+  }
+  const out: { num: number; text: string }[] = [];
+  let bytes = 0;
+  for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
+    if (seen.has(ref.tag) || !(obj instanceof PDFStream)) continue;
+    const d = obj.dict;
+    // Images, fonts, forms, metadata, object and cross-reference streams all have a Type or Subtype.
+    if (d.get(PDFName.of('Subtype')) || d.get(PDFName.of('Type')) || d.get(PDFName.of('Length1'))) continue;
+    const raw = decodeStream(obj);
+    if (!raw || raw.length > 2_000_000 || (bytes += raw.length) > 8_000_000) continue;
+    const text = latin1(raw);
+    if (!/(?:^|\s)(?:BT|Do|re|cm|q|Q)(?=\s|$)/.test(text)) continue;
+    out.push({ num: ref.objectNumber, text });
+    if (out.length >= 200) break;
+  }
+  return out.sort((a, b) => a.num - b.num);
+}
+
+type EarlierCopy = {
+  page: number;
+  old: PageScan;
+  changes: TextChange[];
+  addedCovers: Box[];
+};
+
+const SHOW_OPS = new Set(['Tj', 'TJ', "'", '"']);
+const opOf = (statement: string) => statement.slice(statement.lastIndexOf(' ') + 1);
+
+function earlierCopies(doc: PDFDocument, pages: PageScan[]): EarlierCopy[] {
+  const orphans = unusedContentStreams(doc);
+  if (!orphans.length) return [];
+  const count = (list: string[]) => {
+    const m = new Map<string, number>();
+    for (const x of list) m.set(x, (m.get(x) || 0) + 1);
+    return m;
+  };
+  const statements = (t: string) => drawStatements(stripStructure(t));
+  const pageCounts = pages.map((p) => count(statements(p.streams.join('\n'))));
+  const groups = new Map<number, { num: number; text: string }[]>();
+  for (const o of orphans) {
+    const own = count(statements(o.text));
+    const total = Array.from(own.values()).reduce((s, n) => s + n, 0);
+    if (!total) continue;
+    let best = -1, bestFrac = 0;
+    pageCounts.forEach((m, i) => {
+      let hit = 0;
+      for (const [k, n] of Array.from(own.entries())) hit += Math.min(n, m.get(k) || 0);
+      if (hit / total > bestFrac) { bestFrac = hit / total; best = i; }
+    });
+    if (best >= 0 && bestFrac >= 0.8) groups.set(best, [...(groups.get(best) || []), o]);
+  }
+  const out: EarlierCopy[] = [];
+  for (const [i, group] of Array.from(groups.entries())) {
+    const page = pages[i];
+    const oldCounts = count(group.flatMap((g) => statements(g.text)));
+    const oldTotal = Array.from(oldCounts.values()).reduce((s, n) => s + n, 0);
+    const pageTotal = Array.from(pageCounts[i].values()).reduce((s, n) => s + n, 0);
+    let shared = 0;
+    for (const [k, n] of Array.from(oldCounts.entries())) shared += Math.min(n, pageCounts[i].get(k) || 0);
+    // The leftovers must be a real earlier copy of this page, not a stray piece.
+    if (oldTotal < 3 || shared < pageTotal * 0.4) continue;
+    const extra = Array.from(pageCounts[i].entries()).some(([k, n]) => n > (oldCounts.get(k) || 0) && (PAINT_OPS.has(opOf(k)) || SHOW_OPS.has(opOf(k))));
+    const missing = Array.from(oldCounts.entries()).some(([k, n]) => n > (pageCounts[i].get(k) || 0) && (PAINT_OPS.has(opOf(k)) || SHOW_OPS.has(opOf(k))));
+    if (!extra && !missing) continue;
+    const old: PageScan = { ...page, streams: group.map((g) => g.text), hash: sha(group.map((g) => g.text).join('\n')) };
+    let changes: TextChange[] = [];
+    try { changes = lineDiff(old, page); } catch { changes = []; }
+    const key = (x: LaidRect) => `${x.box.map((v) => Math.round(v)).join(',')}|${x.filled}|${x.white}`;
+    const had = count(layoutOf(old).rects.map(key));
+    const addedCovers: Box[] = [];
+    for (const r of layoutOf(page).rects) {
+      const n = had.get(key(r)) || 0;
+      if (n > 0) { had.set(key(r), n - 1); continue; }
+      if (isCoverRect(r, page)) addedCovers.push(r.box);
+    }
+    if (!changes.length && !addedCovers.length) continue;
+    out.push({ page: i + 1, old, changes, addedCovers });
+  }
+  return out;
+}
+
+// ---------- Content Credentials (C2PA) ----------
+
+type FoundCredentials = { info: C2paInfo; where: 'file' | 'image'; pages: number[]; fullPage: boolean };
+
+// The label on the file itself, or on a JPEG inside it (an AI-made picture
+// pasted in, or a whole "scan" that an AI image tool produced).
+function findCredentials(doc: PDFDocument, pages: PageScan[]): FoundCredentials | null {
+  let best: FoundCredentials | null = null;
+  const better = (f: FoundCredentials) => !best || (f.info.ai && !best.info.ai);
+  let checked = 0;
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFRawStream) || ++checked > 5000) continue;
+    const d = obj.dict;
+    const sub = (nameOf(d.get(PDFName.of('Subtype'))) || '').replace(/#2f/i, '/');
+    if (sub === 'application/c2pa' || nameOf(d.get(PDFName.of('Type'))) === 'EmbeddedFile') {
+      const bytes = decodeStream(obj);
+      if (!bytes || bytes.length < 16 || latin1(bytes.subarray(4, 8)) !== 'jumb') continue;
+      const info = readC2pa(bytes);
+      const f: FoundCredentials = { info: info as C2paInfo, where: 'file', pages: [], fullPage: false };
+      if (info && better(f)) best = f;
+    } else if (sub === 'Image') {
+      const fv = d.lookup(PDFName.of('Filter'));
+      const filters = fv instanceof PDFArray ? fv.asArray().map(nameOf) : [nameOf(fv)];
+      if (filters.length !== 1 || filters[0] !== 'DCTDecode') continue;
+      const info = jpegC2pa(obj.contents);
+      if (!info) continue;
+      const used: number[] = [];
+      let fullPage = false;
+      pages.forEach((p, i) => {
+        const names = Array.from(p.images.entries()).filter(([, s]) => s === obj).map(([n]) => n);
+        if (!names.length) return;
+        used.push(i + 1);
+        if (layoutOf(p).images.some((im) => names.includes(im.name) && boxArea(im.box) >= p.width * p.height * 0.5)) fullPage = true;
+      });
+      const f: FoundCredentials = { info, where: 'image', pages: used, fullPage };
+      if (better(f)) best = f;
+    }
+  }
+  return best;
+}
+
+function scriptTool(s: string | null | undefined): string | null {
+  if (!s) return null;
+  const low = s.toLowerCase();
+  if (low.includes('ocrmypdf')) return null; // scan OCR tool built on pikepdf: normal for scans
+  return SCRIPT_TOOLS.find((t) => low.includes(t)) || null;
+}
+
 // ---------- document fingerprint (per saved version) ----------
 
 type DocPrint = {
@@ -1042,7 +1484,11 @@ function diffPrints(prev: DocPrint, next: DocPrint, signedHere: boolean, index: 
 
 // ---------- main ----------
 
-export async function analyzePdfForensics(buffer: Buffer): Promise<PdfForensics> {
+// `evidenceImages`: include a picture of what's under each cover-up on a
+// scanned page (a PNG data URL per spot). Meant for showing to the user right
+// away; callers that store the result should drop the images first (see
+// withoutEvidenceImages), since we don't keep pieces of people's files.
+export async function analyzePdfForensics(buffer: Buffer, opts: { evidenceImages?: boolean } = {}): Promise<PdfForensics> {
   const doc = await PDFDocument.load(buffer, { updateMetadata: false, ignoreEncryption: true, throwOnInvalidObject: false });
   const raw = scanRaw(buffer);
   const flags: ForensicFlag[] = [];
@@ -1088,6 +1534,9 @@ export async function analyzePdfForensics(buffer: Buffer): Promise<PdfForensics>
   const encryptedContent = raw.encrypted;
   const finalPrint = printDoc(doc);
   const pages = finalPrint.pages;
+  let creds: FoundCredentials | null = null;
+  try { creds = findCredentials(doc, pages); } catch { creds = null; }
+  const credsName = creds ? (creds.info.aiAgent || creds.info.agents[0] || null) : null;
 
   // ---- 1. Saved versions (incremental updates) ----
   // A linearized ("fast web view") file legitimately has two %%EOF markers.
@@ -1124,7 +1573,16 @@ export async function analyzePdfForensics(buffer: Buffer): Promise<PdfForensics>
         revisions.push({ index: i + 1, producer: p?.producer ?? null, modified: p?.modified ?? null, pagesChanged: [], pagesAdded: 0, annotationsAdded: [], formFieldsChanged: 0, signed: false, textChanges: [], pagesGraphicsOnly: [], pagesTagsOnly: [], kind: 'unknown', summary: 'Saved again; this version couldn’t be rebuilt to compare.' });
         return;
       }
-      revisions.push(diffPrints(prev, p, sigEndsByRev(ends[i], ends[i - 1]), i + 1));
+      const r = diffPrints(prev, p, sigEndsByRev(ends[i], ends[i - 1]), i + 1);
+      // A save whose only addition is a Content Credentials label isn't
+      // "metadata only": it's the file stating who (or what) made it.
+      if (creds?.where === 'file' && (r.kind === 'metadata' || r.kind === 'structure') && raw.c2paAt.some((at) => at > ends[i - 1] && at <= ends[i])) {
+        r.kind = 'credentials';
+        r.summary = creds.info.ai
+          ? `Added a Content Credentials label (C2PA) saying the content was made by ${credsName || 'an AI model'}${creds.info.sourceTypes.includes('trainedAlgorithmicMedia') ? ', a generative AI model' : ''}.`
+          : `Added a Content Credentials label (C2PA)${credsName ? ` naming ${credsName}` : ''}.`;
+      }
+      revisions.push(r);
     });
 
     // Where each change is on the page.
@@ -1283,10 +1741,144 @@ export async function analyzePdfForensics(buffer: Buffer): Promise<PdfForensics>
     });
   }
 
-  // ---- 4. Cover-up boxes ----
+  // ---- 4. What white boxes and pasted patches hide ----
+  const evidence: ForensicEvidence[] = [];
+  const concealedPages = new Set<number>(); // a cover-up was measured precisely here
+  const measuredPages = new Set<number>();  // every box on the scan was measured (blank or not)
+  const q = (s: string) => `“${s}”`;
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const roundBox = (b: Box) => b.map((v) => Math.round(v * 10) / 10) as Box;
+
+  // 4a. Over text that's still in the file underneath.
+  const tcovers: TextCover[] = [];
+  pages.forEach((p, i) => { try { tcovers.push(...textCovers(p, i + 1)); } catch { /* unreadable page */ } });
+  const retyped = tcovers.filter((c) => c.shown);
+  const whited = tcovers.filter((c) => !c.shown);
+  // A number replaced by a number (an amount, a date, an MC) is the edit that
+  // matters; other covered text can be a generator's overflow.
+  const valueLike = (c: TextCover) => /\d/.test(c.hidden) && /\d/.test(c.shown);
+  if (retyped.length) {
+    const c = retyped.find(valueLike) || retyped[0];
+    const strongText = retyped.some(valueLike);
+    flag({
+      sev: strongText ? 'critical' : 'warning', code: 'TEXT_COVERED_RETYPED',
+      title: `Text hidden under a white box, with new text on top: ${q(c.hidden)} → ${q(c.shown)}${retyped.length > 1 ? ` (+${retyped.length - 1} more)` : ''}`,
+      desc: `On ${pageList(Array.from(new Set(retyped.map((x) => x.page))))}, ${q(c.hidden)} is still in the file but covered by a white box, and ${q(c.shown)} is written over it. That changes what the page shows without leaving an earlier version behind. Confirm the real ${looksMoney(c.hidden + c.shown) ? 'amount' : 'value'} with the sender.`,
+      pts: strongText ? 50 : 25,
+    });
+  }
+  if (whited.length) {
+    flag({
+      sev: 'warning', code: 'TEXT_WHITED_OUT',
+      title: `Text hidden under a white box: ${q(whited[0].hidden)}${whited.length > 1 ? ` (+${whited.length - 1} more)` : ''}`,
+      desc: `It’s still in the file but can’t be seen on ${pageList(Array.from(new Set(whited.map((x) => x.page))))}. Sometimes that’s a leftover from the program that made the PDF; sometimes it’s a charge, a condition or a name someone removed.`,
+      pts: 20,
+    });
+  }
+  for (const c of tcovers) {
+    concealedPages.add(c.page);
+    const strongText = Boolean(c.shown) && valueLike(c);
+    region(pages[c.page - 1], c.page, c.box, 'cover_box', strongText ? 'critical' : 'warning',
+      c.shown ? 'White box over text, new text on top' : 'White box over text',
+      c.shown ? `Hidden: “${c.hidden}” · Shown: “${c.shown}”` : `Hidden: “${c.hidden}”`);
+    if (evidence.length < 8) {
+      evidence.push({ page: c.page, rect: roundBox(c.box), kind: 'text', label: c.shown ? 'Covered with a white box and retyped' : 'Covered with a white box', hiddenText: c.hidden, ...(c.shown ? { shownText: c.shown } : {}) });
+    }
+  }
+
+  // 4b. On a scanned page: the scan's own pixels under each cover.
+  const pixelCache: PixelCache = { map: new Map(), decoded: 0 };
+  const scanHits: ScanHit[] = [];
+  const scannedPages: number[] = [];
+  pages.forEach((p, i) => {
+    if (!p.hasImage) return;
+    try {
+      const r = scanOverlays(doc, p, i + 1, pixelCache, Boolean(opts.evidenceImages));
+      if (r.scanned) scannedPages.push(i + 1);
+      scanHits.push(...r.hits);
+      const boxes = r.hits.filter((h) => h.kind !== 'typed');
+      if (boxes.length && boxes.every((h) => h.state !== 'unknown')) measuredPages.add(i + 1);
+    } catch { /* unreadable page */ }
+  });
+  const pct = (h: ScanHit) => Math.round((h.ink?.ratio || 0) * 100);
+  const coverName = (h: ScanHit) => (h.kind === 'patch' ? 'a pasted-in picture' : 'a white box');
+  const pagesOf = (hs: ScanHit[]) => pageList(Array.from(new Set(hs.map((x) => x.page))));
+  const more = (hs: ScanHit[]) => (hs.length > 1 ? ` (+${hs.length - 1} more)` : '');
+  const hiding = scanHits.filter((h) => h.state === 'ink' && h.kind !== 'typed');
+  const scanRetyped = hiding.filter((h) => h.shown);
+  const scanCovered = hiding.filter((h) => !h.shown);
+  const typedOver = scanHits.filter((h) => h.state === 'ink' && h.kind === 'typed');
+  const unreadable = scanHits.filter((h) => h.state === 'unknown' && h.kind !== 'typed' && h.shown);
+  const typedBlank = scanHits.filter((h) => h.state === 'blank' && h.shown);
+  if (scanRetyped.length) {
+    const h = scanRetyped.find((x) => looksMoney(x.shown)) || scanRetyped[0];
+    flag({
+      sev: 'critical', code: 'SCAN_COVERED_RETYPED',
+      title: `${cap(coverName(h))} hides writing on the scanned page, with ${q(h.shown)} typed on top${more(scanRetyped)} (${pagesOf(scanRetyped)})`,
+      desc: `${cap(pagesOf(scanRetyped))} is a scanned picture of the document. ${cap(coverName(h))} was drawn over a spot where the scan has writing (${pct(h)}% of it is ink${h.hidden ? `; the scan’s text layer still reads ${q(h.hidden)} there` : ''}), and ${q(h.shown)} was typed on top. That’s how ${looksMoney(h.shown) ? 'an amount' : 'a value'} gets changed on a scanned document. Compare what’s underneath with what the page shows, and confirm it with the sender.`,
+      pts: 50,
+    });
+  }
+  if (scanCovered.length) {
+    const h = scanCovered[0];
+    flag({
+      sev: 'warning', code: 'SCAN_COVERED',
+      title: `${cap(coverName(h))} hides writing on the scanned page${more(scanCovered)} (${pagesOf(scanCovered)})`,
+      desc: `The scan has writing under it (${pct(h)}% of the spot is ink${h.hidden ? `; its text layer reads ${q(h.hidden)}` : ''}), and nothing is typed on top, so something on the page was blanked out. Compare it with what the sender confirmed.`,
+      pts: 25,
+    });
+  }
+  if (typedOver.length) {
+    const h = typedOver[0];
+    flag({
+      sev: 'warning', code: 'SCAN_TYPED_OVER',
+      title: `Text typed over writing on the scanned page: ${q(h.shown)}${more(typedOver)} (${pagesOf(typedOver)})`,
+      desc: 'The typed text sits on top of writing that’s part of the scan, so the two overlap. E-signing apps type into blank spaces; typing over the scan can hide the original value. Look at that spot closely.',
+      pts: 15,
+    });
+  }
+  if (unreadable.length) {
+    const h = unreadable[0];
+    flag({
+      sev: 'warning', code: 'SCAN_COVER_UNCHECKED',
+      title: `${cap(coverName(h))} on the scanned page has ${q(h.shown)} typed on top${more(unreadable)} (${pagesOf(unreadable)})`,
+      desc: `We couldn’t read the scan underneath (${h.why || 'unsupported image'}), so we can’t tell whether it hides anything. Treat it as unchecked, not as clean: look at that spot and confirm the value with the sender.`,
+      pts: 20,
+    });
+  }
+  if (typedBlank.length) {
+    const examples = Array.from(new Set(typedBlank.map((h) => h.shown))).slice(0, 3).map(q).join(', ');
+    ok('SCAN_TYPED_BLANK', `Text added in blank spaces on the scan (${pagesOf(typedBlank)})`,
+      `${examples} ${typedBlank.length === 1 ? 'sits' : 'sit'} on empty paper in the scan, the way e-signing and fill-in apps add a date or a name. Nothing underneath is covered.`);
+  }
+  for (const h of scanHits) {
+    if (h.state === 'blank') continue;
+    const p = pages[h.page - 1];
+    if (h.state === 'ink') concealedPages.add(h.page);
+    if (h.kind === 'typed') {
+      if (h.state === 'ink') region(p, h.page, h.box, 'overlay', 'warning', 'Typed over writing on the scan', `Reads “${h.shown}”`);
+    } else if (h.state === 'ink') {
+      region(p, h.page, h.box, 'cover_box', h.shown ? 'critical' : 'warning', `${cap(coverName(h))} over writing on the scan`, h.shown ? `Typed on top: “${h.shown}”` : 'Nothing typed on top');
+    } else if (h.shown) {
+      region(p, h.page, h.box, 'cover_box', 'warning', `${cap(coverName(h))} on the scan (couldn’t read underneath)`, `Typed on top: “${h.shown}”`);
+    }
+    if (h.state === 'ink' && evidence.length < 8) {
+      evidence.push({
+        page: h.page, rect: roundBox(h.box), kind: h.kind === 'typed' ? 'typed' : 'scan',
+        label: h.kind === 'typed' ? 'Typed over the scan' : h.shown ? `Covered with ${coverName(h)} and retyped` : `Covered with ${coverName(h)}`,
+        ...(h.hidden ? { hiddenText: h.hidden } : {}), ...(h.shown ? { shownText: h.shown } : {}),
+        ...(h.image ? { image: h.image } : {}), inkPct: pct(h),
+      });
+    }
+  }
+
+  // 4c. White boxes between pieces of text, found in the raw drawing
+  // commands. Pages already measured above are skipped: there we know
+  // exactly what each box covers.
   let coverHits = 0; const coverPages: number[] = []; let appendedCover = false;
   const coverKeys: { page: number; key: string }[] = [];
   pages.forEach((p, i) => {
+    if (concealedPages.has(i + 1) || measuredPages.has(i + 1)) return;
     p.streams.forEach((s, j) => {
       // In an added layer (j > 0) the covered text sits in an earlier layer.
       const earlierText = j > 0 && p.streams.slice(0, j).some((x) => TEXT_OP.test(x));
@@ -1318,6 +1910,49 @@ export async function analyzePdfForensics(buffer: Buffer): Promise<PdfForensics>
         const rect = layoutOf(p).rects.find((x) => x.white && x.filled && x.key === c.key);
         if (rect) region(p, c.page, rect.box, 'cover_box', 'critical', 'White box over the original text', 'New text was written on top of it');
       }
+    }
+  }
+
+  // 4d. An earlier copy of a page left inside the file. Pages whose change
+  // already shows as a later saved version are skipped (same edit).
+  let copies: EarlierCopy[] = [];
+  try { copies = earlierCopies(doc, pages); } catch { copies = []; }
+  const revPages = new Set(revisions.flatMap((r) => [...r.pagesChanged, ...r.pagesGraphicsOnly]));
+  for (const c of copies.filter((x) => !revPages.has(x.page))) {
+    const changed = c.changes.filter((x) => x.kind === 'changed' && readableOnly(x.before) && readableOnly(x.after));
+    const added = c.changes.filter((x) => x.kind === 'added' && readableOnly(x.after));
+    const removed = c.changes.filter((x) => x.kind === 'removed' && readableOnly(x.before));
+    const strong = changed.length > 0 || (c.addedCovers.length > 0 && (added.length > 0 || concealedPages.has(c.page)));
+    // A few words added to a full page is an edit; many lines added is
+    // a template being filled in.
+    const few = !strong && added.length + removed.length > 0 && added.length + removed.length <= 3 && linesOf(c.old).length >= 8;
+    const parts: string[] = [];
+    if (c.addedCovers.length) parts.push(c.addedCovers.length === 1 ? 'a white box' : `${c.addedCovers.length} white boxes`);
+    for (const x of changed.slice(0, 2)) parts.push(`${q(x.before)} changed to ${q(x.after)}`);
+    for (const x of added.slice(0, 3)) parts.push(`the text ${q(x.after.slice(0, 60))}`);
+    for (const x of removed.slice(0, 2)) parts.push(`${q(x.before.slice(0, 60))} removed`);
+    const list = parts.length <= 1 ? parts[0] || 'new drawing' : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+    flag(strong || few ? {
+      sev: strong ? 'critical' : 'warning', code: 'EARLIER_COPY_OF_PAGE',
+      title: `An earlier copy of page ${c.page} is still inside the file. Since then: ${list}`,
+      desc: `The program that last wrote this PDF left the page’s earlier drawing inside it, unused. Compared with that copy, the page now has ${list}. None of this shows when you open the file.`,
+      pts: strong ? 45 : 20,
+    } : {
+      sev: 'info', code: 'EARLIER_COPY_OF_PAGE',
+      title: `Page ${c.page} was filled in from an earlier copy that’s still inside the file`,
+      desc: `Programs that fill in a template leave the blank page behind like this. Added since: ${list}.`,
+      pts: 4,
+    });
+    if (!strong && !few) continue;
+    const p = pages[c.page - 1];
+    // One marker per spot: a cover-up already marked above is the same edit.
+    const free = (b: Box) => !regions.some((g) => g.page === c.page && overlapRatio(g.rect as Box, b) > 0.6);
+    for (const x of changed) if (x.boxNew && free(x.boxNew)) region(p, c.page, x.boxNew, 'text_changed', 'critical', 'Text changed since the earlier copy', `“${x.before}” → “${x.after}”`);
+    for (const x of added) if (x.boxNew && free(x.boxNew)) region(p, c.page, x.boxNew, 'text_changed', strong ? 'critical' : 'warning', 'Text added since the earlier copy', `Reads “${x.after}”`);
+    for (const x of removed) if (x.boxOld && free(x.boxOld)) region(c.old, c.page, x.boxOld, 'text_removed', 'warning', 'Text removed since the earlier copy', `Used to read “${x.before}”`);
+    for (const b of c.addedCovers) if (free(b)) region(p, c.page, b, 'drawing_added', 'critical', 'White box added since the earlier copy', 'Covers whatever was underneath it');
+    for (const x of changed.slice(0, 3)) {
+      if (evidence.length < 8 && x.boxNew) evidence.push({ page: c.page, rect: roundBox(x.boxNew), kind: 'text', label: 'Earlier copy of the page vs. now', hiddenText: x.before, shownText: x.after });
     }
   }
 
@@ -1450,6 +2085,57 @@ export async function analyzePdfForensics(buffer: Buffer): Promise<PdfForensics>
   if (!creationDate && !modificationDate && !producer && !creator && !author && !xmp) {
     flag({ sev: 'warning', code: 'METADATA_STRIPPED', title: 'No metadata at all', desc: 'Most business software records when and how a PDF was made. Some simple generators don’t, but stripping it is also how an editing tool gets hidden. On its own it’s only worth a look.', pts: 12 });
   }
+  const script = scriptTool(producer) || scriptTool(creator) || scriptTool(xmp?.producer) || scriptTool(xmp?.creatorTool)
+    || revisions.map((r) => scriptTool(r.producer)).find(Boolean) || null;
+  if (script) {
+    flag({ sev: 'warning', code: 'SCRIPT_LIBRARY', title: `Saved by a programming library (${script})`, desc: 'Brokers’ systems and PDF apps don’t save files with this. Scripts do, including the ones AI chat assistants (ChatGPT and others) run when someone asks them to edit a PDF. On its own it doesn’t prove an edit.', pts: 12 });
+  }
+
+  // ---- 11b. Content Credentials (C2PA): the label AI tools attach ----
+  if (creds) {
+    const i = creds.info;
+    const name = credsName;
+    const kindTxt = i.sourceTypes.filter((s) => /Algorithmic|Synthetic/.test(s)).map(sourceTypeLabel)[0];
+    const when = i.when && !isNaN(Date.parse(i.when)) ? ` on ${fmtDate(new Date(i.when).toISOString())}` : '';
+    if (i.ai && creds.where === 'file') {
+      flag({
+        sev: 'critical', code: 'AI_CONTENT_CREDENTIALS',
+        title: `The file’s own label says it was made by AI${name ? ` (${name})` : ''}`,
+        desc: `This PDF carries Content Credentials (C2PA), a label AI tools attach to the files they produce. It names ${name || 'an AI model'}${kindTxt ? ` and marks the content as ${kindTxt}` : ''}${when}. Rate cons and insurance certificates come from the sender’s own software, not from an AI tool, so treat every number in this one as unconfirmed until the sender confirms it. The label is easy to remove, so a file without one proves nothing.`,
+        pts: 45,
+      });
+    } else if (i.ai && creds.fullPage) {
+      flag({
+        sev: 'critical', code: 'AI_IMAGE_PAGE',
+        title: `The picture that makes up ${creds.pages.length ? pageList(creds.pages) : 'a page'} was made by AI${name ? ` (${name})` : ''}`,
+        desc: `It carries Content Credentials (C2PA) from ${name || 'an AI image tool'}${kindTxt ? `, marked as ${kindTxt}` : ''}${when}. A real scan comes from a scanner or a phone camera; this page is a picture an AI tool produced or edited, so every number on it is unconfirmed until the sender confirms it.`,
+        pts: 45,
+      });
+    } else if (i.ai) {
+      flag({
+        sev: 'warning', code: 'AI_IMAGE',
+        title: `An image on ${creds.pages.length ? pageList(creds.pages) : 'the page'} was made by AI${name ? ` (${name})` : ''}`,
+        desc: `It carries Content Credentials (C2PA) from ${name || 'an AI image tool'}${when}. Logos are sometimes AI-made; check it isn’t covering or standing in for part of the document.`,
+        pts: 15,
+      });
+    } else if (i.actions.some((a) => /^c2pa\.(edited|filtered|color_adjustments|cropped|resized|placed|removed|redacted)/.test(a))) {
+      flag({
+        sev: 'warning', code: 'CONTENT_CREDENTIALS_EDIT',
+        title: `Its Content Credentials record an edit${name ? ` (${name})` : ''}`,
+        desc: `The file’s Content Credentials (C2PA) list these steps: ${i.actions.map((a) => a.replace(/^c2pa\./, '').replace(/_/g, ' ')).join(', ')}. Check what was changed.`,
+        pts: 10,
+      });
+    } else {
+      ok('CONTENT_CREDENTIALS', `Content Credentials${name ? `: made with ${name}` : ''}`, 'The file carries a Content Credentials (C2PA) label. It names no AI tool and no edits.');
+    }
+  } else if (packets.some((x) => /digitalsourcetype\/(?:trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia)/i.test(x))) {
+    flag({
+      sev: 'critical', code: 'AI_CONTENT_CREDENTIALS',
+      title: 'The file’s metadata says it was made by AI',
+      desc: 'Its metadata marks the content as made by a trained AI model (IPTC “digital source type”). Rate cons and insurance certificates come from the sender’s own software, so treat every number in this one as unconfirmed until the sender confirms it.',
+      pts: 45,
+    });
+  }
 
   // ---- 12. Fonts ----
   const subsetsByFamily = new Map<string, Set<string>>();
@@ -1489,11 +2175,33 @@ export async function analyzePdfForensics(buffer: Buffer): Promise<PdfForensics>
   const verdict: PdfForensics['verdict'] = score >= 50 || flags.some((f) => f.sev === 'critical' && f.pts >= 40)
     ? 'likely_tampered'
     : score >= 20 || flags.some((f) => f.sev !== 'info' && f.pts >= 15) ? 'suspicious' : 'clean';
+  const aiMade = flags.some((f) => f.code === 'AI_CONTENT_CREDENTIALS' || f.code === 'AI_IMAGE_PAGE');
+  const edited = flags.some((f) => f.sev === 'critical' && f.code !== 'AI_CONTENT_CREDENTIALS' && f.code !== 'AI_IMAGE_PAGE');
   const summary = verdict === 'likely_tampered'
-    ? 'Strong signs this PDF was changed after it was made. See what changed below.'
+    ? aiMade && !edited
+      ? 'This file says it was made by AI. See the details below.'
+      : `Strong signs this PDF was changed after it was made${aiMade ? ', and it says it was made by AI' : ''}. See what changed below.`
     : verdict === 'suspicious'
       ? 'Some things worth a closer look, but no proof of editing.'
-      : 'No signs of editing. Everything we checked looks normal.';
+      : scannedPages.length
+        ? 'No signs of editing in the file itself. It’s a scan, so read what this check can’t see below.'
+        : 'No signs of editing. Everything we checked looks normal.';
+
+  // Matching IDs, consistent dates or a known producer don't vouch for a file
+  // with a red flag: an editor can leave all of them untouched.
+  const hasCritical = flags.some((f) => f.sev === 'critical');
+  const shownNormal = hasCritical
+    ? normal.filter((n) => !['DOCUMENT_ID_SAME', 'DATES_CONSISTENT', 'LATER_SAVES_BENIGN', 'SINGLE_SAVE', 'FONTS_NORMAL', 'KNOWN_PRODUCER'].includes(n.code))
+    : normal;
+
+  const limits: string[] = [];
+  if (scannedPages.length) {
+    limits.push(`${cap(pageList(scannedPages))} ${scannedPages.length === 1 ? 'is a scanned or photographed picture' : 'are scanned or photographed pictures'}. We checked everything drawn on top of ${scannedPages.length === 1 ? 'it' : 'them'}, but a change made to the picture itself before it went into the PDF (in a photo editor or an AI image tool) leaves no trace in the file. Confirm the rate with the broker.`);
+  }
+  if (scanHits.some((h) => h.state === 'unknown') && !unreadable.length) {
+    const why = scanHits.find((h) => h.state === 'unknown')?.why;
+    limits.push(`We couldn’t read the scanned picture${why ? ` (${why})` : ''}, so we couldn’t check what any box on it covers.`);
+  }
 
   return {
     metadata: {
@@ -1502,12 +2210,23 @@ export async function analyzePdfForensics(buffer: Buffer): Promise<PdfForensics>
       xmpCreatorTool: xmp?.creatorTool || null, xmpProducer: xmp?.producer || null,
     },
     flags: flags.sort((a, b) => b.pts - a.pts),
-    normal,
+    normal: shownNormal,
     revisions: revisions.length ? revisions : undefined,
     regions: regions.length ? dedupeRegions(regions) : undefined,
+    evidence: evidence.length ? evidence : undefined,
+    contentCredentials: creds ? { ...creds.info, where: creds.where } : undefined,
+    limits: limits.length ? limits : undefined,
     fileSha256: sha(buffer),
     summary,
     score,
     verdict,
   };
+}
+
+// The result without the pictures of what's under each cover-up: for
+// anything that's stored (history, emails), since we don't keep pieces of
+// people's files.
+export function withoutEvidenceImages<T extends { evidence?: ForensicEvidence[] } | null | undefined>(r: T): T {
+  if (!r || !r.evidence) return r;
+  return { ...r, evidence: r.evidence.map(({ image: _image, ...e }) => e) };
 }
